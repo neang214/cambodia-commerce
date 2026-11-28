@@ -25,13 +25,13 @@ export function useProductPage() {
   });
 
   const offers = useQuery({
-    queryKey: ['product', product.data?.id, 'prices', sort, availableOnly],
+    queryKey: ['product', idOrSlug, 'prices', sort, availableOnly],
     queryFn: () =>
-      api<{ data: ProductOffer[] }>(`/products/${product.data!.id}/prices`, {
+      api<{ data: ProductOffer[] }>(`/products/${idOrSlug}/prices`, {
         query: { sort, available: availableOnly ? 'true' : undefined },
         auth: false,
       }),
-    enabled: Boolean(product.data?.id),
+    enabled: Boolean(idOrSlug),
   });
 
   const cheapestListingId = offers.data?.data[0]?.listingId;

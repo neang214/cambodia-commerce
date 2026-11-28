@@ -140,7 +140,10 @@ function buildUrl(path: string, query?: RequestOptions['query']): string {
 export async function api<T = unknown>(path: string, opts: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, form, query, auth = true, retryOn401 = true } = opts;
   const sentToken = auth ? accessToken : null;
-  const headers: Record<string, string> = { 'x-session-id': getGuestSessionId() };
+  const headers: Record<string, string> = {};
+  // Avoid triggering CORS preflight OPTIONS on simple public GET requests that don't track guest sessions.
+  const needsSessionHeader = Boolean(sentToken) || method !== 'GET' || path.startsWith('/products/search') || path.startsWith('/listings/');
+  if (needsSessionHeader) headers['x-session-id'] = getGuestSessionId();
   if (body !== undefined && !form) headers['content-type'] = 'application/json';
   if (sentToken) headers.authorization = `Bearer ${sentToken}`;
 

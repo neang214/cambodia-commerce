@@ -176,7 +176,13 @@ productsRouter.get('/products/:idOrSlug', optionalAuth, async (req, res) => {
 
 /** Price comparison across branches, including active discounts. */
 productsRouter.get('/products/:id/prices', async (req, res) => {
-  const productId = idParam(req);
+  const key = String(req.params.id);
+  let productId = key;
+  if (!z.uuid().safeParse(key).success) {
+    const found = await prisma.product.findUnique({ where: { slug: key }, select: { id: true } });
+    if (!found) return res.json({ data: [] });
+    productId = found.id;
+  }
   const f = parse(
     z.object({
       lat: latSchema.optional(),

@@ -58,7 +58,7 @@ analyticsRouter.get('/trending/products', async (req, res) => {
     JOIN shop_branches s ON s.id = l."branchId"
     JOIN merchant_accounts a ON a.id = s."merchantId"
     LEFT JOIN LATERAL (
-      SELECT m.url FROM product_media pm JOIN media m ON m.id = pm."mediaId"
+      SELECT m.url FROM product_media pm JOIN media_assets m ON m.id = pm."mediaId"
       WHERE pm."productId" = p.id ORDER BY pm."isPrimary" DESC, pm."sortOrder" ASC LIMIT 1
     ) img ON true
     WHERE ${Prisma.join(where, ' AND ')}

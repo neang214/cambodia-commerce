@@ -31,7 +31,7 @@ export function createApp() {
   app.set('trust proxy', env.TRUST_PROXY);
   app.disable('x-powered-by');
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-  app.use(cors({ origin: env.corsOrigins, credentials: true }));
+  app.use(cors({ origin: env.corsOrigins, credentials: true, maxAge: 86400 }));
   app.use(cookieParser());
   app.use(
     pinoHttp({
@@ -54,6 +54,15 @@ export function createApp() {
 
   const api = express.Router();
   api.use(globalLimit);
+  api.use((req, res, next) => {
+    if (
+      req.method === 'GET' &&
+      (req.path === '/categories' || req.path === '/exchange-rates/current' || req.path.startsWith('/trending/'))
+    ) {
+      res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    }
+    next();
+  });
   api.use(
     authRouter,
     usersRouter,
