@@ -1,5 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api, clearAuthTokens, getAccessToken, hasRefreshToken, onAccessTokenChange, refreshAccessToken, setAuthTokens } from '../lib/api';
+import {
+  api,
+  ApiError,
+  clearAuthTokens,
+  getAccessToken,
+  hasRefreshToken,
+  onAccessTokenChange,
+  refreshAccessToken,
+  setAuthTokens,
+} from '../lib/api';
 import { connectSocket, disconnectSocket } from '../lib/socket';
 import type { AuthResponse, Currency, Locale, MeResponse } from '../types/api';
 
@@ -28,10 +37,26 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 const LOCALE_KEY = 'cc_locale';
 const CURRENCY_KEY = 'cc_currency';
+const USER_CACHE_KEY = 'cc_user_cache';
+
+function readCachedUser(): MeResponse | null {
+  if (!getAccessToken() && !hasRefreshToken()) return null;
+  try {
+    const raw = localStorage.getItem(USER_CACHE_KEY);
+    return raw ? (JSON.parse(raw) as MeResponse) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedUser(u: MeResponse | null) {
+  if (u) localStorage.setItem(USER_CACHE_KEY, JSON.stringify(u));
+  else localStorage.removeItem(USER_CACHE_KEY);
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<MeResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<MeResponse | null>(readCachedUser);
+  const [loading, setLoading] = useState(() => !readCachedUser() && Boolean(getAccessToken() || hasRefreshToken()));
   const [locale, setLocaleState] = useState<Locale>(() => (localStorage.getItem(LOCALE_KEY) as Locale) || 'EN');
   const [currency, setCurrencyState] = useState<Currency>(() => (localStorage.getItem(CURRENCY_KEY) as Currency) || 'USD');
 
@@ -39,10 +64,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const me = await api<MeResponse>('/me');
       setUser(me);
+      writeCachedUser(me);
       setLocaleState(me.locale);
       setCurrencyState(me.preferredCurrency);
-    } catch {
-      setUser(null);
+    } catch (err) {
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+        writeCachedUser(null);
+        setUser(null);
+      }
     }
   }, []);
 
@@ -58,6 +87,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (token && active) {
           connectSocket(token);
           await loadMe();
+        } else if (active) {
+          writeCachedUser(null);
+          setUser(null);
         }
       }
       if (active) setLoading(false);
@@ -72,6 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (token) connectSocket(token);
       else {
         disconnectSocket();
+        writeCachedUser(null);
         setUser(null);
       }
     });

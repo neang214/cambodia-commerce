@@ -9,7 +9,7 @@ import type { Currency } from '../types/api';
 const CURRENCIES: Currency[] = ['USD', 'KHR'];
 
 export function Layout() {
-  const { user, locale, currency, setCurrency } = useAuth();
+  const { user, loading, locale, currency, setCurrency } = useAuth();
 
   const notifications = useQuery({
     queryKey: ['me', 'notifications', 'badge'],
@@ -106,7 +106,7 @@ export function Layout() {
               <span className="max-w-28 truncate">{user ? user.displayName : 'Settings'}</span>
             </Link>
 
-            {!user && (
+            {!user && !loading && (
               <Link
                 to="/auth"
                 className="inline-flex h-8 items-center rounded-lg bg-zinc-900 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-zinc-800"
