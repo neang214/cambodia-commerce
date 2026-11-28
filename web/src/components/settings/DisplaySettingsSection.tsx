@@ -15,14 +15,14 @@ interface SegmentedControlProps<T extends string> {
 
 function SegmentedControl<T extends string>({ options, value, onChange, renderLabel, buttonClassName = '' }: SegmentedControlProps<T>) {
   return (
-    <div className="flex rounded-md border border-[#E4DDD0] bg-[#FAF8F4] p-1 text-xs font-semibold">
+    <div className="flex rounded-xl border border-zinc-200 bg-zinc-50 p-1 text-xs font-semibold">
       {options.map((option) => (
         <button
           key={option}
           type="button"
           onClick={() => onChange(option)}
           className={`flex-1 rounded-lg py-1.5 ${buttonClassName ? `${buttonClassName} ` : ''}transition ${
-            value === option ? 'bg-white text-[#181614] ' : 'text-[#6B6258] hover:text-[#181614]'
+            value === option ? 'bg-white text-zinc-900 ' : 'text-zinc-500 hover:text-zinc-900'
           }`}
         >
           {renderLabel(option)}
@@ -42,16 +42,16 @@ export function DisplaySettingsSection() {
   const { density, showSecondaryCurrency, defaultRadiusM, setDensity, setShowSecondaryCurrency, setDefaultRadiusM } = usePreferences();
 
   return (
-    <section className="space-y-5 rounded-md border border-[#E4DDD0] bg-white p-5">
-      <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-[#6B6258]">
-        <Sliders className="h-4 w-4 text-[#B84A27]" />
+    <section className="space-y-5 rounded-xl border border-zinc-200/90 bg-white p-5">
+      <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-zinc-500">
+        <Sliders className="h-4 w-4 text-teal-700" />
         Display &amp; Controls
       </h2>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="min-w-0 space-y-1.5">
-          <label className="flex items-center gap-1.5 text-xs font-medium text-[#3D3730]">
-            <Globe className="h-3.5 w-3.5 text-[#8C8275]" />
+          <label className="flex items-center gap-1.5 text-xs font-medium text-zinc-700">
+            <Globe className="h-3.5 w-3.5 text-zinc-400" />
             Language
           </label>
           <SegmentedControl
@@ -63,7 +63,7 @@ export function DisplaySettingsSection() {
         </div>
 
         <div className="min-w-0 space-y-1.5">
-          <label className="text-xs font-medium text-[#3D3730]">Primary Currency</label>
+          <label className="text-xs font-medium text-zinc-700">Primary Currency</label>
           <SegmentedControl
             options={CURRENCIES}
             value={currency}
@@ -73,16 +73,16 @@ export function DisplaySettingsSection() {
         </div>
 
         <div className="min-w-0 space-y-1.5">
-          <label className="text-xs font-medium text-[#3D3730]">Card Density</label>
+          <label className="text-xs font-medium text-zinc-700">Card Density</label>
           <SegmentedControl options={DENSITIES} value={density} onChange={setDensity} renderLabel={(d) => d} buttonClassName="capitalize" />
         </div>
 
         <div className="min-w-0 space-y-1.5">
-          <label className="text-xs font-medium text-[#3D3730]">Default Nearby Radius</label>
+          <label className="text-xs font-medium text-zinc-700">Default Nearby Radius</label>
           <select
             value={defaultRadiusM}
             onChange={(e) => setDefaultRadiusM(Number(e.target.value))}
-            className="w-full rounded-md border border-[#E4DDD0] bg-white px-3 py-2 text-xs font-medium text-[#181614]"
+            className="w-full rounded-xl border border-zinc-200/90 bg-white px-3 py-2 text-xs font-medium text-zinc-900"
           >
             {RADII.map((m) => (
               <option key={m} value={m}>
@@ -93,16 +93,16 @@ export function DisplaySettingsSection() {
         </div>
       </div>
 
-      <label className="flex items-center justify-between gap-3 rounded-md border border-[#EFEAE0] bg-[#FAF8F4]/70 px-4 py-3 text-sm">
+      <label className="flex items-center justify-between gap-3 rounded-md border border-zinc-100 bg-zinc-50/70 px-4 py-3 text-sm">
         <div className="min-w-0">
-          <div className="font-medium text-[#181614]">Show secondary currency</div>
-          <div className="text-xs text-[#6B6258]">Display both USD and KHR prices side by side on cards</div>
+          <div className="font-medium text-zinc-900">Show secondary currency</div>
+          <div className="text-xs text-zinc-500">Display both USD and KHR prices side by side on cards</div>
         </div>
         <input
           type="checkbox"
           checked={showSecondaryCurrency}
           onChange={(e) => setShowSecondaryCurrency(e.target.checked)}
-          className="h-4 w-4 shrink-0 rounded border-[#CFC6B6] text-[#B84A27]"
+          className="h-4 w-4 shrink-0 rounded border-zinc-300 text-teal-700"
         />
       </label>
     </section>

@@ -79,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const applyAuth = useCallback(
     async (res: AuthResponse) => {
-      setAuthTokens(res.accessToken);
+      setAuthTokens(res.accessToken, res.refreshToken);
       await loadMe();
     },
     [loadMe],

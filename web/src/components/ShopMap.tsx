@@ -73,5 +73,5 @@ export function ShopMap({ center, branches, onSelectBranch }: ShopMapProps) {
     }
   }, [center, branches, onSelectBranch]);
 
-  return <div ref={containerRef} className="h-[360px] w-full rounded-md border border-[#E4DDD0] z-0 sm:h-[460px]" />;
+  return <div ref={containerRef} className="h-[360px] w-full rounded-md border border-zinc-200 z-0 sm:h-[460px]" />;
 }

@@ -10,15 +10,15 @@ export function MerchantPage() {
   const m = useMerchantCenter();
 
   if (m.loading) {
-    return <div className="h-64 animate-pulse rounded-md bg-[#EDE7DC]" />;
+    return <div className="h-64 animate-pulse rounded-md bg-zinc-200/70" />;
   }
 
   if (!m.user) {
     return (
-      <div className="rounded-md border border-[#E4DDD0] bg-white p-10 text-center">
-        <Store className="mx-auto h-10 w-10 text-[#B8AEA0]" />
-        <p className="mt-3 text-sm text-[#6B6258]">Sign in to manage your businesses, branches, prices, and analytics.</p>
-        <Link to="/auth" className="mt-4 inline-block rounded-md bg-[#B84A27] px-5 py-2.5 text-sm font-semibold text-white">
+      <div className="rounded-xl border border-zinc-200/90 bg-white p-10 text-center">
+        <Store className="mx-auto h-10 w-10 text-zinc-300" />
+        <p className="mt-3 text-sm text-zinc-500">Sign in to manage your businesses, branches, prices, and analytics.</p>
+        <Link to="/auth" className="mt-4 inline-block rounded-md bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white">
           Sign in
         </Link>
       </div>
@@ -37,7 +37,7 @@ export function MerchantPage() {
       />
 
       {m.toast && (
-        <div className="inline-flex items-center gap-1.5 rounded-md bg-[#181614] px-3.5 py-2 text-xs font-medium text-white">
+        <div className="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white">
           <Check className="h-3.5 w-3.5 text-emerald-400" />
           {m.toast}
         </div>

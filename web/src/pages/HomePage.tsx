@@ -66,37 +66,35 @@ export function HomePage() {
   const gridClass =
     density === 'compact'
       ? 'grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4'
-      : 'grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4';
+      : 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4';
 
   return (
-    <div className="space-y-8">
-      {/* Masthead + Search */}
-      <section className="border-b border-[#E4DDD0] pb-7">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-2xl space-y-2">
+    <div className="space-y-7">
+      {/* Clean modern hero card */}
+      <section className="rounded-2xl border border-zinc-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-8">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-xl space-y-2.5">
             {fx.data && (
-              <div className="tabular inline-flex items-center gap-2 text-[11px] uppercase tracking-wider text-[#6B6258]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#1F6B4E]" />
+              <div className="tabular inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-[11px] font-medium text-zinc-600">
+                <span className="h-1.5 w-1.5 rounded-full bg-teal-600" />
                 <span>
                   1 USD = {Math.round(Number(fx.data.khrPerUsd)).toLocaleString('en-US')} ៛ · {fx.data.source}
                 </span>
               </div>
             )}
-            <h1 className="font-display text-3xl font-normal leading-[1.12] tracking-tight text-[#181614] sm:text-5xl">
-              {t(locale, 'heroTitle')}
-            </h1>
-            <p className="max-w-xl text-sm leading-relaxed text-[#6B6258]">{t(locale, 'heroSubtitle')}</p>
+            <h1 className="text-2xl font-bold tracking-tight text-zinc-900 sm:text-4xl">{t(locale, 'heroTitle')}</h1>
+            <p className="text-sm leading-relaxed text-zinc-500">{t(locale, 'heroSubtitle')}</p>
           </div>
 
           <form onSubmit={onSubmit} className="w-full lg:max-w-md">
-            <div className="flex overflow-hidden rounded-md border border-[#CFC6B6] bg-white focus-within:border-[#181614]">
+            <div className="flex items-center gap-2">
               <div className="relative min-w-0 flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8C8275]" />
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                 <input
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder={t(locale, 'searchPlaceholder')}
-                  className="w-full min-w-0 bg-transparent py-2.5 pl-9 pr-8 text-sm text-[#181614] placeholder:text-[#8C8275] focus:outline-none"
+                  className="w-full min-w-0 rounded-xl border border-zinc-200 bg-zinc-50/70 py-2.5 pl-10 pr-8 text-sm text-zinc-900 placeholder:text-zinc-400 transition focus:border-teal-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/15"
                 />
                 {input && (
                   <button
@@ -107,7 +105,7 @@ export function HomePage() {
                       next.delete('q');
                       setParams(next);
                     }}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-[#8C8275] hover:text-[#181614]"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-zinc-400 hover:bg-zinc-200/70 hover:text-zinc-700"
                     aria-label="Clear search"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -116,15 +114,15 @@ export function HomePage() {
               </div>
               <button
                 type="submit"
-                className="shrink-0 bg-[#B84A27] px-4 text-xs font-semibold tracking-wide text-white transition-colors hover:bg-[#973B1D]"
+                className="shrink-0 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-teal-800"
               >
                 {t(locale, 'search')}
               </button>
             </div>
 
             {!!trendingSearches.data?.data.length && (
-              <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                <span className="text-[#8C8275]">{t(locale, 'trendingSearches')}:</span>
+              <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="text-zinc-400">{t(locale, 'trendingSearches')}:</span>
                 {trendingSearches.data.data.slice(0, 5).map((item) => (
                   <button
                     key={item.query}
@@ -135,7 +133,7 @@ export function HomePage() {
                       next.set('q', item.query);
                       setParams(next);
                     }}
-                    className="max-w-36 truncate text-[#181614] underline decoration-[#CFC6B6] underline-offset-4 transition-colors hover:decoration-[#B84A27]"
+                    className="max-w-36 truncate rounded-lg bg-zinc-100 px-2.5 py-1 font-medium text-zinc-700 transition-colors hover:bg-zinc-200/80 hover:text-zinc-900"
                   >
                     {item.query}
                   </button>
@@ -146,16 +144,16 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Category tabs + sort */}
-      <section className="flex flex-col gap-3 border-b border-[#E4DDD0] pb-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="no-scrollbar flex min-w-0 items-center gap-5 overflow-x-auto">
+      {/* Category bar + sort */}
+      <section className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto pb-1">
           <button
             type="button"
             onClick={() => selectCategory('')}
-            className={`shrink-0 pb-1 text-xs font-medium transition-colors ${
+            className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
               !categoryId
-                ? 'border-b-2 border-[#B84A27] text-[#181614]'
-                : 'border-b-2 border-transparent text-[#6B6258] hover:text-[#181614]'
+                ? 'bg-zinc-900 text-white'
+                : 'border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-900'
             }`}
           >
             {t(locale, 'allCategories')}
@@ -165,10 +163,10 @@ export function HomePage() {
               key={cat.id}
               type="button"
               onClick={() => selectCategory(cat.id)}
-              className={`shrink-0 pb-1 text-xs font-medium transition-colors ${
+              className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                 categoryId === cat.id
-                  ? 'border-b-2 border-[#B84A27] text-[#181614]'
-                  : 'border-b-2 border-transparent text-[#6B6258] hover:text-[#181614]'
+                  ? 'bg-teal-700 text-white'
+                  : 'border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-900'
               }`}
             >
               {localizedName(locale, cat.nameEn, cat.nameKm)}
@@ -177,7 +175,7 @@ export function HomePage() {
         </div>
 
         <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
-          <span className="tabular text-xs text-[#6B6258]">{search.data ? `${search.data.total} items` : ''}</span>
+          <span className="tabular text-xs text-zinc-500">{search.data ? `${search.data.total} items` : ''}</span>
           <select
             aria-label="Sort products"
             value={sort}
@@ -186,7 +184,7 @@ export function HomePage() {
               next.set('sort', e.target.value);
               setParams(next);
             }}
-            className="rounded-md border border-[#E4DDD0] bg-white px-2.5 py-1.5 text-xs font-medium text-[#181614] focus:border-[#181614] focus:outline-none"
+            className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 focus:border-teal-600 focus:outline-none"
           >
             <option value="relevance">Relevance</option>
             <option value="price">Lowest price</option>
@@ -195,26 +193,22 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Product catalog */}
+      {/* Product grid */}
       <section className="space-y-4">
-        {q && (
-          <h2 className="font-display truncate text-xl text-[#181614]">
-            Results for <span className="italic">&ldquo;{q}&rdquo;</span>
-          </h2>
-        )}
+        {q && <h2 className="truncate text-base font-semibold text-zinc-900">Results for &ldquo;{q}&rdquo;</h2>}
 
         {search.isLoading ? (
           <div className={gridClass}>
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="h-72 animate-pulse rounded-md bg-[#EDE7DC]" />
+              <div key={i} className="h-72 animate-pulse rounded-xl bg-zinc-200/70" />
             ))}
           </div>
         ) : search.isError ? (
-          <div className="rounded-md border border-[#E5C4B6] bg-[#FBF2EE] p-5 text-sm text-[#8F3519]">
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
             Could not load products. Check your connection or API server.
           </div>
         ) : !search.data?.data.length ? (
-          <div className="rounded-md border border-[#E4DDD0] bg-white p-10 text-center text-sm text-[#6B6258]">
+          <div className="rounded-xl border border-zinc-200 bg-white p-10 text-center text-sm text-zinc-500">
             No products found. Try a different search or category.
           </div>
         ) : (
@@ -223,21 +217,21 @@ export function HomePage() {
               <Link
                 key={p.id}
                 to={`/products/${p.slug}${searchId ? `?searchId=${searchId}` : ''}`}
-                className="group flex min-w-0 flex-col overflow-hidden rounded-md border border-[#E4DDD0] bg-white transition-colors hover:border-[#B8AEA0]"
+                className="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:border-zinc-300 hover:shadow-sm"
               >
-                <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-[#F3EFE7]">
+                <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-zinc-100">
                   {p.imageUrl ? (
                     <img
                       src={p.imageUrl}
                       alt={p.nameEn}
                       loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     />
                   ) : (
-                    <span className="font-display text-sm italic text-[#A3998B]">No photo</span>
+                    <span className="text-xs font-medium text-zinc-400">No photo</span>
                   )}
                   {p.shopCount > 1 && (
-                    <span className="tabular absolute bottom-2 left-2 rounded-sm bg-[#181614]/85 px-2 py-0.5 text-[10px] font-medium text-[#FAF8F4]">
+                    <span className="tabular absolute bottom-2.5 left-2.5 rounded-md bg-zinc-900/80 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs">
                       {p.shopCount} {t(locale, 'shops')}
                     </span>
                   )}
@@ -245,18 +239,16 @@ export function HomePage() {
 
                 <div className={`flex min-w-0 flex-1 flex-col justify-between ${density === 'compact' ? 'p-3' : 'p-4'}`}>
                   <div className="min-w-0">
-                    {p.brand && (
-                      <div className="truncate text-[10px] font-semibold uppercase tracking-[0.08em] text-[#8C8275]">{p.brand}</div>
-                    )}
-                    <h3 className="mt-1 line-clamp-2 text-[14px] font-medium leading-snug text-[#181614] group-hover:text-[#B84A27]">
+                    {p.brand && <div className="truncate text-[11px] font-semibold uppercase tracking-wide text-teal-700">{p.brand}</div>}
+                    <h3 className="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug text-zinc-900 group-hover:text-teal-700">
                       {localizedName(locale, p.nameEn, p.nameKm)}
                     </h3>
-                    {p.sizeLabel && <p className="mt-0.5 truncate text-xs text-[#6B6258]">{p.sizeLabel}</p>}
+                    {p.sizeLabel && <p className="mt-0.5 truncate text-xs text-zinc-500">{p.sizeLabel}</p>}
                   </div>
 
-                  <div className="mt-4 flex items-end justify-between gap-2 border-t border-[#EFEAE0] pt-3">
+                  <div className="mt-3.5 flex items-end justify-between gap-2 border-t border-zinc-100 pt-3">
                     <PriceTag priceUsd={p.minPriceUsd} priceKhr={p.minPriceKhr} size="sm" />
-                    <ArrowUpRight className="h-4 w-4 shrink-0 text-[#8C8275] transition-colors group-hover:text-[#B84A27]" />
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-400 transition-colors group-hover:text-teal-700" />
                   </div>
                 </div>
               </Link>
@@ -265,26 +257,28 @@ export function HomePage() {
         )}
       </section>
 
-      {/* Trending products — editorial ranked strip */}
+      {/* Trending products */}
       {!!trending.data?.data.length && (
-        <section className="border-t border-[#E4DDD0] pt-7">
-          <div className="mb-4 flex items-baseline justify-between">
-            <h2 className="font-display text-2xl font-normal text-[#181614]">{t(locale, 'trendingProducts')}</h2>
-            <span className="tabular text-[11px] uppercase tracking-wider text-[#8C8275]">Last 7 days</span>
+        <section className="space-y-3 pt-2">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-base font-bold tracking-tight text-zinc-900">{t(locale, 'trendingProducts')}</h2>
+            <span className="tabular text-xs text-zinc-400">Last 7 days</span>
           </div>
-          <div className="grid divide-y divide-[#E4DDD0] border-y border-[#E4DDD0] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {trending.data.data.slice(0, 4).map((item, idx) => (
               <Link
                 key={item.id}
                 to={`/products/${item.slug}`}
-                className="group flex min-w-0 items-start gap-3.5 bg-transparent px-4 py-4 transition-colors hover:bg-white"
+                className="group flex min-w-0 items-center gap-3 rounded-xl border border-zinc-200/90 bg-white p-3.5 transition hover:border-zinc-300 hover:shadow-xs"
               >
-                <span className="tabular text-lg font-medium leading-none text-[#B84A27]">{String(idx + 1).padStart(2, '0')}</span>
+                <span className="tabular flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-xs font-semibold text-zinc-700 group-hover:bg-teal-50 group-hover:text-teal-700">
+                  {String(idx + 1).padStart(2, '0')}
+                </span>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium text-[#181614] group-hover:text-[#B84A27]">
+                  <div className="truncate text-sm font-semibold text-zinc-900 group-hover:text-teal-700">
                     {localizedName(locale, item.nameEn, item.nameKm)}
                   </div>
-                  <div className="tabular mt-1 truncate text-[11px] text-[#6B6258]">
+                  <div className="tabular truncate text-[11px] text-zinc-500">
                     {item.viewers} views · {item.chatShares} shares
                   </div>
                 </div>

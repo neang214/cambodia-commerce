@@ -22,20 +22,20 @@ export function OfferCard({ offer, isBest, locale, searchId, voted, onVote, onSt
 
   return (
     <div
-      className={`flex flex-col justify-between gap-4 border-b border-[#E4DDD0] bg-white p-4 last:border-b-0 sm:flex-row sm:items-center ${
-        isBest ? 'border-l-2 border-l-[#B84A27]' : ''
+      className={`flex flex-col justify-between gap-4 border-b border-zinc-200 bg-white p-4 last:border-b-0 sm:flex-row sm:items-center ${
+        isBest ? 'border-l-2 border-l-teal-700' : ''
       }`}
     >
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
           {isBest && (
-            <span className="tabular rounded-sm bg-[#B84A27] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
+            <span className="tabular rounded-sm bg-teal-700 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
               Lowest
             </span>
           )}
           <Link
             to={`/branches/${offer.branch.slug}`}
-            className="min-w-0 truncate text-[15px] font-semibold text-[#181614] hover:text-[#B84A27]"
+            className="min-w-0 truncate text-[15px] font-semibold text-zinc-900 hover:text-teal-700"
             onClick={() => {
               void api(`/listings/${offer.listingId}`, {
                 query: { source: searchId ? 'SEARCH' : 'DIRECT', searchId: searchId ?? undefined },
@@ -45,7 +45,7 @@ export function OfferCard({ offer, isBest, locale, searchId, voted, onVote, onSt
             {localizedName(locale, offer.branch.name, offer.branch.nameKm)}
           </Link>
           {offer.branch.verificationTier !== 'UNVERIFIED' && (
-            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[#1F6B4E]">
+            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-teal-700">
               <ShieldCheck className="h-3.5 w-3.5" />
               Verified
             </span>
@@ -55,35 +55,35 @@ export function OfferCard({ offer, isBest, locale, searchId, voted, onVote, onSt
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#6B6258]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500">
           <span className="inline-flex min-w-0 items-center gap-1">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#8C8275]" />
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
             <span className="truncate">{offer.branch.addressLine}</span>
             {offer.distanceM != null ? <span className="tabular">({formatDistance(offer.distanceM)})</span> : ''}
           </span>
           {offer.branch.ratingCount > 0 && (
-            <span className="tabular inline-flex shrink-0 items-center gap-1 text-[#181614]">
-              <Star className="h-3 w-3 fill-[#B84A27] text-[#B84A27]" />
+            <span className="tabular inline-flex shrink-0 items-center gap-1 text-zinc-900">
+              <Star className="h-3 w-3 fill-amber-400 text-teal-700" />
               {offer.branch.ratingAvg} ({offer.branch.ratingCount})
             </span>
           )}
           {offer.verifiedVotes > 0 && (
-            <span className="tabular inline-flex shrink-0 items-center gap-1 text-[#1F6B4E]">
+            <span className="tabular inline-flex shrink-0 items-center gap-1 text-teal-700">
               <CheckCircle2 className="h-3 w-3" />
               {offer.verifiedVotes} confirmed
             </span>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-[#6B6258]">
+        <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] text-zinc-500">
           {voted ? (
-            <span className="font-medium text-[#1F6B4E]">Marked as {voted.toLowerCase()}.</span>
+            <span className="font-medium text-teal-700">Marked as {voted.toLowerCase()}.</span>
           ) : (
             <>
               <button
                 type="button"
                 onClick={() => onVote(offer.listingId, 'VERIFIED')}
-                className="inline-flex items-center gap-1 underline decoration-[#CFC6B6] underline-offset-4 hover:text-[#1F6B4E] hover:decoration-[#1F6B4E]"
+                className="inline-flex items-center gap-1 underline decoration-zinc-300 underline-offset-4 hover:text-teal-700 hover:decoration-teal-700"
               >
                 <CheckCircle2 className="h-3 w-3" />
                 Price accurate
@@ -91,7 +91,7 @@ export function OfferCard({ offer, isBest, locale, searchId, voted, onVote, onSt
               <button
                 type="button"
                 onClick={() => onVote(offer.listingId, 'OUTDATED')}
-                className="inline-flex items-center gap-1 underline decoration-[#CFC6B6] underline-offset-4 hover:text-[#B84A27] hover:decoration-[#B84A27]"
+                className="inline-flex items-center gap-1 underline decoration-zinc-300 underline-offset-4 hover:text-teal-700 hover:decoration-teal-700"
               >
                 <Flag className="h-3 w-3" />
                 Report outdated
@@ -101,7 +101,7 @@ export function OfferCard({ offer, isBest, locale, searchId, voted, onVote, onSt
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center justify-between gap-4 border-t border-[#EFEAE0] pt-3 sm:justify-end sm:border-t-0 sm:pt-0">
+      <div className="flex shrink-0 items-center justify-between gap-4 border-t border-zinc-100 pt-3 sm:justify-end sm:border-t-0 sm:pt-0">
         <PriceTag
           priceUsd={offer.finalPriceUsd}
           priceKhr={offer.finalPriceKhr}
@@ -112,7 +112,7 @@ export function OfferCard({ offer, isBest, locale, searchId, voted, onVote, onSt
         <button
           type="button"
           onClick={() => onStartChat(offer.branch.id)}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#181614] px-3 py-2 text-xs font-medium text-[#181614] transition-colors hover:bg-[#181614] hover:text-white"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-zinc-900 px-3 py-2 text-xs font-medium text-zinc-900 transition-colors hover:bg-zinc-900 hover:text-white"
         >
           <MessageCircle className="h-3.5 w-3.5" />
           {t(locale, 'startChat')}

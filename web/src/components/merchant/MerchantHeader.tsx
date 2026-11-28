@@ -17,21 +17,21 @@ const TABS = [
 
 export function MerchantHeader({ tab, onTabChange, merchants, activeMerchantId, onSelectMerchant }: MerchantHeaderProps) {
   return (
-    <div className="space-y-4 border-b border-[#E4DDD0] pb-5">
+    <div className="space-y-4 border-b border-zinc-200 pb-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-display truncate text-3xl font-normal text-[#181614]">Merchant Center</h1>
-          <p className="mt-1 truncate text-xs text-[#6B6258] sm:text-sm">Manage shops, live prices, stock, and 7-day activity.</p>
+          <h1 className="truncate text-2xl font-bold tracking-tight text-zinc-900">Merchant Center</h1>
+          <p className="mt-1 truncate text-xs text-zinc-500 sm:text-sm">Manage shops, live prices, stock, and 7-day activity.</p>
         </div>
 
-        <div className="flex rounded-md border border-[#E4DDD0] bg-[#F3EFE7] p-0.5 text-xs font-medium">
+        <div className="flex rounded-md border border-zinc-200 bg-zinc-100 p-0.5 text-xs font-medium">
           {TABS.map(([tKey, label]) => (
             <button
               key={tKey}
               type="button"
               onClick={() => onTabChange(tKey)}
               className={`rounded-[4px] px-3 py-1.5 transition-colors ${
-                tab === tKey ? 'bg-white text-[#181614] shadow-2xs' : 'text-[#6B6258] hover:text-[#181614]'
+                tab === tKey ? 'bg-white text-zinc-900 shadow-2xs' : 'text-zinc-500 hover:text-zinc-900'
               }`}
             >
               {label}
@@ -48,18 +48,14 @@ export function MerchantHeader({ tab, onTabChange, merchants, activeMerchantId, 
               type="button"
               onClick={() => onSelectMerchant(m.id)}
               className={`flex min-w-0 items-center justify-between gap-2 rounded-md border p-3 text-left transition-colors ${
-                m.id === activeMerchantId
-                  ? 'border-[#B84A27] bg-white'
-                  : 'border-[#E4DDD0] bg-white/70 hover:border-[#C8BFB0] hover:bg-white'
+                m.id === activeMerchantId ? 'border-teal-700 bg-white' : 'border-zinc-200 bg-white/70 hover:border-zinc-300 hover:bg-white'
               }`}
             >
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold text-[#181614]">{m.businessName}</div>
-                <div className="truncate text-[11px] text-[#6B6258]">{m.verificationTier.replace(/_/g, ' ')}</div>
+                <div className="truncate text-sm font-semibold text-zinc-900">{m.businessName}</div>
+                <div className="truncate text-[11px] text-zinc-500">{m.verificationTier.replace(/_/g, ' ')}</div>
               </div>
-              <span className="tabular shrink-0 rounded-sm bg-[#F3EFE7] px-2 py-0.5 text-[10px] font-medium text-[#6B6258]">
-                {m.status}
-              </span>
+              <span className="tabular shrink-0 rounded-sm bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-500">{m.status}</span>
             </button>
           ))}
         </div>

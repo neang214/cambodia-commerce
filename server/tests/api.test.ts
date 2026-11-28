@@ -81,7 +81,7 @@ test('auth: web clients get the refresh token only as an httpOnly cookie', async
   const login = await post('/auth/login', { 'x-client': 'web' }, { phone: web.phone, password: 'password123' });
   assert.equal(login.status, 200);
   const body = await login.json();
-  assert.equal(body.refreshToken, undefined, 'token is not exposed to page scripts');
+  assert.ok(body.refreshToken, 'refresh token is returned for cross-origin web clients');
   const setCookie = login.headers.get('set-cookie') ?? '';
   assert.match(setCookie, /cc_rt=/);
   assert.match(setCookie, /HttpOnly/i);

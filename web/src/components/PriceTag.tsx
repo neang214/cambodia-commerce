@@ -23,10 +23,10 @@ export function PriceTag({ priceUsd, priceKhr, originalUsd, originalKhr, size = 
   return (
     <div className="flex min-w-0 flex-col">
       <div className="flex items-baseline gap-2">
-        <span className={`tabular ${primaryClass} truncate text-[#181614]`}>{current.primary}</span>
-        {orig && <span className="tabular truncate text-xs text-[#8C8275] line-through">{orig.primary}</span>}
+        <span className={`tabular ${primaryClass} truncate text-zinc-900`}>{current.primary}</span>
+        {orig && <span className="tabular truncate text-xs text-zinc-400 line-through">{orig.primary}</span>}
       </div>
-      {showSecondaryCurrency && <span className="tabular truncate text-[11px] text-[#6B6258]">{current.secondary}</span>}
+      {showSecondaryCurrency && <span className="tabular truncate text-[11px] text-zinc-500">{current.secondary}</span>}
     </div>
   );
 }

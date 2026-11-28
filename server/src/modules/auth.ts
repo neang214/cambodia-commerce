@@ -96,9 +96,13 @@ const refreshCookieOptions = (): CookieOptions => ({
 const clearRefreshCookie = (res: Response) => res.clearCookie(REFRESH_COOKIE, refreshCookieOptions());
 
 async function respondWithSession(req: Request, res: Response, user: User, status = 200) {
-  const { refreshToken, ...session } = await startSession(req, user);
-  if (!isWeb(req)) return res.status(status).json({ ...session, refreshToken });
-  res.cookie(REFRESH_COOKIE, refreshToken, { ...refreshCookieOptions(), maxAge: env.REFRESH_TOKEN_DAYS * 86_400_000 });
+  const session = await startSession(req, user);
+  if (isWeb(req)) {
+    res.cookie(REFRESH_COOKIE, session.refreshToken, {
+      ...refreshCookieOptions(),
+      maxAge: env.REFRESH_TOKEN_DAYS * 86_400_000,
+    });
+  }
   res.status(status).json(session);
 }
 

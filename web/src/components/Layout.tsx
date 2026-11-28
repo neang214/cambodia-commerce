@@ -21,35 +21,38 @@ export function Layout() {
   const unread = notifications.data?.unreadCount ?? 0;
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
-    `relative inline-flex items-center py-4 text-[13px] font-medium transition-colors ${
-      isActive
-        ? 'text-[#181614] after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-[#B84A27]'
-        : 'text-[#6B6258] hover:text-[#181614]'
+    `inline-flex items-center rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors ${
+      isActive ? 'bg-zinc-100 text-zinc-900' : 'text-zinc-500 hover:bg-zinc-100/70 hover:text-zinc-900'
     }`;
 
   const mobileNavClass = ({ isActive }: { isActive: boolean }) =>
     `flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium transition-colors ${
-      isActive ? 'text-[#B84A27]' : 'text-[#6B6258] hover:text-[#181614]'
+      isActive ? 'text-teal-700' : 'text-zinc-500 hover:text-zinc-900'
     }`;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FAF8F4] text-[#181614]">
-      <header className="sticky top-0 z-30 border-b border-[#E4DDD0] bg-[#FAF8F4]/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-8">
-            <Link to="/" className="flex min-w-0 items-center gap-2.5 py-3">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0 text-[#B84A27]">
-                <rect x="2" y="2" width="20" height="20" rx="3" stroke="currentColor" strokeWidth="1.75" />
-                <path d="M7 15.5L10.5 9L13.5 13.5L17 8.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="square" />
-              </svg>
-              <span className="font-display truncate text-lg font-medium tracking-tight text-[#181614] sm:text-xl">
-                {t(locale, 'brand')}
+    <div className="flex min-h-screen flex-col bg-[#F8F9FA] text-zinc-900">
+      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
+          <div className="flex min-w-0 items-center gap-6">
+            <Link to="/" className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-700 text-white">
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path
+                    d="M3.5 14L7.5 7.5L11 11.5L16.5 5.5"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </span>
+              <span className="truncate text-[15px] font-bold tracking-tight text-zinc-900">{t(locale, 'brand')}</span>
             </Link>
 
-            <nav className="hidden items-center gap-6 md:flex">
+            <nav className="hidden items-center gap-1 md:flex">
               <NavLink to="/" end className={navClass}>
-                Index
+                Catalog
               </NavLink>
               <NavLink to="/nearby" className={navClass}>
                 {t(locale, 'nearby')}
@@ -64,14 +67,14 @@ export function Layout() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <div className="flex rounded-md border border-[#E4DDD0] bg-[#F3EFE7] p-0.5 text-[11px] font-medium">
+            <div className="flex rounded-lg border border-zinc-200 bg-zinc-100/80 p-0.5 text-[11px] font-semibold">
               {CURRENCIES.map((c) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => setCurrency(c)}
-                  className={`tabular rounded-[4px] px-2 py-1 transition-colors ${
-                    currency === c ? 'bg-white text-[#181614] shadow-2xs' : 'text-[#6B6258] hover:text-[#181614]'
+                  className={`tabular rounded-md px-2 py-1 transition-all ${
+                    currency === c ? 'bg-white text-zinc-900 shadow-2xs' : 'text-zinc-500 hover:text-zinc-900'
                   }`}
                 >
                   {c}
@@ -82,12 +85,12 @@ export function Layout() {
             {user && (
               <Link
                 to="/settings#notifications"
-                className="relative inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#E4DDD0] bg-white text-[#6B6258] transition-colors hover:border-[#C8BFB0] hover:text-[#181614]"
+                className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900"
                 aria-label="Notifications"
               >
                 <Bell className="h-3.5 w-3.5" />
                 {unread > 0 && (
-                  <span className="tabular absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#B84A27] px-1 text-[10px] font-semibold text-white">
+                  <span className="tabular absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-teal-700 px-1 text-[10px] font-semibold text-white">
                     {unread > 9 ? '9+' : unread}
                   </span>
                 )}
@@ -96,17 +99,17 @@ export function Layout() {
 
             <Link
               to="/settings"
-              className="hidden h-8 items-center gap-1.5 rounded-md border border-[#E4DDD0] bg-white px-2.5 text-xs font-medium text-[#181614] transition-colors hover:border-[#C8BFB0] md:inline-flex"
+              className="hidden h-8 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-50 hover:text-zinc-900 md:inline-flex"
               aria-label="Settings"
             >
-              <Settings className="h-3.5 w-3.5 text-[#6B6258]" />
+              <Settings className="h-3.5 w-3.5 text-zinc-400" />
               <span className="max-w-28 truncate">{user ? user.displayName : 'Settings'}</span>
             </Link>
 
             {!user && (
               <Link
                 to="/auth"
-                className="inline-flex h-8 items-center rounded-md bg-[#181614] px-3.5 text-xs font-medium text-[#FAF8F4] transition-colors hover:bg-[#312D29]"
+                className="inline-flex h-8 items-center rounded-lg bg-zinc-900 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-zinc-800"
               >
                 {t(locale, 'signIn')}
               </Link>
@@ -119,20 +122,20 @@ export function Layout() {
         <Outlet />
       </main>
 
-      <footer className="hidden border-t border-[#E4DDD0] bg-[#F3EFE7]/60 py-6 text-xs text-[#6B6258] md:block">
+      <footer className="hidden border-t border-zinc-200/80 bg-white py-6 text-xs text-zinc-500 md:block">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6">
-          <span className="font-display text-sm text-[#181614]">{t(locale, 'brand')}</span>
+          <span className="font-semibold text-zinc-900">{t(locale, 'brand')}</span>
           <span>Phnom Penh &amp; Nationwide · Live USD / KHR market prices</span>
         </div>
       </footer>
 
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-[#E4DDD0] bg-[#FAF8F4]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-zinc-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
       >
         <NavLink to="/" end className={mobileNavClass}>
           <Home className="h-4 w-4 shrink-0" />
-          <span className="truncate">Index</span>
+          <span className="truncate">Catalog</span>
         </NavLink>
         <NavLink to="/nearby" className={mobileNavClass}>
           <MapPin className="h-4 w-4 shrink-0" />

@@ -27,10 +27,10 @@ export function BranchListingsPanel({
   onStockChange,
 }: BranchListingsPanelProps) {
   return (
-    <section className="min-w-0 space-y-4 rounded-md border border-[#E4DDD0] bg-white p-4 sm:p-6">
+    <section className="min-w-0 space-y-4 rounded-xl border border-zinc-200/90 bg-white p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-base font-bold text-[#181614]">
-          <Package className="h-5 w-5 text-[#B84A27]" />
+        <h2 className="flex items-center gap-2 text-base font-bold text-zinc-900">
+          <Package className="h-5 w-5 text-teal-700" />
           Branch Listings
         </h2>
 
@@ -38,7 +38,7 @@ export function BranchListingsPanel({
           <select
             value={activeBranchId}
             onChange={(e) => onBranchChange(e.target.value)}
-            className="max-w-full rounded-md border border-[#E4DDD0] bg-white px-3 py-1.5 text-xs font-medium text-[#3D3730]"
+            className="max-w-full rounded-xl border border-zinc-200/90 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700"
           >
             {branches.map((b) => (
               <option key={b.id} value={b.id}>
@@ -50,9 +50,9 @@ export function BranchListingsPanel({
       </div>
 
       {!listings?.length ? (
-        <p className="text-xs text-[#6B6258]">No listings found for this branch.</p>
+        <p className="text-xs text-zinc-500">No listings found for this branch.</p>
       ) : (
-        <div className="divide-y divide-[#EFEAE0]">
+        <div className="divide-y divide-zinc-100">
           {listings.map((l) => (
             <ListingRow
               key={l.id}
@@ -68,7 +68,7 @@ export function BranchListingsPanel({
       )}
 
       {branches?.length === 0 && (
-        <div className="flex items-center gap-2 text-xs text-[#6B6258]">
+        <div className="flex items-center gap-2 text-xs text-zinc-500">
           <RefreshCw className="h-3.5 w-3.5" />
           No branches yet for this business.
         </div>

@@ -26,9 +26,9 @@ export function ListingRow({
   return (
     <div className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-semibold text-[#181614]">{l.product.nameEn}</div>
-        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#6B6258]">
-          <span className="font-semibold text-[#B84A27]">
+        <div className="truncate text-sm font-semibold text-zinc-900">{l.product.nameEn}</div>
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+          <span className="font-semibold text-teal-700">
             {l.originalCurrency === 'USD' ? formatUsd(l.priceUsd) : formatKhr(l.priceKhr)}
           </span>
           <span>·</span>
@@ -49,7 +49,7 @@ export function ListingRow({
             <select
               value={editingPrice.currency}
               onChange={(e) => onEditingPriceChange({ ...editingPrice, currency: e.target.value as Currency })}
-              className="rounded-lg border border-[#E4DDD0] px-2 py-1 text-xs"
+              className="rounded-lg border border-zinc-200 px-2 py-1 text-xs"
             >
               <option value="USD">USD</option>
               <option value="KHR">KHR</option>
@@ -59,15 +59,15 @@ export function ListingRow({
               step="any"
               value={editingPrice.value}
               onChange={(e) => onEditingPriceChange({ ...editingPrice, value: e.target.value })}
-              className="w-24 rounded-lg border border-[#E4DDD0] px-2 py-1 text-xs"
+              className="w-24 rounded-lg border border-zinc-200 px-2 py-1 text-xs"
             />
-            <button type="submit" className="rounded-lg bg-[#B84A27] px-2.5 py-1 text-xs font-semibold text-white">
+            <button type="submit" className="rounded-lg bg-teal-700 px-2.5 py-1 text-xs font-semibold text-white">
               Save
             </button>
             <button
               type="button"
               onClick={() => onEditingPriceChange(null)}
-              className="rounded-lg px-2 py-1 text-xs text-[#6B6258] hover:bg-[#F3EFE7]"
+              className="rounded-lg px-2 py-1 text-xs text-zinc-500 hover:bg-zinc-100"
             >
               Cancel
             </button>
@@ -83,14 +83,14 @@ export function ListingRow({
                   value: l.originalCurrency === 'USD' ? String(l.priceUsd) : String(l.priceKhr),
                 })
               }
-              className="rounded-lg border border-[#E4DDD0] px-2.5 py-1.5 text-xs font-medium text-[#3D3730] hover:bg-[#FAF8F4]"
+              className="rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
             >
               Edit price
             </button>
             <button
               type="button"
               onClick={() => onConfirmPrice(l.id)}
-              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-[#FBF2EE] px-2.5 py-1.5 text-xs font-medium text-[#B84A27] hover:bg-emerald-100"
+              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-teal-50 px-2.5 py-1.5 text-xs font-medium text-teal-700 hover:bg-emerald-100"
               title="Confirm price is still current"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
@@ -100,7 +100,7 @@ export function ListingRow({
               aria-label="Stock status"
               value={l.stockStatus}
               onChange={(e) => onStockChange({ id: l.id, stockStatus: e.target.value as StockStatus })}
-              className="rounded-lg border border-[#E4DDD0] bg-white px-2 py-1.5 text-xs text-[#3D3730]"
+              className="rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-xs text-zinc-700"
             >
               <option value="IN_STOCK">In stock</option>
               <option value="LOW_STOCK">Low stock</option>
