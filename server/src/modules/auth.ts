@@ -91,6 +91,7 @@ const refreshCookieOptions = (): CookieOptions => ({
   secure: env.cookieSecure,
   sameSite: env.COOKIE_SAMESITE,
   path: '/api/v1/auth',
+  ...(env.COOKIE_SAMESITE === 'none' && env.cookieSecure ? { partitioned: true } : {}),
 });
 const clearRefreshCookie = (res: Response) => res.clearCookie(REFRESH_COOKIE, refreshCookieOptions());
 

@@ -23,8 +23,8 @@ const schema = z.object({
   CLOUDINARY_API_SECRET: z.string().min(1).optional(),
   /** Enables shared rate limits, chat throttling and Socket.IO fan-out across several API instances. */
   REDIS_URL: z.url().optional(),
-  /** Use `none` when the web app and API are on different sites (e.g. vercel.app + onrender.com). */
-  COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).default('lax'),
+  /** Auto-detected: defaults to `none` in production when CORS_ORIGINS is cross-site, otherwise `lax`. */
+  COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).optional(),
   COOKIE_SECURE: z.stringbool().optional(),
 });
 
@@ -50,21 +50,34 @@ if (e.NODE_ENV === 'production' && [e.JWT_ACCESS_SECRET, e.OTP_SECRET].some((s) 
 if (e.NODE_ENV === 'production' && !(e.CLOUDINARY_CLOUD_NAME && e.CLOUDINARY_API_KEY && e.CLOUDINARY_API_SECRET)) {
   console.warn('Cloudinary is not configured: uploads are stored on local disk and are lost if the disk is not persistent.');
 }
+const rawCorsOrigins = e.CORS_ORIGINS.split(',')
+  .map((s) => s.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+const apiHost = new URL(e.PUBLIC_BASE_URL).hostname;
+const hasCrossSiteOrigin = rawCorsOrigins.some((origin) => {
+  try {
+    return new URL(origin).hostname !== apiHost;
+  } catch {
+    return true;
+  }
+});
+
 const cookieSecure = e.COOKIE_SECURE ?? e.NODE_ENV === 'production';
-if (e.COOKIE_SAMESITE === 'none' && !cookieSecure) {
+const cookieSameSite = e.COOKIE_SAMESITE ?? (cookieSecure && hasCrossSiteOrigin ? 'none' : 'lax');
+if (cookieSameSite === 'none' && !cookieSecure) {
   console.error('COOKIE_SAMESITE=none requires COOKIE_SECURE=true (browsers reject it otherwise).');
   process.exit(1);
 }
 
 export const env = {
   ...e,
+  COOKIE_SAMESITE: cookieSameSite,
   REQUIRE_OTP: requireOtp,
   isTest: e.NODE_ENV === 'test',
   cookieSecure,
   uploadDir: path.resolve(e.UPLOAD_DIR),
-  corsOrigins: e.CORS_ORIGINS.split(',')
-    .map((s) => s.trim())
-    .filter(Boolean),
+  corsOrigins: rawCorsOrigins,
   cloudinary:
     e.CLOUDINARY_CLOUD_NAME && e.CLOUDINARY_API_KEY && e.CLOUDINARY_API_SECRET
       ? {
