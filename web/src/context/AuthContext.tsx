@@ -1,5 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api, clearAuthTokens, hasRefreshToken, onAccessTokenChange, refreshAccessToken, setAuthTokens } from '../lib/api';
+import {
+  api,
+  clearAuthTokens,
+  getAccessToken,
+  hasRefreshToken,
+  onAccessTokenChange,
+  refreshAccessToken,
+  setAuthTokens,
+} from '../lib/api';
 import { connectSocket, disconnectSocket } from '../lib/socket';
 import type { AuthResponse, Currency, Locale, MeResponse } from '../types/api';
 
@@ -51,7 +59,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     (async () => {
-      if (hasRefreshToken()) {
+      const existing = getAccessToken();
+      if (existing) {
+        connectSocket(existing);
+        await loadMe();
+      } else if (hasRefreshToken()) {
         const token = await refreshAccessToken();
         if (token && active) {
           connectSocket(token);

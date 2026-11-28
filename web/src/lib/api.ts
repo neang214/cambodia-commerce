@@ -1,10 +1,11 @@
 import type { AuthResponse } from '../types/api';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
+const ACCESS_KEY = 'cc_access_token';
 const REFRESH_KEY = 'cc_refresh_token';
 const SESSION_KEY = 'cc_guest_session_id';
 
-let accessToken: string | null = null;
+let accessToken: string | null = sessionStorage.getItem(ACCESS_KEY);
 let refreshPromise: Promise<string | null> | null = null;
 const authListeners = new Set<(token: string | null) => void>();
 
@@ -40,6 +41,8 @@ export function hasRefreshToken(): boolean {
 
 export function setAuthTokens(access: string | null, refresh?: string | null) {
   accessToken = access;
+  if (access) sessionStorage.setItem(ACCESS_KEY, access);
+  else sessionStorage.removeItem(ACCESS_KEY);
   if (refresh !== undefined) {
     if (refresh) localStorage.setItem(REFRESH_KEY, refresh);
     else localStorage.removeItem(REFRESH_KEY);
@@ -73,7 +76,8 @@ export async function refreshAccessToken(): Promise<string | null> {
         body: JSON.stringify({ refreshToken }),
       });
       if (!res.ok) {
-        clearAuthTokens();
+        // Only clear tokens when the server explicitly rejects the token, not on 502/503 cold starts.
+        if (res.status === 401 || res.status === 403) clearAuthTokens();
         return null;
       }
       const data = (await res.json()) as AuthResponse;

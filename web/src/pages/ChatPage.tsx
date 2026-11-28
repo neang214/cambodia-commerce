@@ -9,7 +9,7 @@ import { localizedName } from '../lib/i18n';
 import type { ChatMessage, ChatRoom } from '../types/api';
 
 export function ChatPage() {
-  const { user, locale } = useAuth();
+  const { user, loading, locale } = useAuth();
   const [params, setParams] = useSearchParams();
   const activeRoomId = params.get('roomId') ?? '';
   const [draft, setDraft] = useState('');
@@ -53,6 +53,10 @@ export function ChatPage() {
       void api(`/chat/rooms/${activeRoomId}/read`, { method: 'POST', body: {} }).catch(() => {});
     }
   }, [user, activeRoomId]);
+
+  if (loading) {
+    return <div className="h-64 animate-pulse rounded-2xl bg-slate-200/70" />;
+  }
 
   if (!user) {
     return (

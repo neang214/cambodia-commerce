@@ -10,7 +10,7 @@ import { ImagePicker } from '../components/ImagePicker';
 import type { Currency, Locale, NotificationItem, SavedLocation, StockAlertItem } from '../types/api';
 
 export function SettingsPage() {
-  const { user, locale, currency, setLocale, setCurrency, logout, refreshUser } = useAuth();
+  const { user, loading, locale, currency, setLocale, setCurrency, logout, refreshUser } = useAuth();
   const { density, showSecondaryCurrency, defaultRadiusM, setDensity, setShowSecondaryCurrency, setDefaultRadiusM } =
     usePreferences();
   const queryClient = useQueryClient();
@@ -201,7 +201,9 @@ export function SettingsPage() {
         </label>
       </section>
 
-      {!user ? (
+      {loading ? (
+        <div className="h-40 animate-pulse rounded-2xl bg-slate-200/70" />
+      ) : !user ? (
         <section className="rounded-2xl border border-slate-200 bg-white p-6 text-center">
           <UserIcon className="mx-auto h-8 w-8 text-slate-300" />
           <p className="mt-2 text-sm text-slate-600">Sign in to manage your profile, saved locations, price alerts, and notifications.</p>

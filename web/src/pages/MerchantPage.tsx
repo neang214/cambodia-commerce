@@ -29,7 +29,7 @@ import type {
 type Tab = 'insights' | 'listings' | 'new';
 
 export function MerchantPage() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string>('');
   const [selectedBranchId, setSelectedBranchId] = useState<string>('');
@@ -121,6 +121,10 @@ export function MerchantPage() {
       queryClient.invalidateQueries({ queryKey: ['branches', activeBranchId, 'listings', 'manage'] });
     },
   });
+
+  if (loading) {
+    return <div className="h-64 animate-pulse rounded-2xl bg-slate-200/70" />;
+  }
 
   if (!user) {
     return (
