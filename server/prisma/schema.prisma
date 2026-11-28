@@ -1,0 +1,1406 @@
+// Cambodia local commerce: price comparison, map discovery, real-time chat.
+// Prisma ORM v6 + PostgreSQL 15+ + PostGIS 3
+//
+// Conventions
+// - IDs are UUIDv7 (time-ordered, index friendly).
+// - All instants are timestamptz. Display in Asia/Phnom_Penh in the app.
+// - Users, merchants, branches, products and messages are soft-deleted.
+// - CHECK constraints, partial indexes and triggers live in prisma/sql/.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [citext, pg_trgm, postgis]
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum UserRole {
+  BUYER
+  MERCHANT
+  MODERATOR
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  BANNED
+  DELETED
+}
+
+enum Locale {
+  KM
+  EN
+  ZH
+}
+
+enum Currency {
+  USD
+  KHR
+}
+
+enum AuthProvider {
+  PHONE
+  EMAIL
+  TELEGRAM
+  GOOGLE
+  FACEBOOK
+  APPLE
+}
+
+enum OtpPurpose {
+  SIGN_UP
+  SIGN_IN
+  RESET_PASSWORD
+  VERIFY_CONTACT
+}
+
+enum DevicePlatform {
+  IOS
+  ANDROID
+  WEB
+}
+
+enum PushProvider {
+  FCM
+  APNS
+  WEB_PUSH
+}
+
+enum ZoneLevel {
+  PROVINCE
+  DISTRICT
+  COMMUNE
+}
+
+enum ZoneType {
+  CAPITAL
+  PROVINCE
+  KHAN
+  KRONG
+  SROK
+  SANGKAT
+  KHUM
+}
+
+enum MerchantStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  CLOSED
+}
+
+enum StaffRole {
+  OWNER
+  MANAGER
+  STAFF
+}
+
+enum StaffStatus {
+  INVITED
+  ACTIVE
+  REVOKED
+}
+
+enum StaffPermission {
+  MANAGE_BRANCH
+  MANAGE_STAFF
+  MANAGE_LISTINGS
+  UPDATE_PRICES
+  UPDATE_STOCK
+  MANAGE_PROMOTIONS
+  REPLY_CHAT
+  REPLY_REVIEWS
+  VIEW_ANALYTICS
+}
+
+enum VerificationTier {
+  UNVERIFIED
+  PHONE_VERIFIED
+  DOCUMENT_VERIFIED
+  SITE_VERIFIED
+}
+
+enum BranchStatus {
+  DRAFT
+  ACTIVE
+  TEMPORARILY_CLOSED
+  SUSPENDED
+  CLOSED
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+  AUDIO
+  DOCUMENT
+}
+
+enum MediaVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum AttributeType {
+  TEXT
+  NUMBER
+  BOOLEAN
+  SELECT
+  MULTI_SELECT
+  DATE
+}
+
+enum BarcodeType {
+  EAN_8
+  EAN_13
+  UPC_A
+  UPC_E
+  GTIN_14
+}
+
+enum AuthenticityRisk {
+  NONE
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ProductStatus {
+  PENDING_REVIEW
+  ACTIVE
+  MERGED
+  REJECTED
+}
+
+enum StockStatus {
+  IN_STOCK
+  LOW_STOCK
+  OUT_OF_STOCK
+  PREORDER
+  UNKNOWN
+}
+
+enum PriceSource {
+  MERCHANT
+  BULK_IMPORT
+  MODERATOR
+  FX_SYNC
+  CROWDSOURCED
+}
+
+enum PromotionType {
+  PERCENTAGE
+  FIXED_USD
+  FIXED_KHR
+  BUNDLE
+}
+
+enum PromotionStatus {
+  DRAFT
+  SCHEDULED
+  ACTIVE
+  PAUSED
+  ENDED
+  CANCELLED
+}
+
+enum AlertType {
+  RESTOCK
+  TARGET_PRICE
+  PRICE_DROP
+}
+
+enum AlertStatus {
+  ACTIVE
+  PAUSED
+  TRIGGERED
+  CANCELLED
+}
+
+enum NotificationType {
+  PRICE_DROP
+  RESTOCK
+  CHAT_MESSAGE
+  REVIEW_REPLY
+  VERIFICATION_UPDATE
+  MODERATION_UPDATE
+  PROMOTION
+  SYSTEM
+}
+
+enum PriceVoteType {
+  VERIFIED
+  OUTDATED
+  WRONG_ITEM
+}
+
+enum VoteStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+enum AuthenticityBadge {
+  NONE
+  PHOTO_PROOF
+  RECEIPT_VERIFIED
+  AUTHENTICITY_VERIFIED
+}
+
+enum ReviewStatus {
+  PENDING
+  PUBLISHED
+  HIDDEN
+  REMOVED
+}
+
+enum VerificationType {
+  MERCHANT_IDENTITY
+  BUSINESS_LICENSE
+  BRANCH_LOCATION
+  PRODUCT_AUTHENTICITY
+  BRAND_AUTHORIZATION
+}
+
+enum VerificationStatus {
+  PENDING
+  IN_REVIEW
+  NEEDS_MORE_INFO
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
+enum DocumentType {
+  NATIONAL_ID
+  PASSPORT
+  BUSINESS_REGISTRATION
+  TAX_CERTIFICATE
+  STORE_PHOTO
+  SUPPLIER_INVOICE
+  IMPORT_CERTIFICATE
+  DISTRIBUTOR_LETTER
+  PRODUCT_PHOTO
+  OTHER
+}
+
+enum ReportReason {
+  FAKE_LISTING
+  COUNTERFEIT
+  WRONG_PRICE
+  EXPIRED_PRODUCT
+  SPAM
+  HARASSMENT
+  SCAM
+  INAPPROPRIATE_CONTENT
+  OTHER
+}
+
+enum ReportTargetType {
+  USER
+  BRANCH
+  PRODUCT
+  LISTING
+  REVIEW
+  MESSAGE
+}
+
+enum ReportStatus {
+  OPEN
+  IN_REVIEW
+  ACTION_TAKEN
+  DISMISSED
+}
+
+enum Priority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum SenderSide {
+  BUYER
+  MERCHANT
+  SYSTEM
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  RECEIPT
+  LISTING_CARD
+  SYSTEM
+}
+
+enum AttachmentKind {
+  IMAGE
+  RECEIPT
+  FILE
+}
+
+enum ViewSource {
+  SEARCH
+  MAP
+  CATEGORY
+  BRANCH_PAGE
+  CHAT
+  SHARE
+  DIRECT
+}
+
+// ───────────────────────── Users & Auth ──────────────────────────
+
+model User {
+  id                String     @id @default(uuid(7)) @db.Uuid
+  phone             String?    @unique @db.VarChar(20) // E.164, e.g. +85512345678
+  email             String?    @unique @db.Citext
+  passwordHash      String?
+  displayName       String     @db.VarChar(120)
+  avatarUrl         String?
+  role              UserRole   @default(BUYER)
+  status            UserStatus @default(ACTIVE)
+  locale            Locale     @default(KM)
+  preferredCurrency Currency   @default(USD)
+  phoneVerifiedAt   DateTime?  @db.Timestamptz(3)
+  emailVerifiedAt   DateTime?  @db.Timestamptz(3)
+  lastSeenAt        DateTime?  @db.Timestamptz(3)
+  createdAt         DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime   @updatedAt @db.Timestamptz(3)
+  deletedAt         DateTime?  @db.Timestamptz(3)
+
+  authIdentities AuthIdentity[]
+  sessions       Session[]
+  otpChallenges  OtpChallenge[]
+  deviceTokens   DeviceToken[]
+  savedLocations SavedLocation[]
+
+  ownedMerchants   MerchantAccount[] @relation("MerchantOwner")
+  staffMemberships MerchantStaff[]   @relation("StaffUser")
+  staffInvitesSent MerchantStaff[]   @relation("StaffInviter")
+
+  uploadedMedia   MediaAsset[]
+  createdProducts Product[]
+  exchangeRates   ExchangeRate[]
+  listingUpdates  BranchListing[]
+  priceChanges    PriceSnapshot[]
+  stockAlerts     StockAlert[]
+  notifications   Notification[]
+
+  priceVotes    PriceVote[] @relation("VoteAuthor")
+  reviewedVotes PriceVote[] @relation("VoteModerator")
+  reviews       Review[]    @relation("ReviewAuthor")
+  reviewReplies Review[]    @relation("ReviewReplier")
+
+  verificationsSubmitted VerificationRequest[] @relation("VerificationSubmitter")
+  verificationsReviewed  VerificationRequest[] @relation("VerificationReviewer")
+  reportsFiled           ModerationReport[]    @relation("Reporter")
+  reportsAssigned        ModerationReport[]    @relation("ReportAssignee")
+  reportsAgainst         ModerationReport[]    @relation("ReportedUser")
+  auditLogs              AuditLog[]
+
+  chatRooms    ChatRoom[]
+  messages     Message[]
+  reactions    MessageReaction[]
+  searchLogs   SearchLog[]
+  listingViews ListingView[]
+
+  @@index([role, status])
+  @@index([createdAt])
+  @@map("users")
+}
+
+model AuthIdentity {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  userId         String       @db.Uuid
+  provider       AuthProvider
+  providerUserId String       @db.VarChar(255)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  lastUsedAt     DateTime?    @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@unique([userId, provider])
+  @@map("auth_identities")
+}
+
+model Session {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  userId           String    @db.Uuid
+  refreshTokenHash String    @unique
+  userAgent        String?
+  ipAddress        String?   @db.Inet
+  expiresAt        DateTime  @db.Timestamptz(3)
+  revokedAt        DateTime? @db.Timestamptz(3)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model OtpChallenge {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  userId      String?    @db.Uuid
+  destination String     @db.VarChar(255) // phone or email
+  purpose     OtpPurpose
+  codeHash    String
+  attempts    Int        @default(0) @db.SmallInt
+  expiresAt   DateTime   @db.Timestamptz(3)
+  consumedAt  DateTime?  @db.Timestamptz(3)
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([destination, purpose, createdAt(sort: Desc)])
+  @@index([expiresAt])
+  @@map("otp_challenges")
+}
+
+model DeviceToken {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  userId     String         @db.Uuid
+  token      String         @unique
+  platform   DevicePlatform
+  provider   PushProvider   @default(FCM)
+  appVersion String?        @db.VarChar(30)
+  lastSeenAt DateTime       @default(now()) @db.Timestamptz(3)
+  revokedAt  DateTime?      @db.Timestamptz(3)
+  createdAt  DateTime       @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@map("device_tokens")
+}
+
+model SavedLocation {
+  id        String                                 @id @default(uuid(7)) @db.Uuid
+  userId    String                                 @db.Uuid
+  label     String                                 @db.VarChar(60)
+  latitude  Float
+  longitude Float
+  /// Filled by database trigger from latitude/longitude. Read with $queryRaw.
+  location  Unsupported("geography(Point, 4326)")?
+  address   String?
+  isDefault Boolean                                @default(false)
+  createdAt DateTime                               @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime                               @updatedAt @db.Timestamptz(3)
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stockAlerts StockAlert[]
+
+  @@unique([userId, label])
+  @@index([location], map: "saved_locations_location_gist", type: Gist)
+  @@map("saved_locations")
+}
+
+// ─────────────────────── Zones (geography) ───────────────────────
+
+model Zone {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  parentId  String?   @db.Uuid
+  level     ZoneLevel
+  type      ZoneType
+  code      String    @unique @db.VarChar(12) // official gazetteer code
+  nameKm    String    @db.VarChar(120)
+  nameEn    String    @db.VarChar(120)
+  slug      String    @unique @db.VarChar(160)
+  centerLat Float?
+  centerLng Float?
+  isActive  Boolean   @default(true)
+
+  parent           Zone?        @relation("ZoneTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children         Zone[]       @relation("ZoneTree")
+  provinceBranches ShopBranch[] @relation("BranchProvince")
+  districtBranches ShopBranch[] @relation("BranchDistrict")
+  communeBranches  ShopBranch[] @relation("BranchCommune")
+  searchLogs       SearchLog[]
+
+  @@index([parentId])
+  @@index([level, isActive])
+  @@map("zones")
+}
+
+// ──────────────────────── Merchants & Shops ──────────────────────
+
+model MerchantAccount {
+  id                 String           @id @default(uuid(7)) @db.Uuid
+  ownerId            String           @db.Uuid
+  businessName       String           @db.VarChar(180)
+  businessNameKm     String?          @db.VarChar(180)
+  slug               String           @unique @db.VarChar(200)
+  description        String?
+  logoUrl            String?
+  contactPhone       String?          @db.VarChar(20)
+  contactEmail       String?          @db.Citext
+  registrationNumber String?          @db.VarChar(60)
+  taxId              String?          @db.VarChar(60)
+  status             MerchantStatus   @default(PENDING)
+  verificationTier   VerificationTier @default(UNVERIFIED)
+  createdAt          DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime         @updatedAt @db.Timestamptz(3)
+  deletedAt          DateTime?        @db.Timestamptz(3)
+
+  owner         User                  @relation("MerchantOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  branches      ShopBranch[]
+  staff         MerchantStaff[]
+  promotions    Promotion[]
+  verifications VerificationRequest[]
+
+  @@index([ownerId])
+  @@index([status, verificationTier])
+  @@map("merchant_accounts")
+}
+
+model MerchantStaff {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  merchantId  String            @db.Uuid
+  userId      String            @db.Uuid
+  invitedById String?           @db.Uuid
+  role        StaffRole         @default(STAFF)
+  permissions StaffPermission[] @default([])
+  allBranches Boolean           @default(false) // false = only rows in branchAccess
+  status      StaffStatus       @default(INVITED)
+  joinedAt    DateTime?         @db.Timestamptz(3)
+  revokedAt   DateTime?         @db.Timestamptz(3)
+  createdAt   DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime          @updatedAt @db.Timestamptz(3)
+
+  merchant     MerchantAccount       @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  user         User                  @relation("StaffUser", fields: [userId], references: [id], onDelete: Cascade)
+  invitedBy    User?                 @relation("StaffInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+  branchAccess MerchantStaffBranch[]
+
+  @@unique([merchantId, userId])
+  @@unique([id, merchantId])
+  @@index([userId, status])
+  @@map("merchant_staff")
+}
+
+/// merchantId is part of both foreign keys, so staff can never be
+/// assigned to another merchant's branch.
+model MerchantStaffBranch {
+  staffId    String   @db.Uuid
+  branchId   String   @db.Uuid
+  merchantId String   @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  staff  MerchantStaff @relation(fields: [staffId, merchantId], references: [id, merchantId], onDelete: Cascade)
+  branch ShopBranch    @relation(fields: [branchId, merchantId], references: [id, merchantId], onDelete: Cascade)
+
+  @@id([staffId, branchId])
+  @@index([branchId])
+  @@map("merchant_staff_branches")
+}
+
+model ShopBranch {
+  id             String  @id @default(uuid(7)) @db.Uuid
+  merchantId     String  @db.Uuid
+  name           String  @db.VarChar(180)
+  nameKm         String? @db.VarChar(180)
+  slug           String  @unique @db.VarChar(200)
+  description    String?
+  phone          String? @db.VarChar(20)
+  telegramHandle String? @db.VarChar(32) // https://t.me/{handle}
+
+  provinceId    String                                 @db.Uuid
+  districtId    String                                 @db.Uuid
+  communeId     String?                                @db.Uuid
+  addressLine   String
+  addressLineKm String?
+  landmarkNotes String? // "opposite Wat ..., blue gate"
+  latitude      Float
+  longitude     Float
+  /// Filled by database trigger from latitude/longitude. Read with $queryRaw.
+  location      Unsupported("geography(Point, 4326)")?
+
+  deliveryEnabled Boolean  @default(false)
+  pickupEnabled   Boolean  @default(true)
+  deliveryRadiusM Int?
+  deliveryFeeUsd  Decimal? @db.Decimal(10, 2)
+  deliveryFeeKhr  Int?
+
+  status           BranchStatus     @default(DRAFT)
+  verificationTier VerificationTier @default(UNVERIFIED)
+  ratingAvg        Decimal          @default(0) @db.Decimal(3, 2)
+  ratingCount      Int              @default(0)
+  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @db.Timestamptz(3)
+  deletedAt        DateTime?        @db.Timestamptz(3)
+
+  merchant      MerchantAccount       @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  province      Zone                  @relation("BranchProvince", fields: [provinceId], references: [id], onDelete: Restrict)
+  district      Zone                  @relation("BranchDistrict", fields: [districtId], references: [id], onDelete: Restrict)
+  commune       Zone?                 @relation("BranchCommune", fields: [communeId], references: [id], onDelete: Restrict)
+  hours         BranchHours[]
+  specialHours  BranchSpecialHours[]
+  media         BranchMedia[]
+  staffAccess   MerchantStaffBranch[]
+  listings      BranchListing[]
+  reviews       Review[]
+  chatRooms     ChatRoom[]
+  verifications VerificationRequest[]
+  reports       ModerationReport[]
+
+  @@unique([id, merchantId])
+  @@index([location], map: "shop_branches_location_gist", type: Gist)
+  @@index([merchantId, status])
+  @@index([provinceId, districtId, communeId, status])
+  @@index([districtId, status])
+  @@index([communeId])
+  @@index([status, ratingAvg(sort: Desc)])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@map("shop_branches")
+}
+
+/// Several rows per day allow split shifts. closeMinute <= openMinute
+/// means the shift ends after midnight.
+model BranchHours {
+  id          String @id @default(uuid(7)) @db.Uuid
+  branchId    String @db.Uuid
+  dayOfWeek   Int    @db.SmallInt // ISO: 1 = Monday ... 7 = Sunday
+  openMinute  Int    @db.SmallInt // minutes after local midnight
+  closeMinute Int    @db.SmallInt
+
+  branch ShopBranch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, dayOfWeek, openMinute])
+  @@map("branch_hours")
+}
+
+/// Holiday overrides (Khmer New Year, Pchum Ben, ...).
+model BranchSpecialHours {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  branchId    String   @db.Uuid
+  date        DateTime @db.Date
+  isClosed    Boolean  @default(true)
+  openMinute  Int?     @db.SmallInt
+  closeMinute Int?     @db.SmallInt
+  note        String?  @db.VarChar(160)
+
+  branch ShopBranch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, date])
+  @@map("branch_special_hours")
+}
+
+// ───────────────────────────── Media ─────────────────────────────
+
+model MediaAsset {
+  id           String          @id @default(uuid(7)) @db.Uuid
+  uploadedById String?         @db.Uuid
+  type         MediaType       @default(IMAGE)
+  visibility   MediaVisibility @default(PUBLIC)
+  storageKey   String          @unique
+  url          String
+  thumbnailUrl String?
+  mimeType     String          @db.VarChar(100)
+  sizeBytes    Int
+  width        Int?
+  height       Int?
+  checksum     String?         @db.VarChar(64) // SHA-256, for dedup
+  createdAt    DateTime        @default(now()) @db.Timestamptz(3)
+
+  uploadedBy            User?                  @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  productMedia          ProductMedia[]
+  branchMedia           BranchMedia[]
+  reviewMedia           ReviewMedia[]
+  messageAttachments    MessageAttachment[]
+  verificationDocuments VerificationDocument[]
+
+  @@index([uploadedById])
+  @@index([checksum])
+  @@map("media_assets")
+}
+
+model BranchMedia {
+  branchId  String  @db.Uuid
+  mediaId   String  @db.Uuid
+  sortOrder Int     @default(0)
+  isCover   Boolean @default(false)
+
+  branch ShopBranch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  media  MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@id([branchId, mediaId])
+  @@index([mediaId])
+  @@map("branch_media")
+}
+
+// ──────────────────────────── Catalog ────────────────────────────
+
+model Category {
+  id                        String   @id @default(uuid(7)) @db.Uuid
+  parentId                  String?  @db.Uuid
+  nameEn                    String   @db.VarChar(120)
+  nameKm                    String   @db.VarChar(120)
+  slug                      String   @unique @db.VarChar(160)
+  path                      String   @unique // materialized, e.g. "beauty/skincare/serum"
+  depth                     Int      @default(0) @db.SmallInt
+  iconUrl                   String?
+  sortOrder                 Int      @default(0)
+  requiresAuthenticityCheck Boolean  @default(false)
+  isActive                  Boolean  @default(true)
+  createdAt                 DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt                 DateTime @updatedAt @db.Timestamptz(3)
+
+  parent     Category?           @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children   Category[]          @relation("CategoryTree")
+  attributes CategoryAttribute[]
+  products   Product[]
+  searchLogs SearchLog[]
+
+  @@index([parentId, sortOrder])
+  @@index([path(ops: raw("text_pattern_ops"))])
+  @@map("categories")
+}
+
+/// Definitions inherit down the tree. Values live in Product.attributes[key].
+model CategoryAttribute {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  categoryId   String        @db.Uuid
+  key          String        @db.VarChar(60)
+  labelEn      String        @db.VarChar(120)
+  labelKm      String?       @db.VarChar(120)
+  dataType     AttributeType
+  unit         String?       @db.VarChar(20)
+  options      Json? // allowed values for SELECT / MULTI_SELECT
+  isRequired   Boolean       @default(false)
+  isFilterable Boolean       @default(false)
+  isComparable Boolean       @default(true)
+  sortOrder    Int           @default(0)
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, key])
+  @@map("category_attributes")
+}
+
+model Brand {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  name          String   @unique @db.Citext
+  slug          String   @unique @db.VarChar(160)
+  logoUrl       String?
+  originCountry String?  @db.Char(2) // ISO 3166-1 alpha-2
+  isVerified    Boolean  @default(false)
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  products Product[]
+
+  @@map("brands")
+}
+
+model Product {
+  id               String           @id @default(uuid(7)) @db.Uuid
+  categoryId       String           @db.Uuid
+  brandId          String?          @db.Uuid
+  createdById      String?          @db.Uuid
+  mergedIntoId     String?          @db.Uuid // set when a duplicate is merged
+  nameEn           String           @db.VarChar(255)
+  nameKm           String?          @db.VarChar(255)
+  slug             String           @unique @db.VarChar(280)
+  description      String?
+  barcode          String?          @unique @db.VarChar(14)
+  barcodeType      BarcodeType?
+  sizeLabel        String?          @db.VarChar(60) // "330 ml", "50 g"
+  specs            Json             @default("{}") // free-form display specs
+  attributes       Json             @default("{}") // keyed by CategoryAttribute.key
+  authenticityRisk AuthenticityRisk @default(NONE)
+  status           ProductStatus    @default(PENDING_REVIEW)
+  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @db.Timestamptz(3)
+  deletedAt        DateTime?        @db.Timestamptz(3)
+
+  category      Category              @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  brand         Brand?                @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  createdBy     User?                 @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  mergedInto    Product?              @relation("ProductMerge", fields: [mergedIntoId], references: [id], onDelete: SetNull)
+  mergedFrom    Product[]             @relation("ProductMerge")
+  media         ProductMedia[]
+  listings      BranchListing[]
+  stockAlerts   StockAlert[]
+  reviews       Review[]
+  verifications VerificationRequest[]
+  reports       ModerationReport[]
+
+  @@index([categoryId, status])
+  @@index([brandId])
+  @@index([mergedIntoId])
+  @@index([authenticityRisk, status])
+  @@index([nameEn(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([nameKm(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([attributes(ops: JsonbPathOps)], type: Gin)
+  @@map("products")
+}
+
+model ProductMedia {
+  productId String  @db.Uuid
+  mediaId   String  @db.Uuid
+  sortOrder Int     @default(0)
+  isPrimary Boolean @default(false)
+  altText   String? @db.VarChar(200)
+
+  product Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  media   MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@id([productId, mediaId])
+  @@index([productId, sortOrder])
+  @@index([mediaId])
+  @@map("product_media")
+}
+
+// ─────────────────────── Pricing & Promotions ────────────────────
+
+/// Append-only. The current rate is the latest effectiveFrom <= now().
+model ExchangeRate {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  khrPerUsd     Decimal  @db.Decimal(10, 2)
+  source        String   @db.VarChar(40) // "NBC", "PLATFORM", ...
+  effectiveFrom DateTime @db.Timestamptz(3)
+  createdById   String?  @db.Uuid
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  createdBy User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  listings  BranchListing[]
+  snapshots PriceSnapshot[]
+
+  @@unique([source, effectiveFrom])
+  @@index([effectiveFrom(sort: Desc)])
+  @@map("exchange_rates")
+}
+
+/// originalCurrency says which price the merchant typed. The other one is
+/// derived using exchangeRate. Deactivate listings instead of deleting them.
+model BranchListing {
+  id             String  @id @default(uuid(7)) @db.Uuid
+  branchId       String  @db.Uuid
+  merchantId     String  @db.Uuid // must match the branch's merchant
+  productId      String  @db.Uuid
+  exchangeRateId String  @db.Uuid
+  merchantSku    String? @db.VarChar(80)
+
+  originalCurrency Currency
+  priceUsd         Decimal     @db.Decimal(10, 2)
+  priceKhr         Int
+  priceSource      PriceSource @default(MERCHANT)
+  priceUpdatedById String?     @db.Uuid
+  priceUpdatedAt   DateTime    @default(now()) @db.Timestamptz(3)
+
+  stockStatus    StockStatus @default(UNKNOWN)
+  stockQuantity  Int?
+  stockUpdatedAt DateTime    @default(now()) @db.Timestamptz(3)
+  batchCode      String?     @db.VarChar(60)
+  expiryDate     DateTime?   @db.Date
+  batchNotes     String?
+
+  isActive       Boolean   @default(true)
+  verifiedVotes  Int       @default(0) // counts for the current price only
+  disputedVotes  Int       @default(0)
+  lastVerifiedAt DateTime? @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+
+  branch         ShopBranch            @relation(fields: [branchId, merchantId], references: [id, merchantId], onDelete: Cascade)
+  product        Product               @relation(fields: [productId], references: [id], onDelete: Restrict)
+  exchangeRate   ExchangeRate          @relation(fields: [exchangeRateId], references: [id], onDelete: Restrict)
+  priceUpdatedBy User?                 @relation(fields: [priceUpdatedById], references: [id], onDelete: SetNull)
+  priceHistory   PriceSnapshot[]
+  promotionItems PromotionItem[]
+  stockAlerts    StockAlert[]
+  priceVotes     PriceVote[]
+  messageCards   Message[]
+  views          ListingView[]
+  dailyStats     ListingDailyStat[]
+  verifications  VerificationRequest[]
+  reports        ModerationReport[]
+
+  @@unique([branchId, productId])
+  @@unique([id, merchantId])
+  @@index([productId, isActive, stockStatus, priceUsd])
+  @@index([branchId, isActive])
+  @@index([merchantId])
+  @@index([priceUpdatedAt(sort: Desc)])
+  @@index([expiryDate])
+  @@map("branch_listings")
+}
+
+/// Written by a database trigger on every insert or price change.
+/// Do not insert from application code.
+model PriceSnapshot {
+  id               String      @id @default(uuid(7)) @db.Uuid
+  listingId        String      @db.Uuid
+  exchangeRateId   String      @db.Uuid
+  changedById      String?     @db.Uuid
+  originalCurrency Currency
+  priceUsd         Decimal     @db.Decimal(10, 2)
+  priceKhr         Int
+  previousPriceUsd Decimal?    @db.Decimal(10, 2)
+  previousPriceKhr Int?
+  source           PriceSource
+  recordedAt       DateTime    @default(now()) @db.Timestamptz(3)
+
+  listing      BranchListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  exchangeRate ExchangeRate  @relation(fields: [exchangeRateId], references: [id], onDelete: Restrict)
+  changedBy    User?         @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([listingId, recordedAt(sort: Desc)])
+  @@index([recordedAt], type: Brin)
+  @@map("price_snapshots")
+}
+
+model Promotion {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  merchantId     String          @db.Uuid
+  title          String          @db.VarChar(180)
+  titleKm        String?         @db.VarChar(180)
+  description    String?
+  bannerUrl      String?
+  type           PromotionType
+  status         PromotionStatus @default(DRAFT)
+  percentOff     Decimal?        @db.Decimal(5, 2)
+  amountOffUsd   Decimal?        @db.Decimal(10, 2)
+  amountOffKhr   Int?
+  bundlePriceUsd Decimal?        @db.Decimal(10, 2)
+  bundlePriceKhr Int?
+  startsAt       DateTime        @db.Timestamptz(3)
+  endsAt         DateTime        @db.Timestamptz(3)
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @db.Timestamptz(3)
+
+  merchant MerchantAccount @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  items    PromotionItem[]
+
+  @@unique([id, merchantId])
+  @@index([merchantId, status])
+  @@index([status, startsAt, endsAt])
+  @@map("promotions")
+}
+
+/// For bundles, each row is one component: buy `quantity`, get `freeQuantity`.
+model PromotionItem {
+  id           String @id @default(uuid(7)) @db.Uuid
+  promotionId  String @db.Uuid
+  listingId    String @db.Uuid
+  merchantId   String @db.Uuid
+  quantity     Int    @default(1)
+  freeQuantity Int    @default(0)
+
+  promotion Promotion     @relation(fields: [promotionId, merchantId], references: [id, merchantId], onDelete: Cascade)
+  listing   BranchListing @relation(fields: [listingId, merchantId], references: [id, merchantId], onDelete: Cascade)
+
+  @@unique([promotionId, listingId])
+  @@index([listingId])
+  @@map("promotion_items")
+}
+
+// ───────────────────────── Alerts & Notices ──────────────────────
+
+/// listingId null = watch the product at any branch (optionally near a
+/// saved location).
+model StockAlert {
+  id              String      @id @default(uuid(7)) @db.Uuid
+  userId          String      @db.Uuid
+  productId       String      @db.Uuid
+  listingId       String?     @db.Uuid
+  savedLocationId String?     @db.Uuid
+  maxDistanceM    Int?
+  type            AlertType
+  status          AlertStatus @default(ACTIVE)
+  targetCurrency  Currency?
+  targetPriceUsd  Decimal?    @db.Decimal(10, 2)
+  targetPriceKhr  Int?
+  baselineUsd     Decimal?    @db.Decimal(10, 2) // reference for PRICE_DROP
+  lastTriggeredAt DateTime?   @db.Timestamptz(3)
+  createdAt       DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime    @updatedAt @db.Timestamptz(3)
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product       Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  listing       BranchListing? @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  savedLocation SavedLocation? @relation(fields: [savedLocationId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, productId, listingId, type])
+  @@index([productId, status, type])
+  @@index([listingId, status, type])
+  @@index([savedLocationId])
+  @@map("stock_alerts")
+}
+
+model Notification {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  userId    String           @db.Uuid
+  type      NotificationType
+  title     String           @db.VarChar(200)
+  body      String
+  data      Json             @default("{}") // deep-link payload
+  dedupeKey String?          @unique @db.VarChar(200)
+  sentAt    DateTime?        @db.Timestamptz(3)
+  readAt    DateTime?        @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, readAt])
+  @@index([sentAt, createdAt])
+  @@map("notifications")
+}
+
+// ──────────────────────── Trust & Moderation ─────────────────────
+
+/// One vote per user per price version (priceVersionAt copies the listing's
+/// priceUpdatedAt at voting time).
+model PriceVote {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  listingId      String        @db.Uuid
+  userId         String        @db.Uuid
+  type           PriceVoteType
+  status         VoteStatus    @default(PENDING)
+  priceVersionAt DateTime      @db.Timestamptz(3)
+  seenPriceUsd   Decimal?      @db.Decimal(10, 2)
+  seenPriceKhr   Int?
+  imageUrl       String? // photo proof
+  note           String?       @db.VarChar(500)
+  latitude       Float? // voter position, for proximity weighting
+  longitude      Float?
+  moderatedById  String?       @db.Uuid
+  moderatedAt    DateTime?     @db.Timestamptz(3)
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+
+  listing     BranchListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  user        User          @relation("VoteAuthor", fields: [userId], references: [id], onDelete: Cascade)
+  moderatedBy User?         @relation("VoteModerator", fields: [moderatedById], references: [id], onDelete: SetNull)
+
+  @@unique([listingId, userId, priceVersionAt])
+  @@index([listingId, type, createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([status, createdAt])
+  @@map("price_votes")
+}
+
+model Review {
+  id                String            @id @default(uuid(7)) @db.Uuid
+  branchId          String            @db.Uuid
+  authorId          String            @db.Uuid
+  productId         String?           @db.Uuid // null = review of the shop
+  rating            Int               @db.SmallInt // 1..5
+  title             String?           @db.VarChar(160)
+  body              String?
+  authenticityBadge AuthenticityBadge @default(NONE)
+  status            ReviewStatus      @default(PUBLISHED)
+  merchantReply     String?
+  merchantReplyById String?           @db.Uuid
+  merchantRepliedAt DateTime?         @db.Timestamptz(3)
+  createdAt         DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime          @updatedAt @db.Timestamptz(3)
+
+  branch          ShopBranch         @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  author          User               @relation("ReviewAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  product         Product?           @relation(fields: [productId], references: [id], onDelete: Restrict)
+  merchantReplyBy User?              @relation("ReviewReplier", fields: [merchantReplyById], references: [id], onDelete: SetNull)
+  media           ReviewMedia[]
+  reports         ModerationReport[]
+
+  @@unique([authorId, branchId, productId])
+  @@index([branchId, status, createdAt(sort: Desc)])
+  @@index([productId, status])
+  @@map("reviews")
+}
+
+model ReviewMedia {
+  reviewId  String  @db.Uuid
+  mediaId   String  @db.Uuid
+  isReceipt Boolean @default(false) // receipts are never shown publicly
+  sortOrder Int     @default(0)
+
+  review Review     @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  media  MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@id([reviewId, mediaId])
+  @@index([mediaId])
+  @@map("review_media")
+}
+
+/// merchantId is always set; branch/product/listing narrow the subject.
+model VerificationRequest {
+  id            String             @id @default(uuid(7)) @db.Uuid
+  type          VerificationType
+  status        VerificationStatus @default(PENDING)
+  submittedById String             @db.Uuid
+  reviewerId    String?            @db.Uuid
+  merchantId    String             @db.Uuid
+  branchId      String?            @db.Uuid
+  productId     String?            @db.Uuid
+  listingId     String?            @db.Uuid
+  submitterNote String?
+  reviewNote    String?
+  reviewedAt    DateTime?          @db.Timestamptz(3)
+  expiresAt     DateTime?          @db.Timestamptz(3)
+  createdAt     DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime           @updatedAt @db.Timestamptz(3)
+
+  submittedBy User                   @relation("VerificationSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
+  reviewer    User?                  @relation("VerificationReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  merchant    MerchantAccount        @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  branch      ShopBranch?            @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  product     Product?               @relation(fields: [productId], references: [id], onDelete: SetNull)
+  listing     BranchListing?         @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  documents   VerificationDocument[]
+
+  @@index([status, type, createdAt])
+  @@index([merchantId, type])
+  @@index([branchId])
+  @@index([productId])
+  @@index([listingId])
+  @@map("verification_requests")
+}
+
+model VerificationDocument {
+  id        String       @id @default(uuid(7)) @db.Uuid
+  requestId String       @db.Uuid
+  mediaId   String       @db.Uuid // upload with visibility = PRIVATE
+  type      DocumentType
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+
+  request VerificationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  media   MediaAsset          @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@unique([requestId, mediaId])
+  @@index([mediaId])
+  @@map("verification_documents")
+}
+
+/// Set exactly one target FK matching targetType. targetSnapshot keeps the
+/// evidence if the target is later removed.
+model ModerationReport {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  reporterId     String?          @db.Uuid
+  assigneeId     String?          @db.Uuid
+  targetType     ReportTargetType
+  reportedUserId String?          @db.Uuid
+  branchId       String?          @db.Uuid
+  productId      String?          @db.Uuid
+  listingId      String?          @db.Uuid
+  reviewId       String?          @db.Uuid
+  messageId      String?          @db.Uuid
+  reason         ReportReason
+  details        String?
+  evidenceUrls   String[]         @default([])
+  targetSnapshot Json?
+  status         ReportStatus     @default(OPEN)
+  priority       Priority         @default(NORMAL)
+  resolutionNote String?
+  resolvedAt     DateTime?        @db.Timestamptz(3)
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @db.Timestamptz(3)
+
+  reporter     User?          @relation("Reporter", fields: [reporterId], references: [id], onDelete: SetNull)
+  assignee     User?          @relation("ReportAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  reportedUser User?          @relation("ReportedUser", fields: [reportedUserId], references: [id], onDelete: SetNull)
+  branch       ShopBranch?    @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  product      Product?       @relation(fields: [productId], references: [id], onDelete: SetNull)
+  listing      BranchListing? @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  review       Review?        @relation(fields: [reviewId], references: [id], onDelete: SetNull)
+  message      Message?       @relation(fields: [messageId], references: [id], onDelete: SetNull)
+
+  @@index([status, priority, createdAt])
+  @@index([assigneeId, status])
+  @@index([reporterId])
+  @@index([reportedUserId])
+  @@index([branchId])
+  @@index([productId])
+  @@index([listingId])
+  @@index([reviewId])
+  @@index([messageId])
+  @@map("moderation_reports")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String   @db.VarChar(80) // "branch.suspend"
+  entityType String   @db.VarChar(60)
+  entityId   String   @db.Uuid
+  before     Json?
+  after      Json?
+  ipAddress  String?  @db.Inet
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt(sort: Desc)])
+  @@index([actorId, createdAt(sort: Desc)])
+  @@map("audit_logs")
+}
+
+// ────────────────────────── Real-time Chat ───────────────────────
+
+model ChatRoom {
+  id                  String       @id @default(uuid(7)) @db.Uuid
+  buyerId             String       @db.Uuid
+  branchId            String       @db.Uuid
+  buyerUnreadCount    Int          @default(0)
+  merchantUnreadCount Int          @default(0)
+  buyerLastReadAt     DateTime?    @db.Timestamptz(3)
+  merchantLastReadAt  DateTime?    @db.Timestamptz(3)
+  buyerMuted          Boolean      @default(false)
+  merchantMuted       Boolean      @default(false)
+  buyerBlocked        Boolean      @default(false) // buyer blocked the shop
+  merchantBlocked     Boolean      @default(false) // shop blocked the buyer
+  lastMessagePreview  String?      @db.VarChar(200)
+  lastMessageType     MessageType?
+  lastMessageSide     SenderSide?
+  lastMessageAt       DateTime?    @db.Timestamptz(3)
+  createdAt           DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime     @updatedAt @db.Timestamptz(3)
+
+  buyer    User       @relation(fields: [buyerId], references: [id], onDelete: Restrict)
+  branch   ShopBranch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  messages Message[]
+
+  @@unique([buyerId, branchId])
+  @@index([buyerId, lastMessageAt(sort: Desc)])
+  @@index([branchId, lastMessageAt(sort: Desc)])
+  @@map("chat_rooms")
+}
+
+model Message {
+  id              String      @id @default(uuid(7)) @db.Uuid
+  roomId          String      @db.Uuid
+  senderId        String?     @db.Uuid
+  senderSide      SenderSide
+  type            MessageType @default(TEXT)
+  body            String?
+  listingId       String?     @db.Uuid // embedded product card
+  listingSnapshot Json? // name, image and price as they were when sent
+  replyToId       String?     @db.Uuid // same room, enforced by trigger
+  clientMessageId String      @db.Uuid // makes socket retries idempotent
+  createdAt       DateTime    @default(now()) @db.Timestamptz(3)
+  deliveredAt     DateTime?   @db.Timestamptz(3)
+  readAt          DateTime?   @db.Timestamptz(3)
+  editedAt        DateTime?   @db.Timestamptz(3)
+  deletedAt       DateTime?   @db.Timestamptz(3)
+
+  room        ChatRoom            @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  sender      User?               @relation(fields: [senderId], references: [id], onDelete: SetNull)
+  listing     BranchListing?      @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  replyTo     Message?            @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies     Message[]           @relation("MessageReplies")
+  attachments MessageAttachment[]
+  reactions   MessageReaction[]
+  reports     ModerationReport[]
+
+  @@unique([roomId, clientMessageId])
+  @@index([roomId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([senderId])
+  @@index([listingId])
+  @@index([replyToId])
+  @@map("messages")
+}
+
+model MessageAttachment {
+  messageId String         @db.Uuid
+  mediaId   String         @db.Uuid // upload with visibility = PRIVATE
+  kind      AttachmentKind @default(IMAGE)
+  sortOrder Int            @default(0)
+
+  message Message    @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  media   MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@id([messageId, mediaId])
+  @@index([mediaId])
+  @@map("message_attachments")
+}
+
+model MessageReaction {
+  messageId String   @db.Uuid
+  userId    String   @db.Uuid
+  emoji     String   @db.VarChar(16)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId, emoji])
+  @@index([userId])
+  @@map("message_reactions")
+}
+
+// ───────────────────────────── Analytics ─────────────────────────
+
+model SearchLog {
+  id              String          @id @default(uuid(7)) @db.Uuid
+  userId          String?         @db.Uuid
+  sessionId       String          @db.VarChar(64)
+  queryText       String          @db.VarChar(300)
+  normalizedQuery String          @db.VarChar(300)
+  categoryId      String?         @db.Uuid
+  zoneId          String?         @db.Uuid
+  latitude        Float?
+  longitude       Float?
+  radiusM         Int?
+  filters         Json?
+  resultCount     Int
+  platform        DevicePlatform?
+  createdAt       DateTime        @default(now()) @db.Timestamptz(3)
+
+  user     User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  category Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  zone     Zone?         @relation(fields: [zoneId], references: [id], onDelete: SetNull)
+  views    ListingView[]
+
+  @@index([createdAt], type: Brin)
+  @@index([normalizedQuery, createdAt])
+  @@index([categoryId, createdAt])
+  @@index([zoneId, createdAt])
+  @@index([userId, createdAt])
+  @@map("search_logs")
+}
+
+model ListingView {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  listingId   String     @db.Uuid
+  userId      String?    @db.Uuid
+  sessionId   String     @db.VarChar(64)
+  searchLogId String?    @db.Uuid
+  source      ViewSource @default(DIRECT)
+  latitude    Float?
+  longitude   Float?
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+
+  listing   BranchListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  user      User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  searchLog SearchLog?    @relation(fields: [searchLogId], references: [id], onDelete: SetNull)
+
+  @@index([listingId, createdAt])
+  @@index([createdAt], type: Brin)
+  @@index([userId, createdAt])
+  @@index([searchLogId])
+  @@map("listing_views")
+}
+
+/// Rollup built by a scheduled job. Dashboards and "trending" read this,
+/// not the raw events. date is the Asia/Phnom_Penh calendar day.
+model ListingDailyStat {
+  listingId     String   @db.Uuid
+  date          DateTime @db.Date
+  views         Int      @default(0)
+  uniqueViewers Int      @default(0)
+  chatShares    Int      @default(0)
+
+  listing BranchListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([listingId, date])
+  @@index([date, views(sort: Desc)])
+  @@map("listing_daily_stats")
+}
