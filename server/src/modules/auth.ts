@@ -86,6 +86,10 @@ async function startSession(req: Request, user: User) {
   return { user: publicUser(user), accessToken: signAccess(user.id, session.id), refreshToken, expiresIn: env.ACCESS_TOKEN_TTL_SECONDS };
 }
 
+authRouter.get('/auth/config', (_req, res) => {
+  res.json({ requireOtp: env.REQUIRE_OTP });
+});
+
 authRouter.post('/auth/otp/request', authLimit, async (req, res) => {
   const body = parse(z.object({ ...destinationShape, purpose: z.enum(['SIGN_UP', 'SIGN_IN', 'RESET_PASSWORD']) }), req.body);
   const { field, value } = destinationOf(body);

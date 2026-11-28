@@ -32,9 +32,9 @@ if (!parsed.success) {
   process.exit(1);
 }
 const e = parsed.data;
-const requireOtp = e.REQUIRE_OTP ?? e.NODE_ENV === 'production';
-if (e.NODE_ENV === 'production' && requireOtp && !e.OTP_WEBHOOK_URL) {
-  console.error('OTP_WEBHOOK_URL is required in production when REQUIRE_OTP is enabled.');
+const requireOtp = e.NODE_ENV === 'production' ? true : (e.REQUIRE_OTP ?? true);
+if (e.NODE_ENV === 'production' && !e.OTP_WEBHOOK_URL) {
+  console.error('OTP_WEBHOOK_URL is required in production (it delivers SMS/email codes).');
   process.exit(1);
 }
 if (e.NODE_ENV === 'production' && [e.JWT_ACCESS_SECRET, e.OTP_SECRET].some((s) => s.startsWith('change-me'))) {
@@ -42,22 +42,12 @@ if (e.NODE_ENV === 'production' && [e.JWT_ACCESS_SECRET, e.OTP_SECRET].some((s) 
   process.exit(1);
 }
 
-function parseOrigin(raw: string): string | RegExp {
-  const cleaned = raw.trim().replace(/\/+$/, '');
-  if (cleaned === '*') return /.*/;
-  if (cleaned.includes('*')) {
-    const escaped = cleaned.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]+');
-    return new RegExp(`^${escaped}$`);
-  }
-  return cleaned;
-}
-
 export const env = {
   ...e,
   REQUIRE_OTP: requireOtp,
   isTest: e.NODE_ENV === 'test',
   uploadDir: path.resolve(e.UPLOAD_DIR),
-  corsOrigins: e.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean).map(parseOrigin),
+  corsOrigins: e.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean),
   cloudinary:
     e.CLOUDINARY_CLOUD_NAME && e.CLOUDINARY_API_KEY && e.CLOUDINARY_API_SECRET
       ? {

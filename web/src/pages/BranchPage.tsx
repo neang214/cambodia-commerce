@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Clock, MapPin, MessageCircle, Percent, Phone, Send, ShieldCheck, Star } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
@@ -29,11 +29,18 @@ export function BranchPage() {
 
   const branchId = branch.data?.id;
 
-  const listings = useQuery({
+  const listings = useInfiniteQuery({
     queryKey: ['branch', branchId, 'listings'],
-    queryFn: () => api<{ data: BranchListingItem[] }>(`/branches/${branchId}/listings`, { auth: false }),
+    queryFn: ({ pageParam }) =>
+      api<{ data: BranchListingItem[]; nextCursor: string | null }>(`/branches/${branchId}/listings`, {
+        auth: false,
+        query: { limit: 20, cursor: pageParam ?? undefined },
+      }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor,
     enabled: Boolean(branchId),
   });
+  const allListings = listings.data?.pages.flatMap((p) => p.data) ?? [];
 
   const promotions = useQuery({
     queryKey: ['branch', branchId, 'promotions'],
@@ -196,41 +203,55 @@ export function BranchPage() {
               <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-200/70" />
             ))}
           </div>
-        ) : !listings.data?.data.length ? (
+        ) : !allListings.length ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
             No active listings yet.
           </div>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {listings.data.data.map((l) => {
-              const badge = stockLabel(l.stockStatus);
-              return (
-                <Link
-                  key={l.id}
-                  to={`/products/${l.product.slug}`}
-                  className="flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition hover:border-emerald-300"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-semibold text-slate-900">
-                      {localizedName(locale, l.product.nameEn, l.product.nameKm)}
+          <>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {allListings.map((l) => {
+                const badge = stockLabel(l.stockStatus);
+                return (
+                  <Link
+                    key={l.id}
+                    to={`/products/${l.product.slug}`}
+                    className="flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition hover:border-emerald-300"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold text-slate-900">
+                        {localizedName(locale, l.product.nameEn, l.product.nameKm)}
+                      </div>
+                      <span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ${badge.className}`}>
+                        {badge.text}
+                      </span>
                     </div>
-                    <span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ${badge.className}`}>
-                      {badge.text}
-                    </span>
-                  </div>
-                  <div className="shrink-0">
-                    <PriceTag
-                      priceUsd={l.finalPriceUsd}
-                      priceKhr={l.finalPriceKhr}
-                      originalUsd={l.priceUsd}
-                      originalKhr={l.priceKhr}
-                      size="sm"
-                    />
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
+                    <div className="shrink-0">
+                      <PriceTag
+                        priceUsd={l.finalPriceUsd}
+                        priceKhr={l.finalPriceKhr}
+                        originalUsd={l.priceUsd}
+                        originalKhr={l.priceKhr}
+                        size="sm"
+                      />
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+            {listings.hasNextPage && (
+              <div className="text-center">
+                <button
+                  type="button"
+                  disabled={listings.isFetchingNextPage}
+                  onClick={() => void listings.fetchNextPage()}
+                  className="rounded-xl border border-slate-200 bg-white px-5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                >
+                  {listings.isFetchingNextPage ? 'Loading…' : 'Load more products'}
+                </button>
+              </div>
+            )}
+          </>
         )}
       </section>
 

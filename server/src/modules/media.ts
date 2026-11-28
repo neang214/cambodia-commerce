@@ -25,9 +25,6 @@ function sniff(b: Buffer) {
   return null;
 }
 
-const PRIVATE_HOST =
-  /^(localhost|0\.0\.0\.0|::1|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|.*\.local$)/i;
-
 function validateExternalImageUrl(raw: string): { href: string; mimeType: string } {
   let parsed: URL;
   try {
@@ -35,11 +32,8 @@ function validateExternalImageUrl(raw: string): { href: string; mimeType: string
   } catch {
     throw badRequest('Invalid image URL');
   }
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-    throw badRequest('Image URL must start with http:// or https://');
-  }
-  if (PRIVATE_HOST.test(parsed.hostname)) {
-    throw badRequest('Image URL host is not allowed');
+  if (parsed.protocol !== 'https:') {
+    throw badRequest('External image URL must start with https://');
   }
   const pathname = parsed.pathname.toLowerCase();
   const mimeType = pathname.endsWith('.png')
@@ -52,6 +46,14 @@ function validateExternalImageUrl(raw: string): { href: string; mimeType: string
   return { href: parsed.toString(), mimeType };
 }
 
+function cloudinarySignature(params: Record<string, string>, apiSecret: string): string {
+  const toSign = Object.keys(params)
+    .sort()
+    .map((k) => `${k}=${params[k]}`)
+    .join('&');
+  return createHash('sha1').update(`${toSign}${apiSecret}`).digest('hex');
+}
+
 async function uploadToCloudinary(
   buffer: Buffer,
   kind: { ext: string; mime: string },
@@ -61,9 +63,11 @@ async function uploadToCloudinary(
   const cfg = env.cloudinary!;
   const folder = `cambodia-commerce/${visibility.toLowerCase()}`;
   const timestamp = String(Math.floor(Date.now() / 1000));
-  const signature = createHash('sha1')
-    .update(`folder=${folder}&public_id=${publicId}&timestamp=${timestamp}${cfg.apiSecret}`)
-    .digest('hex');
+  const deliveryType = visibility === 'PRIVATE' ? 'authenticated' : 'upload';
+
+  const signParams: Record<string, string> = { folder, public_id: publicId, timestamp };
+  if (deliveryType === 'authenticated') signParams.type = 'authenticated';
+  const signature = cloudinarySignature(signParams, cfg.apiSecret);
 
   const form = new FormData();
   form.append('file', new Blob([new Uint8Array(buffer)], { type: kind.mime }), `${publicId}.${kind.ext}`);
@@ -71,6 +75,7 @@ async function uploadToCloudinary(
   form.append('timestamp', timestamp);
   form.append('folder', folder);
   form.append('public_id', publicId);
+  if (deliveryType === 'authenticated') form.append('type', 'authenticated');
   form.append('signature', signature);
 
   const resourceType = kind.ext === 'pdf' ? 'raw' : 'image';
@@ -80,12 +85,14 @@ async function uploadToCloudinary(
     signal: AbortSignal.timeout(30_000),
   });
   const data = (await res.json().catch(() => null)) as
-    | { secure_url?: string; width?: number; height?: number; bytes?: number; error?: { message?: string } }
+    | { public_id?: string; secure_url?: string; width?: number; height?: number; bytes?: number; error?: { message?: string } }
     | null;
-  if (!res.ok || !data?.secure_url) {
+  if (!res.ok || !data?.secure_url || !data?.public_id) {
     throw new AppError(502, 'UPLOAD_FAILED', data?.error?.message ?? 'Cloudinary upload failed');
   }
   return {
+    resourceType,
+    publicId: data.public_id,
     secureUrl: data.secure_url,
     width: data.width ?? null,
     height: data.height ?? null,
@@ -93,10 +100,25 @@ async function uploadToCloudinary(
   };
 }
 
+function cloudinaryPrivateDownloadUrl(resourceType: string, publicId: string, format: string): string {
+  const cfg = env.cloudinary!;
+  const now = Math.floor(Date.now() / 1000);
+  const signParams: Record<string, string> = {
+    expires_at: String(now + 60),
+    format,
+    public_id: publicId,
+    timestamp: String(now),
+    type: 'authenticated',
+  };
+  const signature = cloudinarySignature(signParams, cfg.apiSecret);
+  const qs = new URLSearchParams({ ...signParams, api_key: cfg.apiKey, signature });
+  return `https://api.cloudinary.com/v1_1/${cfg.cloudName}/${resourceType}/download?${qs.toString()}`;
+}
+
 /**
  * Supports either:
  * 1) multipart/form-data with `file` (+ optional `visibility`), uploaded to Cloudinary (or local disk fallback), or
- * 2) JSON / form body with `url` (+ optional `visibility`) to register an external image link without uploading.
+ * 2) JSON / form body with `url` (PUBLIC only — never fetched by the server) to register an external image link.
  */
 mediaRouter.post('/media', requireAuth, writeLimit, upload.single('file'), async (req, res) => {
   const body = parse(
@@ -108,19 +130,18 @@ mediaRouter.post('/media', requireAuth, writeLimit, upload.single('file'), async
   );
   const { visibility } = body;
 
-  // Option A: Pasted image URL (no file upload)
+  // Option A: Pasted external image URL (PUBLIC only — browser loads it directly, server never fetches it)
   if (!req.file && body.url) {
+    if (visibility !== 'PUBLIC') throw badRequest('External image links must be PUBLIC');
     const { href, mimeType } = validateExternalImageUrl(body.url);
     const id = randomUUID();
-    const storageKey = `external:${id}:${href}`;
-    const url = visibility === 'PUBLIC' ? href : `${env.PUBLIC_BASE_URL}/api/v1/media/${id}/file`;
     const media = await prisma.mediaAsset.create({
       data: {
         id,
         uploadedById: req.user!.id,
-        visibility,
-        storageKey,
-        url,
+        visibility: 'PUBLIC',
+        storageKey: `external:${id}`,
+        url: href,
         type: 'IMAGE',
         mimeType,
         sizeBytes: 0,
@@ -131,7 +152,7 @@ mediaRouter.post('/media', requireAuth, writeLimit, upload.single('file'), async
   }
 
   // Option B: File upload
-  if (!req.file) throw badRequest('Attach a file in the "file" field or send an image "url"');
+  if (!req.file) throw badRequest('Attach a file in the "file" field or send a public image "url"');
   const kind = sniff(req.file.buffer);
   if (!kind) throw badRequest('Only JPEG, PNG, WebP or PDF files are allowed');
   if (kind.ext === 'pdf' && visibility === 'PUBLIC') throw badRequest('PDF files must be private');
@@ -141,7 +162,10 @@ mediaRouter.post('/media', requireAuth, writeLimit, upload.single('file'), async
 
   if (env.cloudinary && !env.isTest) {
     const uploaded = await uploadToCloudinary(req.file.buffer, kind, visibility, id);
-    const storageKey = `cloudinary:${id}:${uploaded.secureUrl}`;
+    const storageKey =
+      visibility === 'PRIVATE'
+        ? `cloudinary:auth:${uploaded.resourceType}:${uploaded.publicId}:${kind.ext}`
+        : `cloudinary:pub:${uploaded.resourceType}:${uploaded.publicId}`;
     const url = visibility === 'PUBLIC' ? uploaded.secureUrl : `${env.PUBLIC_BASE_URL}/api/v1/media/${id}/file`;
     const media = await prisma.mediaAsset.create({
       data: {
@@ -221,11 +245,6 @@ mediaRouter.get('/media/:id/url', requireAuth, async (req, res) => {
   res.json({ url, expiresIn: media.visibility === 'PUBLIC' ? null : 300 });
 });
 
-function remoteUrlFromKey(storageKey: string): string | null {
-  const match = /^(?:cloudinary|external):[^:]+:(https?:\/\/.+)$/.exec(storageKey);
-  return match ? match[1]! : null;
-}
-
 mediaRouter.get('/media/:id/file', async (req, res) => {
   const id = idParam(req);
   const { token } = parse(z.object({ token: z.string() }), req.query);
@@ -234,14 +253,23 @@ mediaRouter.get('/media/:id/file', async (req, res) => {
   if (!media) throw notFound('File');
   res.setHeader('Cache-Control', 'private, max-age=300');
 
-  const remote = remoteUrlFromKey(media.storageKey);
-  if (remote) {
-    const upstream = await fetch(remote, { signal: AbortSignal.timeout(15_000) });
+  // Private Cloudinary files are fetched via signed Cloudinary API only (never arbitrary URLs).
+  const cloudAuth = /^cloudinary:auth:(image|raw):([^:]+):([a-z0-9]+)$/.exec(media.storageKey);
+  if (cloudAuth) {
+    if (!env.cloudinary) throw notFound('File');
+    const [, resourceType, publicId, format] = cloudAuth;
+    const downloadUrl = cloudinaryPrivateDownloadUrl(resourceType!, publicId!, format!);
+    const upstream = await fetch(downloadUrl, { signal: AbortSignal.timeout(15_000) });
     if (!upstream.ok) throw notFound('File');
     const bytes = Buffer.from(await upstream.arrayBuffer());
     res.type(media.mimeType).send(bytes);
     return;
   }
+
+  if (media.storageKey.startsWith('external:') || media.storageKey.startsWith('cloudinary:')) {
+    throw notFound('File');
+  }
+
   res.type(media.mimeType).sendFile(media.storageKey, { root: env.uploadDir });
 });
 

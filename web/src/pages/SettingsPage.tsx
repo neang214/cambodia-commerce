@@ -89,13 +89,15 @@ export function SettingsPage() {
   const saveCurrentLocation = (e: FormEvent) => {
     e.preventDefault();
     if (!locLabel.trim()) return;
+    setLocError('');
     if (!navigator.geolocation) {
-      addLocation.mutate({ label: locLabel.trim(), latitude: 11.5564, longitude: 104.9282 });
+      setLocError('GPS is not supported in this browser.');
       return;
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => addLocation.mutate({ label: locLabel.trim(), latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
-      () => addLocation.mutate({ label: locLabel.trim(), latitude: 11.5564, longitude: 104.9282 }),
+      () => setLocError('Location permission denied. Enable location access in your browser and try again.'),
+      { timeout: 10_000 },
     );
   };
 

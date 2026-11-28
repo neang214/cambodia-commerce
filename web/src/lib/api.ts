@@ -5,9 +5,19 @@ const ACCESS_KEY = 'cc_access_token';
 const REFRESH_KEY = 'cc_refresh_token';
 const SESSION_KEY = 'cc_guest_session_id';
 
-let accessToken: string | null = sessionStorage.getItem(ACCESS_KEY);
+let accessToken: string | null = localStorage.getItem(ACCESS_KEY);
 let refreshPromise: Promise<string | null> | null = null;
 const authListeners = new Set<(token: string | null) => void>();
+
+// Sync token changes (refresh or logout) across open browser tabs.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === ACCESS_KEY) {
+      accessToken = e.newValue;
+      authListeners.forEach((fn) => fn(accessToken));
+    }
+  });
+}
 
 export class ApiError extends Error {
   status: number;
@@ -41,8 +51,8 @@ export function hasRefreshToken(): boolean {
 
 export function setAuthTokens(access: string | null, refresh?: string | null) {
   accessToken = access;
-  if (access) sessionStorage.setItem(ACCESS_KEY, access);
-  else sessionStorage.removeItem(ACCESS_KEY);
+  if (access) localStorage.setItem(ACCESS_KEY, access);
+  else localStorage.removeItem(ACCESS_KEY);
   if (refresh !== undefined) {
     if (refresh) localStorage.setItem(REFRESH_KEY, refresh);
     else localStorage.removeItem(REFRESH_KEY);
@@ -59,37 +69,51 @@ export function onAccessTokenChange(listener: (token: string | null) => void): (
   return () => authListeners.delete(listener);
 }
 
-/**
- * Single-flight refresh: refresh tokens on this API are single use, so concurrent
- * 401s must share one refresh request to avoid triggering reuse revocation.
- */
-export async function refreshAccessToken(): Promise<string | null> {
-  if (refreshPromise) return refreshPromise;
+async function runLockedRefresh(staleAccessToken: string | null): Promise<string | null> {
+  // Another tab may have already rotated the token while we waited for the lock.
+  const latestAccess = localStorage.getItem(ACCESS_KEY);
+  if (latestAccess && latestAccess !== staleAccessToken) {
+    accessToken = latestAccess;
+    authListeners.forEach((fn) => fn(accessToken));
+    return latestAccess;
+  }
+
   const refreshToken = localStorage.getItem(REFRESH_KEY);
   if (!refreshToken) return null;
 
-  refreshPromise = (async () => {
-    try {
-      const res = await fetch(`${API_BASE}/api/v1/auth/refresh`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-session-id': getGuestSessionId() },
-        body: JSON.stringify({ refreshToken }),
-      });
-      if (!res.ok) {
-        // Only clear tokens when the server explicitly rejects the token, not on 502/503 cold starts.
-        if (res.status === 401 || res.status === 403) clearAuthTokens();
-        return null;
-      }
-      const data = (await res.json()) as AuthResponse;
-      setAuthTokens(data.accessToken, data.refreshToken);
-      return data.accessToken;
-    } catch {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/auth/refresh`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-session-id': getGuestSessionId() },
+      body: JSON.stringify({ refreshToken }),
+    });
+    if (!res.ok) {
+      if (res.status === 401 || res.status === 403) clearAuthTokens();
       return null;
-    } finally {
-      refreshPromise = null;
     }
-  })();
+    const data = (await res.json()) as AuthResponse;
+    setAuthTokens(data.accessToken, data.refreshToken);
+    return data.accessToken;
+  } catch {
+    return null;
+  }
+}
 
+/**
+ * Single-flight + cross-tab locked refresh: refresh tokens on this API are single use,
+ * so concurrent requests (even across multiple open tabs) must share one rotation.
+ */
+export async function refreshAccessToken(staleAccessToken: string | null = accessToken): Promise<string | null> {
+  if (refreshPromise) return refreshPromise;
+
+  const exec = () =>
+    typeof navigator !== 'undefined' && navigator.locks
+      ? navigator.locks.request('cc_auth_refresh', () => runLockedRefresh(staleAccessToken))
+      : runLockedRefresh(staleAccessToken);
+
+  refreshPromise = exec().finally(() => {
+    refreshPromise = null;
+  });
   return refreshPromise;
 }
 
@@ -115,9 +139,10 @@ function buildUrl(path: string, query?: RequestOptions['query']): string {
 
 export async function api<T = unknown>(path: string, opts: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, form, query, auth = true, retryOn401 = true } = opts;
+  const sentToken = auth ? accessToken : null;
   const headers: Record<string, string> = { 'x-session-id': getGuestSessionId() };
   if (body !== undefined && !form) headers['content-type'] = 'application/json';
-  if (auth && accessToken) headers.authorization = `Bearer ${accessToken}`;
+  if (sentToken) headers.authorization = `Bearer ${sentToken}`;
 
   const res = await fetch(buildUrl(path, query), {
     method,
@@ -126,7 +151,7 @@ export async function api<T = unknown>(path: string, opts: RequestOptions = {}):
   });
 
   if (res.status === 401 && auth && retryOn401 && hasRefreshToken()) {
-    const nextToken = await refreshAccessToken();
+    const nextToken = await refreshAccessToken(sentToken);
     if (nextToken) {
       return api<T>(path, { ...opts, retryOn401: false });
     }
@@ -149,9 +174,9 @@ export async function uploadMedia(file: File, visibility: 'PUBLIC' | 'PRIVATE' =
   return api<{ id: string; url: string; visibility: string }>('/media', { method: 'POST', form });
 }
 
-export async function registerImageUrl(url: string, visibility: 'PUBLIC' | 'PRIVATE' = 'PUBLIC') {
+export async function registerImageUrl(url: string) {
   return api<{ id: string; url: string; visibility: string }>('/media', {
     method: 'POST',
-    body: { url, visibility },
+    body: { url, visibility: 'PUBLIC' },
   });
 }

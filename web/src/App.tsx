@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './context/AuthContext';
 import { PreferencesProvider } from './context/PreferencesContext';
@@ -34,6 +34,21 @@ export function App() {
                 <Route path="/merchant" element={<MerchantPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/auth" element={<AuthPage />} />
+                <Route
+                  path="*"
+                  element={
+                    <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-xs">
+                      <div className="text-3xl font-bold text-slate-900">404</div>
+                      <p className="mt-2 text-sm text-slate-500">This page could not be found.</p>
+                      <Link
+                        to="/"
+                        className="mt-5 inline-block rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                      >
+                        Back to home
+                      </Link>
+                    </div>
+                  }
+                />
               </Route>
             </Routes>
           </BrowserRouter>

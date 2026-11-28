@@ -136,8 +136,10 @@ merchantsRouter.post('/merchants/:id/staff', requireAuth, writeLimit, async (req
   assertWithin(actor, body);
   const branchIds = body.allBranches ? [] : await assertOwnBranches(merchantId, body.branchIds);
   const { field, value } = destinationOf(body);
-  const user = await prisma.user.findFirst({ where: { [field]: value, status: 'ACTIVE' } });
-  if (!user) throw notFound('User (they need to register first)');
+  const user = await prisma.user.findFirst({
+    where: { [field]: value, status: 'ACTIVE', [`${field}VerifiedAt`]: { not: null } },
+  });
+  if (!user) throw notFound('Verified user (they need to register and verify this contact first)');
   const merchant = await prisma.merchantAccount.findUniqueOrThrow({ where: { id: merchantId } });
   const existing = await prisma.merchantStaff.findUnique({ where: { merchantId_userId: { merchantId, userId: user.id } } });
   if (user.id === merchant.ownerId || (existing && existing.status !== 'REVOKED')) throw conflict('This person is already on the team');

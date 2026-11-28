@@ -36,7 +36,7 @@ export function ImagePicker({ value, onChange, visibility = 'PUBLIC', label = 'I
     setError('');
     setBusy(true);
     try {
-      const media = await registerImageUrl(urlInput.trim(), visibility);
+      const media = await registerImageUrl(urlInput.trim());
       onChange({ id: media.id, url: media.url });
       setUrlInput('');
     } catch (err) {
@@ -46,38 +46,42 @@ export function ImagePicker({ value, onChange, visibility = 'PUBLIC', label = 'I
     }
   };
 
+  const allowExternalUrl = visibility === 'PUBLIC';
+
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-slate-700">{label}</span>
-        <div className="flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-medium">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('upload');
-              setError('');
-            }}
-            className={`inline-flex items-center gap-1 rounded-md px-2 py-1 transition ${
-              mode === 'upload' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
-            }`}
-          >
-            <Upload className="h-3 w-3" />
-            Upload
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('url');
-              setError('');
-            }}
-            className={`inline-flex items-center gap-1 rounded-md px-2 py-1 transition ${
-              mode === 'url' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
-            }`}
-          >
-            <Link2 className="h-3 w-3" />
-            Paste link
-          </button>
-        </div>
+        {allowExternalUrl && (
+          <div className="flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-medium">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('upload');
+                setError('');
+              }}
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 transition ${
+                mode === 'upload' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
+              }`}
+            >
+              <Upload className="h-3 w-3" />
+              Upload
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('url');
+                setError('');
+              }}
+              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 transition ${
+                mode === 'url' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
+              }`}
+            >
+              <Link2 className="h-3 w-3" />
+              Paste link
+            </button>
+          </div>
+        )}
       </div>
 
       {value ? (
