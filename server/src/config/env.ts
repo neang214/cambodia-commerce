@@ -18,6 +18,9 @@ const schema = z.object({
   OTP_WEBHOOK_URL: z.url().optional(),
   PUSH_WEBHOOK_URL: z.url().optional(),
   REQUIRE_OTP: z.stringbool().optional(),
+  CLOUDINARY_CLOUD_NAME: z.string().min(1).optional(),
+  CLOUDINARY_API_KEY: z.string().min(1).optional(),
+  CLOUDINARY_API_SECRET: z.string().min(1).optional(),
 });
 
 const parsed = schema.safeParse(
@@ -29,8 +32,9 @@ if (!parsed.success) {
   process.exit(1);
 }
 const e = parsed.data;
-if (e.NODE_ENV === 'production' && !e.OTP_WEBHOOK_URL) {
-  console.error('OTP_WEBHOOK_URL is required in production (it delivers SMS/email codes).');
+const requireOtp = e.REQUIRE_OTP ?? e.NODE_ENV === 'production';
+if (e.NODE_ENV === 'production' && requireOtp && !e.OTP_WEBHOOK_URL) {
+  console.error('OTP_WEBHOOK_URL is required in production when REQUIRE_OTP is enabled.');
   process.exit(1);
 }
 if (e.NODE_ENV === 'production' && [e.JWT_ACCESS_SECRET, e.OTP_SECRET].some((s) => s.startsWith('change-me'))) {
@@ -40,8 +44,16 @@ if (e.NODE_ENV === 'production' && [e.JWT_ACCESS_SECRET, e.OTP_SECRET].some((s) 
 
 export const env = {
   ...e,
-  REQUIRE_OTP: e.REQUIRE_OTP ?? e.NODE_ENV === 'production',
+  REQUIRE_OTP: requireOtp,
   isTest: e.NODE_ENV === 'test',
   uploadDir: path.resolve(e.UPLOAD_DIR),
   corsOrigins: e.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean),
+  cloudinary:
+    e.CLOUDINARY_CLOUD_NAME && e.CLOUDINARY_API_KEY && e.CLOUDINARY_API_SECRET
+      ? {
+          cloudName: e.CLOUDINARY_CLOUD_NAME,
+          apiKey: e.CLOUDINARY_API_KEY,
+          apiSecret: e.CLOUDINARY_API_SECRET,
+        }
+      : null,
 };

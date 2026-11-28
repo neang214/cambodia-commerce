@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BarChart3, Plus, Store } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
+import { ImagePicker } from '../components/ImagePicker';
 import type { MerchantAccount, MerchantInsights } from '../types/api';
 
 export function MerchantPage() {
@@ -11,6 +12,7 @@ export function MerchantPage() {
   const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string>('');
   const [businessName, setBusinessName] = useState('');
+  const [logo, setLogo] = useState<{ id: string; url: string } | null>(null);
   const [error, setError] = useState('');
 
   const merchants = useQuery({
@@ -28,9 +30,11 @@ export function MerchantPage() {
   });
 
   const createMerchant = useMutation({
-    mutationFn: (name: string) => api<MerchantAccount>('/merchants', { method: 'POST', body: { businessName: name } }),
+    mutationFn: (input: { businessName: string; logoMediaId?: string }) =>
+      api<MerchantAccount>('/merchants', { method: 'POST', body: input }),
     onSuccess: (created) => {
       setBusinessName('');
+      setLogo(null);
       setError('');
       setSelectedId(created.id);
       queryClient.invalidateQueries({ queryKey: ['merchants', 'mine'] });
@@ -53,32 +57,39 @@ export function MerchantPage() {
   const onCreate = (e: FormEvent) => {
     e.preventDefault();
     if (!businessName.trim()) return;
-    createMerchant.mutate(businessName.trim());
+    createMerchant.mutate({ businessName: businessName.trim(), logoMediaId: logo?.id });
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Merchant Center</h1>
           <p className="text-sm text-slate-500">Manage your shops, listings, and 7-day market insights.</p>
         </div>
 
-        <form onSubmit={onCreate} className="flex w-full gap-2 sm:w-auto">
-          <input
-            value={businessName}
-            onChange={(e) => setBusinessName(e.target.value)}
-            placeholder="New business name…"
-            className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:border-emerald-500 focus:outline-none sm:w-56"
-          />
-          <button
-            type="submit"
-            disabled={createMerchant.isPending}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-          >
-            <Plus className="h-4 w-4" />
-            Create
-          </button>
+        <form onSubmit={onCreate} className="grid gap-3 md:grid-cols-2 md:items-end">
+          <div className="space-y-2">
+            <label className="block text-xs font-medium text-slate-700">New business name</label>
+            <div className="flex gap-2">
+              <input
+                value={businessName}
+                onChange={(e) => setBusinessName(e.target.value)}
+                placeholder="e.g. Phnom Penh Organic"
+                className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={createMerchant.isPending}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+              >
+                <Plus className="h-4 w-4" />
+                Create
+              </button>
+            </div>
+          </div>
+
+          <ImagePicker value={logo} onChange={setLogo} label="Business logo (optional)" />
         </form>
       </div>
 

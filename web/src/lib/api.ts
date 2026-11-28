@@ -144,3 +144,10 @@ export async function uploadMedia(file: File, visibility: 'PUBLIC' | 'PRIVATE' =
   form.append('visibility', visibility);
   return api<{ id: string; url: string; visibility: string }>('/media', { method: 'POST', form });
 }
+
+export async function registerImageUrl(url: string, visibility: 'PUBLIC' | 'PRIVATE' = 'PUBLIC') {
+  return api<{ id: string; url: string; visibility: string }>('/media', {
+    method: 'POST',
+    body: { url, visibility },
+  });
+}
