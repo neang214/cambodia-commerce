@@ -237,6 +237,7 @@ productsRouter.get('/products/:id/prices', async (req, res) => {
           verificationTier: true,
           deliveryEnabled: true,
           pickupEnabled: true,
+          merchant: { select: { businessName: true, logoUrl: true } },
         },
       },
     },

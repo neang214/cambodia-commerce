@@ -45,14 +45,24 @@ analyticsRouter.get('/trending/products', async (req, res) => {
       WHERE c.id = root.id OR starts_with(c.path, root.path || '/'))`);
   }
   const data = await prisma.$queryRaw`
-    SELECT p.id, p.slug, p."nameEn", p."nameKm", SUM(d."uniqueViewers")::int AS viewers, SUM(d."chatShares")::int AS "chatShares"
+    SELECT p.id, p.slug, p."nameEn", p."nameKm",
+           img.url AS "imageUrl",
+           MIN(l."priceUsd") AS "minPriceUsd",
+           MIN(l."priceKhr")::int AS "minPriceKhr",
+           COUNT(DISTINCT l."branchId")::int AS "shopCount",
+           SUM(d."uniqueViewers")::int AS viewers,
+           SUM(d."chatShares")::int AS "chatShares"
     FROM listing_daily_stats d
     JOIN branch_listings l ON l.id = d."listingId"
     JOIN products p ON p.id = l."productId"
     JOIN shop_branches s ON s.id = l."branchId"
     JOIN merchant_accounts a ON a.id = s."merchantId"
+    LEFT JOIN LATERAL (
+      SELECT m.url FROM product_media pm JOIN media m ON m.id = pm."mediaId"
+      WHERE pm."productId" = p.id ORDER BY pm."isPrimary" DESC, pm."sortOrder" ASC LIMIT 1
+    ) img ON true
     WHERE ${Prisma.join(where, ' AND ')}
-    GROUP BY p.id
+    GROUP BY p.id, img.url
     ORDER BY SUM(d."uniqueViewers") + 3 * SUM(d."chatShares") DESC, p.id
     LIMIT 20`;
   res.json({ data });
@@ -110,7 +120,7 @@ analyticsRouter.get('/merchants/:id/insights', requireAuth, async (req, res) => 
         SELECT MIN(x."priceUsd") AS low FROM branch_listings x
         JOIN shop_branches s ON s.id = x."branchId" JOIN merchant_accounts a ON a.id = x."merchantId"
         WHERE x."productId" = l."productId" AND x."merchantId" <> l."merchantId" AND x."isActive"
-          AND x."stockStatus" <> 'OUT_OF_STOCK' AND s.status = 'ACTIVE' AND s."deletedAt" IS NULL AND a.status = 'ACTIVE'
+          AND x."stockStatus" <> 'OUT_OF_STOCK' AND s.status = 'ACTIVE' AND s."deletedAt" IS NULL AND a.status = 'ACTIVE' AND a."deletedAt" IS NULL
       ) o ON o.low < l."priceUsd"
       WHERE ${mine} AND l."isActive" ORDER BY (l."priceUsd" - o.low) / l."priceUsd" DESC, l.id LIMIT 20`,
     // Searches that found nothing in the districts where this business operates.

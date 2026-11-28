@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import type { ChatRoom, PriceSnapshot, ProductDetail, ProductOffer } from '../types/api';
@@ -11,6 +11,7 @@ export type VoteType = 'VERIFIED' | 'OUTDATED';
 export function useProductPage() {
   const { idOrSlug } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { locale, user } = useAuth();
   const [sort, setSort] = useState<OfferSort>('price');
   const [availableOnly, setAvailableOnly] = useState(false);
@@ -44,6 +45,7 @@ export function useProductPage() {
   const createAlert = useMutation({
     mutationFn: (type: 'PRICE_DROP' | 'RESTOCK') => api('/me/alerts', { method: 'POST', body: { productId: product.data!.id, type } }),
     onSuccess: (_data, type) => {
+      void queryClient.invalidateQueries({ queryKey: ['me', 'alerts'] });
       setAlertSaved(type === 'PRICE_DROP' ? 'Price-drop alert active' : 'Restock alert active');
       setTimeout(() => setAlertSaved(''), 3000);
     },
@@ -63,8 +65,13 @@ export function useProductPage() {
       navigate('/auth');
       return;
     }
-    const room = await api<ChatRoom>('/chat/rooms', { method: 'POST', body: { branchId } });
-    navigate(`/chat?roomId=${room.id}`);
+    try {
+      const room = await api<ChatRoom>('/chat/rooms', { method: 'POST', body: { branchId } });
+      navigate(`/chat?roomId=${room.id}`);
+    } catch (err) {
+      setAlertSaved(err instanceof ApiError ? err.message : 'Could not start chat');
+      setTimeout(() => setAlertSaved(''), 3500);
+    }
   };
 
   const trackPriceDrop = () => {

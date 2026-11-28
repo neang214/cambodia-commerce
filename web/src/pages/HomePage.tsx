@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUpRight, Search, X } from 'lucide-react';
+import { ArrowUpRight, Search, Tag, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
@@ -16,7 +16,9 @@ export function HomePage() {
   const q = params.get('q') ?? '';
   const categoryId = params.get('categoryId') ?? '';
   const sort = (params.get('sort') as 'relevance' | 'price' | 'newest') || 'relevance';
-  const [input, setInput] = useState(q);
+  const [draft, setDraft] = useState<{ q: string; value: string } | null>(null);
+  const input = draft?.q === q ? draft.value : q;
+  const setInput = (value: string) => setDraft({ q, value });
 
   const fx = useQuery({
     queryKey: ['exchange-rate', 'current'],
@@ -269,16 +271,33 @@ export function HomePage() {
               <Link
                 key={item.id}
                 to={`/products/${item.slug}`}
-                className="group flex min-w-0 items-center gap-3 rounded-xl border border-zinc-200/90 bg-white p-3.5 transition hover:border-zinc-300 hover:shadow-xs"
+                className="group flex min-w-0 items-center gap-3 rounded-xl border border-zinc-200/90 bg-white p-3 transition hover:border-zinc-300 hover:shadow-xs"
               >
-                <span className="tabular flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-xs font-semibold text-zinc-700 group-hover:bg-teal-50 group-hover:text-teal-700">
-                  {String(idx + 1).padStart(2, '0')}
-                </span>
+                <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-zinc-100 bg-zinc-100">
+                  {item.imageUrl ? (
+                    <img
+                      src={item.imageUrl}
+                      alt={item.nameEn}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                  ) : (
+                    <Tag className="h-5 w-5 text-zinc-300" />
+                  )}
+                  <span className="tabular absolute left-1 top-1 rounded bg-zinc-900/80 px-1.5 py-0.5 text-[9px] font-bold text-white">
+                    #{idx + 1}
+                  </span>
+                </div>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold text-zinc-900 group-hover:text-teal-700">
                     {localizedName(locale, item.nameEn, item.nameKm)}
                   </div>
-                  <div className="tabular truncate text-[11px] text-zinc-500">
+                  {item.minPriceUsd != null && (
+                    <div className="mt-0.5">
+                      <PriceTag priceUsd={item.minPriceUsd} priceKhr={item.minPriceKhr} size="sm" />
+                    </div>
+                  )}
+                  <div className="tabular mt-0.5 truncate text-[11px] text-zinc-500">
                     {item.viewers} views · {item.chatShares} shares
                   </div>
                 </div>

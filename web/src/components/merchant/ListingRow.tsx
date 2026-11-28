@@ -1,4 +1,4 @@
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Tag } from 'lucide-react';
 import { formatKhr, formatUsd, stockLabel } from '../../lib/format';
 import type { EditingPrice } from '../../hooks/useMerchantCenter';
 import type { Currency, ManagedListing, StockStatus } from '../../types/api';
@@ -22,17 +22,27 @@ export function ListingRow({
 }: ListingRowProps) {
   const badge = stockLabel(l.stockStatus);
   const isEditing = editingPrice?.id === l.id;
+  const thumb = l.product.media?.[0]?.media.url;
 
   return (
     <div className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-semibold text-zinc-900">{l.product.nameEn}</div>
-        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-          <span className="font-semibold text-teal-700">
-            {l.originalCurrency === 'USD' ? formatUsd(l.priceUsd) : formatKhr(l.priceKhr)}
-          </span>
-          <span>·</span>
-          <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ring-1 ${badge.className}`}>{badge.text}</span>
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50">
+          {thumb ? (
+            <img src={thumb} alt={l.product.nameEn} loading="lazy" className="h-full w-full object-cover" />
+          ) : (
+            <Tag className="h-4 w-4 text-zinc-300" />
+          )}
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-semibold text-zinc-900">{l.product.nameEn}</div>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+            <span className="tabular font-semibold text-teal-700">
+              {l.originalCurrency === 'USD' ? formatUsd(l.priceUsd) : formatKhr(l.priceKhr)}
+            </span>
+            <span>·</span>
+            <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ring-1 ${badge.className}`}>{badge.text}</span>
+          </div>
         </div>
       </div>
 

@@ -1,4 +1,5 @@
-import { Check } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Tag } from 'lucide-react';
 import { localizedName } from '../../lib/i18n';
 import { PriceHistoryChart } from '../PriceHistoryChart';
 import { BestPriceCallout } from './BestPriceCallout';
@@ -27,19 +28,41 @@ export function ProductHero({
   onTrackPriceDrop,
   onStartChat,
 }: ProductHeroProps) {
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const images = p.media.map((m) => m.media.url).filter(Boolean);
+  const activeImage = images[selectedIdx] ?? images[0];
+
   return (
     <div className="grid gap-6 rounded-xl border border-zinc-200/90 bg-white p-5 sm:p-6 md:grid-cols-12">
-      <div className="flex aspect-square items-center justify-center overflow-hidden rounded-sm bg-zinc-100 md:col-span-4">
-        {p.media[0]?.media.url ? (
-          <img src={p.media[0].media.url} alt={p.nameEn} className="h-full w-full object-cover" />
-        ) : (
-          <span className="font-display text-sm italic text-zinc-400">No photo</span>
+      <div className="space-y-2.5 md:col-span-4">
+        <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-zinc-100 bg-zinc-100">
+          {activeImage ? (
+            <img src={activeImage} alt={p.nameEn} className="h-full w-full object-cover" />
+          ) : (
+            <Tag className="h-14 w-14 text-zinc-300" />
+          )}
+        </div>
+        {images.length > 1 && (
+          <div className="flex gap-2 overflow-x-auto pb-0.5">
+            {images.map((url, idx) => (
+              <button
+                key={url}
+                type="button"
+                onClick={() => setSelectedIdx(idx)}
+                className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 transition ${
+                  idx === selectedIdx ? 'border-teal-700' : 'border-transparent opacity-70 hover:opacity-100'
+                }`}
+              >
+                <img src={url} alt="" className="h-full w-full object-cover" />
+              </button>
+            ))}
+          </div>
         )}
       </div>
 
       <div className="min-w-0 space-y-5 md:col-span-8">
         <div>
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium uppercase tracking-[0.06em] text-zinc-400">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
             <span className="text-teal-700">{localizedName(locale, p.category.nameEn, p.category.nameKm)}</span>
             {p.brand && <span>/ {p.brand.name}</span>}
             {p.sizeLabel && <span>/ {p.sizeLabel}</span>}
@@ -64,7 +87,7 @@ export function ProductHero({
         )}
 
         {alertSaved && (
-          <div className="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white">
+          <div className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white">
             <Check className="h-3.5 w-3.5 text-teal-400" />
             {alertSaved}
           </div>

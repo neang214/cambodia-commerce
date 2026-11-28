@@ -207,7 +207,12 @@ export async function sendMessage(userId: string, roomId: string, input: z.infer
           type: 'CHAT_MESSAGE' as const,
           title: 'New message',
           body: preview(input.type, input.body).slice(0, 120),
-          data: { roomId, messageId: message.id },
+          data: {
+            roomId,
+            messageId: message.id,
+            branchId: room.branchId,
+            recipientSide: side === 'BUYER' ? 'MERCHANT' : 'BUYER',
+          },
           dedupeKey: `chat:${message.id}:${id}`,
         })),
     );

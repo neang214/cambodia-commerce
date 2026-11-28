@@ -87,7 +87,7 @@ export async function evaluateListingAlerts(listingId: string, { restocked = fal
           type: a.type === 'RESTOCK' ? 'RESTOCK' : 'PRICE_DROP',
           title: a.type === 'RESTOCK' ? 'Back in stock' : 'Price alert',
           body: `${listing.product.nameEn} at ${listing.branch.name}: $${price.priceUsd.toFixed(2)} / ${price.priceKhr.toLocaleString('en-US')} KHR`,
-          data: { listingId, productId: listing.productId, alertId: a.id },
+          data: { listingId, productId: listing.productId, productSlug: listing.product.slug, branchId: listing.branchId, alertId: a.id },
           dedupeKey: `alert:${a.id}:${listingId}:${now.getTime()}`,
         },
       ]);
@@ -144,7 +144,17 @@ alertsRouter.get('/me/alerts', requireAuth, async (req, res) => {
   const p = parse(pageSchema, req.query);
   const rows = await prisma.stockAlert.findMany({
     where: { userId: req.user!.id, status: { not: 'CANCELLED' } },
-    include: { product: { select: { id: true, nameEn: true, nameKm: true, slug: true } } },
+    include: {
+      product: {
+        select: {
+          id: true,
+          nameEn: true,
+          nameKm: true,
+          slug: true,
+          media: { orderBy: [{ isPrimary: 'desc' }], take: 1, select: { media: { select: { url: true } } } },
+        },
+      },
+    },
     orderBy: newestFirst,
     ...cursorArgs(p),
   });

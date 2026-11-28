@@ -10,7 +10,7 @@ interface ShopMapProps {
 
 const pinIcon = L.divIcon({
   className: '',
-  html: `<div style="width:28px;height:28px;border-radius:9999px;background:#059669;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;">●</div>`,
+  html: `<div style="width:28px;height:28px;border-radius:9999px;background:#0F766E;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;">●</div>`,
   iconSize: [28, 28],
   iconAnchor: [14, 14],
 });
@@ -26,10 +26,12 @@ export function ShopMap({ center, branches, onSelectBranch }: ShopMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.LayerGroup | null>(null);
+  const initialCenterRef = useRef(center);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
-    const map = L.map(containerRef.current, { zoomControl: true }).setView([center.lat, center.lng], 13);
+    const { lat, lng } = initialCenterRef.current;
+    const map = L.map(containerRef.current, { zoomControl: true }).setView([lat, lng], 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19,
@@ -59,11 +61,11 @@ export function ShopMap({ center, branches, onSelectBranch }: ShopMapProps) {
       const safeAddr = b.addressLine.replace(/[<>&"]/g, '');
       const status = b.isOpenNow ? 'Open now' : 'Closed';
       marker.bindPopup(
-        `<div style="font-family:Inter,sans-serif;min-width:160px">
-          <div style="font-weight:700;font-size:13px;color:#0f172a">${safeName}</div>
-          <div style="font-size:11px;color:#64748b;margin-top:2px">${safeAddr}</div>
-          <div style="font-size:11px;color:#059669;margin-top:4px;font-weight:600">${status}</div>
-          <button data-slug="${b.slug}" style="margin-top:8px;width:100%;padding:5px 8px;border:none;border-radius:8px;background:#0f172a;color:#fff;font-size:11px;font-weight:600;cursor:pointer">View shop</button>
+        `<div style="font-family:'Plus Jakarta Sans',sans-serif;min-width:160px">
+          <div style="font-weight:700;font-size:13px;color:#18181b">${safeName}</div>
+          <div style="font-size:11px;color:#71717a;margin-top:2px">${safeAddr}</div>
+          <div style="font-size:11px;color:${b.isOpenNow ? '#0F766E' : '#71717a'};margin-top:4px;font-weight:600">${status}</div>
+          <button data-slug="${b.slug}" style="margin-top:8px;width:100%;padding:5px 8px;border:none;border-radius:8px;background:#18181b;color:#fff;font-size:11px;font-weight:600;cursor:pointer">View shop</button>
         </div>`,
       );
       marker.on('popupopen', (ev) => {
@@ -73,5 +75,5 @@ export function ShopMap({ center, branches, onSelectBranch }: ShopMapProps) {
     }
   }, [center, branches, onSelectBranch]);
 
-  return <div ref={containerRef} className="h-[360px] w-full rounded-md border border-zinc-200 z-0 sm:h-[460px]" />;
+  return <div ref={containerRef} className="z-0 h-[360px] w-full rounded-xl border border-zinc-200 sm:h-[460px]" />;
 }

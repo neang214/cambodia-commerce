@@ -1,24 +1,30 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError } from '../lib/api';
+import { useNavigate } from 'react-router-dom';
+import { api, ApiError, clearAuthTokens } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
-import type { NotificationItem, SavedLocation, StockAlertItem } from '../types/api';
+import type { SavedLocation, SessionItem, StockAlertItem } from '../types/api';
 
 export interface AvatarRef {
   id: string;
   url: string;
 }
 
-export function useSettingsData() {
+export function useAccountData() {
   const { user, loading, logout, refreshUser } = useAuth();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
-  const [displayName, setDisplayName] = useState(user?.displayName ?? '');
+  const [draftName, setDraftName] = useState<string | null>(null);
   const [avatar, setAvatar] = useState<AvatarRef | null>(null);
   const [profileMsg, setProfileMsg] = useState('');
+  const [profileErr, setProfileErr] = useState('');
 
   const [locLabel, setLocLabel] = useState('');
   const [locError, setLocError] = useState('');
+
+  const displayName = draftName ?? user?.displayName ?? '';
+  const setDisplayName = (value: string) => setDraftName(value);
 
   const locations = useQuery({
     queryKey: ['me', 'locations'],
@@ -32,27 +38,30 @@ export function useSettingsData() {
     enabled: Boolean(user),
   });
 
-  const notifications = useQuery({
-    queryKey: ['me', 'notifications'],
-    queryFn: () => api<{ data: NotificationItem[]; unreadCount: number }>('/me/notifications', { query: { limit: 20 } }),
+  const sessions = useQuery({
+    queryKey: ['me', 'sessions'],
+    queryFn: () => api<{ data: SessionItem[] }>('/me/sessions'),
     enabled: Boolean(user),
   });
 
   const saveProfile = useMutation({
-    mutationFn: () =>
+    mutationFn: (opts?: { removeAvatar?: boolean }) =>
       api('/me', {
         method: 'PATCH',
         body: {
           displayName: displayName.trim() || undefined,
-          avatarMediaId: avatar ? avatar.id : undefined,
+          avatarMediaId: opts?.removeAvatar ? null : avatar ? avatar.id : undefined,
         },
       }),
     onSuccess: async () => {
       await refreshUser();
+      setDraftName(null);
       setAvatar(null);
-      setProfileMsg('Profile saved');
+      setProfileErr('');
+      setProfileMsg('Profile updated');
       setTimeout(() => setProfileMsg(''), 2500);
     },
+    onError: (err) => setProfileErr(err instanceof ApiError ? err.message : 'Could not save profile'),
   });
 
   const addLocation = useMutation({
@@ -66,9 +75,20 @@ export function useSettingsData() {
     onError: (err) => setLocError(err instanceof ApiError ? err.message : 'Could not save location'),
   });
 
+  const setDefaultLocation = useMutation({
+    mutationFn: (id: string) => api(`/me/locations/${id}`, { method: 'PATCH', body: { isDefault: true } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me', 'locations'] }),
+  });
+
   const deleteLocation = useMutation({
     mutationFn: (id: string) => api(`/me/locations/${id}`, { method: 'DELETE' }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me', 'locations'] }),
+  });
+
+  const toggleAlert = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: 'ACTIVE' | 'PAUSED' }) =>
+      api(`/me/alerts/${id}`, { method: 'PATCH', body: { status } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me', 'alerts'] }),
   });
 
   const deleteAlert = useMutation({
@@ -76,11 +96,21 @@ export function useSettingsData() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me', 'alerts'] }),
   });
 
-  const markAllRead = useMutation({
-    mutationFn: () => api('/me/notifications/read', { method: 'POST', body: {} }),
+  const revokeSession = useMutation({
+    mutationFn: (id: string) => api(`/me/sessions/${id}`, { method: 'DELETE' }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me', 'sessions'] }),
+  });
+
+  const revokeOtherSessions = useMutation({
+    mutationFn: () => api('/me/sessions/revoke-others', { method: 'POST', body: {} }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me', 'sessions'] }),
+  });
+
+  const deleteAccount = useMutation({
+    mutationFn: () => api('/me', { method: 'DELETE' }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['me', 'notifications'] });
-      queryClient.invalidateQueries({ queryKey: ['me', 'notifications', 'badge'] });
+      clearAuthTokens();
+      navigate('/');
     },
   });
 
@@ -103,22 +133,28 @@ export function useSettingsData() {
     user,
     loading,
     logout,
+    refreshUser,
     displayName,
     setDisplayName,
     avatar,
     setAvatar,
     profileMsg,
+    profileErr,
     locLabel,
     setLocLabel,
     locError,
     locations,
     alerts,
-    notifications,
+    sessions,
     saveProfile,
     addLocation,
+    setDefaultLocation,
     deleteLocation,
+    toggleAlert,
     deleteAlert,
-    markAllRead,
+    revokeSession,
+    revokeOtherSessions,
+    deleteAccount,
     saveCurrentLocation,
   };
 }

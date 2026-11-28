@@ -66,19 +66,29 @@ export function ChatPage() {
       }
     };
 
+    const onRoom = () => {
+      queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] });
+    };
+
     socket.on('message:new', onNew);
     socket.on('message:updated', onNew);
+    socket.on('room:updated', onRoom);
     return () => {
       socket.off('message:new', onNew);
       socket.off('message:updated', onNew);
+      socket.off('room:updated', onRoom);
     };
   }, [user, activeRoomId, queryClient]);
 
   useEffect(() => {
     if (user && activeRoomId) {
-      void api(`/chat/rooms/${activeRoomId}/read`, { method: 'POST', body: {} }).catch(() => {});
+      void api(`/chat/rooms/${activeRoomId}/read`, { method: 'POST', body: {} })
+        .then(() => {
+          void queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] });
+        })
+        .catch(() => {});
     }
-  }, [user, activeRoomId]);
+  }, [user, activeRoomId, queryClient]);
 
   const orderedMessages = [...(messages.data?.data ?? [])].reverse();
 
@@ -204,21 +214,32 @@ export function ChatPage() {
           ) : (
             rooms.data.data.map((room) => {
               const unread = isShopInbox ? room.merchantUnreadCount : room.buyerUnreadCount;
+              const title = roomTitle(room);
+              const photo = isShopInbox ? room.buyer?.avatarUrl : room.branch?.merchant?.logoUrl;
               return (
                 <button
                   key={room.id}
                   type="button"
                   onClick={() => selectRoom(room.id)}
-                  className={`flex w-full min-w-0 items-start justify-between gap-2 border-b border-zinc-100 px-4 py-3 text-left transition hover:bg-zinc-50 ${
+                  className={`flex w-full min-w-0 items-center justify-between gap-2.5 border-b border-zinc-100 px-4 py-3 text-left transition hover:bg-zinc-50 ${
                     room.id === activeRoomId ? 'bg-teal-50/70' : ''
                   }`}
                 >
+                  {photo ? (
+                    <img src={photo} alt={title} className="h-9 w-9 shrink-0 rounded-full border border-zinc-200 object-cover" />
+                  ) : (
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-xs font-semibold text-zinc-600">
+                      {title.slice(0, 1).toUpperCase()}
+                    </span>
+                  )}
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-semibold text-zinc-900">{roomTitle(room)}</div>
+                    <div className="truncate text-sm font-semibold text-zinc-900">{title}</div>
                     <div className="truncate text-xs text-zinc-500">{room.lastMessagePreview ?? 'No messages yet'}</div>
                   </div>
                   {unread > 0 && (
-                    <span className="shrink-0 rounded-full bg-teal-700 px-2 py-0.5 text-[11px] font-semibold text-white">{unread}</span>
+                    <span className="tabular shrink-0 rounded-full bg-teal-700 px-2 py-0.5 text-[11px] font-semibold text-white">
+                      {unread}
+                    </span>
                   )}
                 </button>
               );

@@ -21,6 +21,8 @@ export function NearbyPage() {
   const [openNow, setOpenNow] = useState(false);
   const [delivery, setDelivery] = useState(false);
   const [view, setView] = useState<'map' | 'list'>('map');
+  const [locating, setLocating] = useState(false);
+  const [geoErr, setGeoErr] = useState('');
 
   const nearby = useQuery({
     queryKey: ['branches', 'nearby', coords.lat, coords.lng, radiusM, openNow, delivery],
@@ -39,10 +41,23 @@ export function NearbyPage() {
   });
 
   const locateMe = () => {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition((pos) => {
-      setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-    });
+    if (!navigator.geolocation) {
+      setGeoErr('Geolocation is not supported in this browser.');
+      return;
+    }
+    setLocating(true);
+    setGeoErr('');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setLocating(false);
+      },
+      () => {
+        setGeoErr('Could not access GPS location. Enable location permission and try again.');
+        setLocating(false);
+      },
+      { timeout: 10_000 },
+    );
   };
 
   const onSelectBranch = useCallback((slug: string) => navigate(`/branches/${slug}`), [navigate]);
@@ -61,11 +76,12 @@ export function NearbyPage() {
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <button
             type="button"
+            disabled={locating}
             onClick={locateMe}
-            className="inline-flex items-center gap-1.5 rounded-md bg-teal-700 px-3 py-2 font-medium text-white transition-colors hover:bg-teal-800"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-2 font-medium text-white transition-colors hover:bg-teal-800 disabled:opacity-50"
           >
             <Compass className="h-3.5 w-3.5" />
-            Use my location
+            {locating ? 'Locating…' : 'Use my location'}
           </button>
 
           <select
@@ -113,6 +129,8 @@ export function NearbyPage() {
           </div>
         </div>
       </div>
+
+      {geoErr && <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800">{geoErr}</div>}
 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className={`min-w-0 lg:col-span-7 ${view === 'map' ? 'block' : 'hidden lg:block'}`}>

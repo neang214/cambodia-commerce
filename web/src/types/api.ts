@@ -104,6 +104,7 @@ export interface ProductOffer {
     verificationTier: VerificationTier;
     deliveryEnabled: boolean;
     pickupEnabled: boolean;
+    merchant?: { businessName: string; logoUrl: string | null };
   };
   distanceM: number | null;
   originalCurrency: Currency;
@@ -198,6 +199,10 @@ export interface TrendingProduct {
   slug: string;
   nameEn: string;
   nameKm: string | null;
+  imageUrl?: string | null;
+  minPriceUsd?: string | null;
+  minPriceKhr?: number | null;
+  shopCount?: number;
   viewers: number;
   chatShares: number;
 }
@@ -311,7 +316,13 @@ export interface StockAlertItem {
   targetCurrency: Currency | null;
   targetPriceUsd: string | null;
   targetPriceKhr: number | null;
-  product: { id: string; nameEn: string; nameKm: string | null; slug: string };
+  product: {
+    id: string;
+    nameEn: string;
+    nameKm: string | null;
+    slug: string;
+    media?: { media: { url: string } }[];
+  };
 }
 
 export interface NotificationItem {
@@ -319,8 +330,18 @@ export interface NotificationItem {
   type: string;
   title: string;
   body: string;
+  data?: Record<string, unknown> | null;
   readAt: string | null;
   createdAt: string;
+}
+
+export interface SessionItem {
+  id: string;
+  userAgent: string | null;
+  ipAddress: string | null;
+  createdAt: string;
+  expiresAt: string;
+  isCurrent: boolean;
 }
 
 export interface ManagedListing {
@@ -333,7 +354,14 @@ export interface ManagedListing {
   stockStatus: StockStatus;
   isActive: boolean;
   priceUpdatedAt: string;
-  product: { id: string; nameEn: string; nameKm: string | null; slug: string; sizeLabel: string | null };
+  product: {
+    id: string;
+    nameEn: string;
+    nameKm: string | null;
+    slug: string;
+    sizeLabel: string | null;
+    media?: { media: { url: string } }[];
+  };
 }
 
 export interface MerchantBranch {

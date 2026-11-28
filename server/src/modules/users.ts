@@ -5,7 +5,7 @@ import { badRequest, conflict, notFound, unauthorized } from '../lib/errors';
 import { idParam, newestFirst, parse } from '../lib/http';
 import { latSchema, lngSchema } from '../lib/geo';
 import { prisma } from '../lib/prisma';
-import { disconnectUser } from '../lib/realtime';
+import { disconnectSession, disconnectUser } from '../lib/realtime';
 import { requireAuth } from '../middleware/auth';
 import { authLimit } from '../middleware/limits';
 import { consumeOtp, destinationOf, destinationShape, hashPassword, issueOtp, passwordSchema, publicUser } from './auth';
@@ -49,6 +49,10 @@ usersRouter.post('/me/password', requireAuth, authLimit, async (req, res) => {
   if (user.passwordHash && !(await bcrypt.compare(body.currentPassword ?? '', user.passwordHash))) {
     throw unauthorized('Current password is wrong');
   }
+  const others = await prisma.session.findMany({
+    where: { userId: user.id, revokedAt: null, id: { not: req.user!.sessionId } },
+    select: { id: true },
+  });
   await prisma.$transaction([
     prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(body.newPassword) } }),
     prisma.session.updateMany({
@@ -56,6 +60,41 @@ usersRouter.post('/me/password', requireAuth, authLimit, async (req, res) => {
       data: { revokedAt: new Date() },
     }),
   ]);
+  others.forEach((s) => disconnectSession(s.id));
+  res.status(204).end();
+});
+
+usersRouter.get('/me/sessions', requireAuth, async (req, res) => {
+  const rows = await prisma.session.findMany({
+    where: { userId: req.user!.id, revokedAt: null, expiresAt: { gt: new Date() } },
+    select: { id: true, userAgent: true, ipAddress: true, createdAt: true, expiresAt: true },
+    orderBy: { createdAt: 'desc' },
+    take: 30,
+  });
+  res.json({ data: rows.map((s) => ({ ...s, isCurrent: s.id === req.user!.sessionId })) });
+});
+
+usersRouter.post('/me/sessions/revoke-others', requireAuth, async (req, res) => {
+  const others = await prisma.session.findMany({
+    where: { userId: req.user!.id, revokedAt: null, id: { not: req.user!.sessionId } },
+    select: { id: true },
+  });
+  await prisma.session.updateMany({
+    where: { userId: req.user!.id, revokedAt: null, id: { not: req.user!.sessionId } },
+    data: { revokedAt: new Date() },
+  });
+  others.forEach((s) => disconnectSession(s.id));
+  res.status(204).end();
+});
+
+usersRouter.delete('/me/sessions/:id', requireAuth, async (req, res) => {
+  const id = idParam(req);
+  const { count } = await prisma.session.updateMany({
+    where: { id, userId: req.user!.id, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+  if (!count) throw notFound('Session');
+  disconnectSession(id);
   res.status(204).end();
 });
 
@@ -71,6 +110,8 @@ usersRouter.post('/me/contact/verify', requireAuth, authLimit, async (req, res) 
   const body = parse(z.object({ ...destinationShape, code: z.string().length(6) }), req.body);
   const { field, value } = destinationOf(body);
   await consumeOtp(value, 'VERIFY_CONTACT', body.code, req.user!.id);
+  const taken = await prisma.user.findFirst({ where: { [field]: value, id: { not: req.user!.id } } });
+  if (taken) throw conflict(`This ${field} is already used by another account`);
   const user = await prisma.user.update({
     where: { id: req.user!.id },
     data: { [field]: value, [`${field}VerifiedAt`]: new Date() },

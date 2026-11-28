@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 
 export type Density = 'comfortable' | 'compact';
 
@@ -31,13 +31,13 @@ function loadPrefs(): { density: Density; showSecondaryCurrency: boolean; defaul
 export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefs] = useState(loadPrefs);
 
-  const update = (patch: Partial<typeof prefs>) => {
+  const update = useCallback((patch: Partial<{ density: Density; showSecondaryCurrency: boolean; defaultRadiusM: number }>) => {
     setPrefs((prev) => {
       const next = { ...prev, ...patch };
       localStorage.setItem(KEY, JSON.stringify(next));
       return next;
     });
-  };
+  }, []);
 
   const value = useMemo<PreferencesValue>(
     () => ({
@@ -46,7 +46,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setShowSecondaryCurrency: (showSecondaryCurrency) => update({ showSecondaryCurrency }),
       setDefaultRadiusM: (defaultRadiusM) => update({ defaultRadiusM }),
     }),
-    [prefs],
+    [prefs, update],
   );
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;

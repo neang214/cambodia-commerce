@@ -113,7 +113,13 @@ listingsRouter.get('/branches/:id/listings/manage', requireAuth, async (req, res
   const q = parse(z.object(pageShape), req.query);
   const rows = await prisma.branchListing.findMany({
     where: { branchId: branch.id },
-    include: { product: true },
+    include: {
+      product: {
+        include: {
+          media: { orderBy: [{ isPrimary: 'desc' }], take: 1, select: { media: { select: { url: true } } } },
+        },
+      },
+    },
     orderBy: newestFirst,
     ...cursorArgs(q),
   });

@@ -1,75 +1,43 @@
 import { Link } from 'react-router-dom';
-import { User as UserIcon } from 'lucide-react';
-import { useSettingsData } from '../hooks/useSettingsData';
+import { ArrowRight, ShieldCheck, User as UserIcon } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { DisplaySettingsSection } from '../components/settings/DisplaySettingsSection';
-import { ProfileSection } from '../components/settings/ProfileSection';
-import { SavedPlacesSection } from '../components/settings/SavedPlacesSection';
-import { AlertsSection } from '../components/settings/AlertsSection';
-import { NotificationsSection } from '../components/settings/NotificationsSection';
 
 export function SettingsPage() {
-  const s = useSettingsData();
+  const { user } = useAuth();
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="border-b border-zinc-200 pb-4">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-900">Settings &amp; Account</h1>
-        <p className="mt-1 text-sm text-zinc-500">Control display preferences, currency, language, saved places, and price alerts.</p>
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-900">Preferences &amp; Settings</h1>
+        <p className="mt-1 text-sm text-zinc-500">Customize language, currency display, catalog density, and map defaults.</p>
       </div>
 
-      {/* Display & Regional Controls */}
       <DisplaySettingsSection />
 
-      {s.loading ? (
-        <div className="h-40 animate-pulse rounded-md bg-zinc-200/70" />
-      ) : !s.user ? (
-        <section className="rounded-xl border border-zinc-200/90 bg-white p-6 text-center">
-          <UserIcon className="mx-auto h-8 w-8 text-zinc-300" />
-          <p className="mt-2 text-sm text-zinc-500">Sign in to manage your profile, saved locations, price alerts, and notifications.</p>
-          <Link
-            to="/auth"
-            className="mt-4 inline-block rounded-md bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
-          >
-            Sign in or Register
-          </Link>
-        </section>
-      ) : (
-        <>
-          {/* Profile */}
-          <ProfileSection
-            user={s.user}
-            onLogout={() => void s.logout()}
-            displayName={s.displayName}
-            onDisplayNameChange={s.setDisplayName}
-            avatar={s.avatar}
-            onAvatarChange={s.setAvatar}
-            isSaving={s.saveProfile.isPending}
-            onSave={() => s.saveProfile.mutate()}
-            profileMsg={s.profileMsg}
-          />
+      <section className="flex flex-col items-start justify-between gap-4 rounded-xl border border-zinc-200/90 bg-white p-5 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700">
+            {user ? <ShieldCheck className="h-5 w-5 text-teal-700" /> : <UserIcon className="h-5 w-5 text-zinc-500" />}
+          </span>
+          <div>
+            <h2 className="text-sm font-semibold text-zinc-900">{user ? 'Account & Security' : 'Sign in for full features'}</h2>
+            <p className="text-xs text-zinc-500">
+              {user
+                ? 'Manage your profile, phone/email verification, password, active devices, saved places, and price alerts.'
+                : 'Sign in to manage your profile, saved locations, price alerts, and shop messages.'}
+            </p>
+          </div>
+        </div>
 
-          {/* Saved Locations */}
-          <SavedPlacesSection
-            locLabel={s.locLabel}
-            onLocLabelChange={s.setLocLabel}
-            onSubmit={s.saveCurrentLocation}
-            isSaving={s.addLocation.isPending}
-            locError={s.locError}
-            locations={s.locations.data?.data}
-            onDelete={(id) => s.deleteLocation.mutate(id)}
-          />
-
-          {/* Price & Restock Alerts */}
-          <AlertsSection alerts={s.alerts.data?.data} onDelete={(id) => s.deleteAlert.mutate(id)} />
-
-          {/* Notifications */}
-          <NotificationsSection
-            notifications={s.notifications.data?.data}
-            unreadCount={s.notifications.data?.unreadCount ?? 0}
-            onMarkAllRead={() => s.markAllRead.mutate()}
-          />
-        </>
-      )}
+        <Link
+          to={user ? '/account' : '/auth'}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-zinc-800"
+        >
+          {user ? 'Open Account' : 'Sign in'}
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      </section>
     </div>
   );
 }
