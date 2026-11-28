@@ -1,23 +1,37 @@
 import type { AuthResponse } from '../types/api';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
-const ACCESS_KEY = 'cc_access_token';
-const REFRESH_KEY = 'cc_refresh_token';
+const SIGNED_IN_KEY = 'cc_signed_in';
 const SESSION_KEY = 'cc_guest_session_id';
+const AUTH_CHANNEL = 'cc_auth';
 
-let accessToken: string | null = localStorage.getItem(ACCESS_KEY);
+/**
+ * The access token lives only in memory. The refresh token is an httpOnly cookie set by
+ * the API (sent because of `X-Client: web`), so scripts on the page can never read it.
+ * `cc_signed_in` is a non-secret hint that tells us whether a refresh is worth trying.
+ */
+let accessToken: string | null = null;
 let refreshPromise: Promise<string | null> | null = null;
 const authListeners = new Set<(token: string | null) => void>();
 
-// Sync token changes (refresh or logout) across open browser tabs.
-if (typeof window !== 'undefined') {
-  window.addEventListener('storage', (e) => {
-    if (e.key === ACCESS_KEY) {
-      accessToken = e.newValue;
-      authListeners.forEach((fn) => fn(accessToken));
-    }
-  });
+// Tokens from older builds were kept in localStorage; never leave them readable by scripts.
+if (typeof localStorage !== 'undefined') {
+  localStorage.removeItem('cc_access_token');
+  localStorage.removeItem('cc_refresh_token');
 }
+
+type AuthMessage = { type: 'token'; token: string | null };
+const channel: BroadcastChannel | null = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(AUTH_CHANNEL) : null;
+
+function applyToken(token: string | null) {
+  accessToken = token;
+  authListeners.forEach((fn) => fn(token));
+}
+
+// Share token changes (refresh or logout) with other open tabs.
+channel?.addEventListener('message', (e: MessageEvent<AuthMessage>) => {
+  if (e.data?.type === 'token' && e.data.token !== accessToken) applyToken(e.data.token);
+});
 
 export class ApiError extends Error {
   status: number;
@@ -45,23 +59,20 @@ export function getAccessToken(): string | null {
   return accessToken;
 }
 
+/** True when this browser has signed in before, so a cookie refresh may succeed. */
 export function hasRefreshToken(): boolean {
-  return Boolean(localStorage.getItem(REFRESH_KEY));
+  return localStorage.getItem(SIGNED_IN_KEY) === '1';
 }
 
-export function setAuthTokens(access: string | null, refresh?: string | null) {
-  accessToken = access;
-  if (access) localStorage.setItem(ACCESS_KEY, access);
-  else localStorage.removeItem(ACCESS_KEY);
-  if (refresh !== undefined) {
-    if (refresh) localStorage.setItem(REFRESH_KEY, refresh);
-    else localStorage.removeItem(REFRESH_KEY);
-  }
-  authListeners.forEach((fn) => fn(access));
+export function setAuthTokens(access: string | null) {
+  if (access) localStorage.setItem(SIGNED_IN_KEY, '1');
+  else localStorage.removeItem(SIGNED_IN_KEY);
+  applyToken(access);
+  channel?.postMessage({ type: 'token', token: access } satisfies AuthMessage);
 }
 
 export function clearAuthTokens() {
-  setAuthTokens(null, null);
+  setAuthTokens(null);
 }
 
 export function onAccessTokenChange(listener: (token: string | null) => void): () => void {
@@ -70,29 +81,23 @@ export function onAccessTokenChange(listener: (token: string | null) => void): (
 }
 
 async function runLockedRefresh(staleAccessToken: string | null): Promise<string | null> {
-  // Another tab may have already rotated the token while we waited for the lock.
-  const latestAccess = localStorage.getItem(ACCESS_KEY);
-  if (latestAccess && latestAccess !== staleAccessToken) {
-    accessToken = latestAccess;
-    authListeners.forEach((fn) => fn(accessToken));
-    return latestAccess;
-  }
-
-  const refreshToken = localStorage.getItem(REFRESH_KEY);
-  if (!refreshToken) return null;
+  // Another tab may have rotated the token (and broadcast it) while we waited for the lock.
+  if (accessToken && accessToken !== staleAccessToken) return accessToken;
+  if (!hasRefreshToken()) return null;
 
   try {
     const res = await fetch(`${API_BASE}/api/v1/auth/refresh`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-session-id': getGuestSessionId() },
-      body: JSON.stringify({ refreshToken }),
+      credentials: 'include',
+      headers: { 'content-type': 'application/json', 'x-client': 'web', 'x-session-id': getGuestSessionId() },
+      body: '{}',
     });
     if (!res.ok) {
       if (res.status === 401 || res.status === 403) clearAuthTokens();
       return null;
     }
     const data = (await res.json()) as AuthResponse;
-    setAuthTokens(data.accessToken, data.refreshToken);
+    setAuthTokens(data.accessToken);
     return data.accessToken;
   } catch {
     return null;
@@ -140,13 +145,15 @@ function buildUrl(path: string, query?: RequestOptions['query']): string {
 export async function api<T = unknown>(path: string, opts: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, form, query, auth = true, retryOn401 = true } = opts;
   const sentToken = auth ? accessToken : null;
-  const headers: Record<string, string> = { 'x-session-id': getGuestSessionId() };
+  const headers: Record<string, string> = { 'x-session-id': getGuestSessionId(), 'x-client': 'web' };
   if (body !== undefined && !form) headers['content-type'] = 'application/json';
   if (sentToken) headers.authorization = `Bearer ${sentToken}`;
 
   const res = await fetch(buildUrl(path, query), {
     method,
     headers,
+    // Auth endpoints set or clear the httpOnly refresh cookie.
+    credentials: path.startsWith('/auth/') ? 'include' : 'same-origin',
     body: form ?? (body !== undefined ? JSON.stringify(body) : undefined),
   });
 

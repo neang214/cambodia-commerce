@@ -2,12 +2,19 @@ services:
   db:
     image: postgis/postgis:16-3.4
     environment:
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
     # POSTGRES_DB is left unset on purpose: the image adds extra extensions to
     # that database, which Prisma would report as drift. Prisma creates its own.
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["scale"]
+    ports:
+      - "6379:6379"
+
 volumes:
   pgdata:

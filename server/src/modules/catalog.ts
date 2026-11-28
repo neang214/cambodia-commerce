@@ -60,7 +60,11 @@ export async function attributesFor(categoryId: string) {
   if (!category) throw notFound('Category');
   const parts = category.path.split('/');
   const paths = parts.map((_, i) => parts.slice(0, i + 1).join('/'));
-  const chain = await prisma.category.findMany({ where: { path: { in: paths } }, orderBy: { depth: 'asc' }, include: { attributes: true } });
+  const chain = await prisma.category.findMany({
+    where: { path: { in: paths } },
+    orderBy: { depth: 'asc' },
+    include: { attributes: true },
+  });
   const byKey = new Map(chain.flatMap((c) => c.attributes).map((a) => [a.key, a]));
   return [...byKey.values()].sort((a, b) => a.sortOrder - b.sortOrder);
 }

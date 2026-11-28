@@ -1,4 +1,4 @@
-import { Router, type Request } from 'express';
+import { Router, type CookieOptions, type Request, type Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import type { OtpPurpose, User } from '@prisma/client';
@@ -25,9 +25,17 @@ export const hashPassword = (p: string) => bcrypt.hash(p, env.isTest ? 4 : 12);
 const dummyHash = bcrypt.hashSync('not-a-real-password', env.isTest ? 4 : 12);
 
 export const publicUser = (u: User) => ({
-  id: u.id, phone: u.phone, email: u.email, displayName: u.displayName, avatarUrl: u.avatarUrl,
-  role: u.role, locale: u.locale, preferredCurrency: u.preferredCurrency,
-  phoneVerified: !!u.phoneVerifiedAt, emailVerified: !!u.emailVerifiedAt, createdAt: u.createdAt,
+  id: u.id,
+  phone: u.phone,
+  email: u.email,
+  displayName: u.displayName,
+  avatarUrl: u.avatarUrl,
+  role: u.role,
+  locale: u.locale,
+  preferredCurrency: u.preferredCurrency,
+  phoneVerified: !!u.phoneVerifiedAt,
+  emailVerified: !!u.emailVerifiedAt,
+  createdAt: u.createdAt,
 });
 
 /** Creates and sends a code. Throttled per destination. */
@@ -68,6 +76,29 @@ export async function consumeOtp(destination: string, purpose: OtpPurpose, code:
     data: { consumedAt: new Date() },
   });
   if (!used.count) throw invalid();
+}
+
+/**
+ * Browser clients send `X-Client: web`. They receive the refresh token only as an httpOnly
+ * cookie, so page scripts (and any XSS) can never read it. The custom header also forces a
+ * CORS preflight, which stops other sites from triggering a cookie refresh (CSRF).
+ * Native apps omit the header and keep receiving the token in the JSON body.
+ */
+export const REFRESH_COOKIE = 'cc_rt';
+const isWeb = (req: Request) => req.get('x-client') === 'web';
+const refreshCookieOptions = (): CookieOptions => ({
+  httpOnly: true,
+  secure: env.cookieSecure,
+  sameSite: env.COOKIE_SAMESITE,
+  path: '/api/v1/auth',
+});
+const clearRefreshCookie = (res: Response) => res.clearCookie(REFRESH_COOKIE, refreshCookieOptions());
+
+async function respondWithSession(req: Request, res: Response, user: User, status = 200) {
+  const { refreshToken, ...session } = await startSession(req, user);
+  if (!isWeb(req)) return res.status(status).json({ ...session, refreshToken });
+  res.cookie(REFRESH_COOKIE, refreshToken, { ...refreshCookieOptions(), maxAge: env.REFRESH_TOKEN_DAYS * 86_400_000 });
+  res.status(status).json(session);
 }
 
 async function startSession(req: Request, user: User) {
@@ -127,7 +158,7 @@ authRouter.post('/auth/register', authLimit, async (req, res) => {
       passwordHash: body.password ? await hashPassword(body.password) : null,
     },
   });
-  res.status(201).json(await startSession(req, user));
+  await respondWithSession(req, res, user, 201);
 });
 
 authRouter.post('/auth/login/otp', authLimit, async (req, res) => {
@@ -139,7 +170,7 @@ authRouter.post('/auth/login/otp', authLimit, async (req, res) => {
   if (!user[`${field}VerifiedAt`]) {
     await prisma.user.update({ where: { id: user.id }, data: { [`${field}VerifiedAt`]: new Date() } });
   }
-  res.json(await startSession(req, user));
+  await respondWithSession(req, res, user);
 });
 
 authRouter.post('/auth/login', authLimit, async (req, res) => {
@@ -148,7 +179,7 @@ authRouter.post('/auth/login', authLimit, async (req, res) => {
   const user = await prisma.user.findFirst({ where: { [field]: value } });
   const ok = await bcrypt.compare(body.password, user?.passwordHash ?? dummyHash);
   if (!user?.passwordHash || !ok) throw new AppError(401, 'BAD_CREDENTIALS', 'Wrong phone, email or password');
-  res.json(await startSession(req, user));
+  await respondWithSession(req, res, user);
 });
 
 authRouter.post('/auth/password/reset', authLimit, async (req, res) => {
@@ -167,17 +198,24 @@ authRouter.post('/auth/password/reset', authLimit, async (req, res) => {
 
 /** Refresh tokens are single use. Reusing an old one signs the account out everywhere. */
 authRouter.post('/auth/refresh', async (req, res) => {
-  const { refreshToken } = parse(z.object({ refreshToken: z.string().min(20).max(200) }), req.body);
+  const fromBody = parse(z.object({ refreshToken: z.string().min(20).max(200).optional() }), req.body ?? {}).refreshToken;
+  const fromCookie = isWeb(req) ? (req.cookies?.[REFRESH_COOKIE] as string | undefined) : undefined;
+  const refreshToken = fromBody ?? fromCookie;
+  if (!refreshToken) throw unauthorized('Missing refresh token');
   const session = await prisma.session.findUnique({ where: { refreshTokenHash: sha256(refreshToken) }, include: { user: true } });
-  if (!session || session.expiresAt < new Date()) throw unauthorized('Invalid refresh token');
+  if (!session || session.expiresAt < new Date()) {
+    if (fromCookie) clearRefreshCookie(res);
+    throw unauthorized('Invalid refresh token');
+  }
   const claimed = await prisma.session.updateMany({ where: { id: session.id, revokedAt: null }, data: { revokedAt: new Date() } });
   if (!claimed.count) {
     await prisma.session.updateMany({ where: { userId: session.userId, revokedAt: null }, data: { revokedAt: new Date() } });
     disconnectUser(session.userId);
+    if (fromCookie) clearRefreshCookie(res);
     throw unauthorized('Refresh token was already used. Sign in again');
   }
   disconnectSession(session.id);
-  res.json(await startSession(req, session.user));
+  await respondWithSession(req, res, session.user);
 });
 
 authRouter.post('/auth/logout', requireAuth, async (req, res) => {
@@ -187,5 +225,6 @@ authRouter.post('/auth/logout', requireAuth, async (req, res) => {
     await prisma.deviceToken.updateMany({ where: { token: deviceToken, userId: req.user!.id }, data: { revokedAt: new Date() } });
   }
   disconnectSession(req.user!.sessionId);
+  clearRefreshCookie(res);
   res.status(204).end();
 });

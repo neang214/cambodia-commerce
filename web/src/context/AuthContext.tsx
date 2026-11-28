@@ -1,13 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import {
-  api,
-  clearAuthTokens,
-  getAccessToken,
-  hasRefreshToken,
-  onAccessTokenChange,
-  refreshAccessToken,
-  setAuthTokens,
-} from '../lib/api';
+import { api, clearAuthTokens, getAccessToken, hasRefreshToken, onAccessTokenChange, refreshAccessToken, setAuthTokens } from '../lib/api';
 import { connectSocket, disconnectSocket } from '../lib/socket';
 import type { AuthResponse, Currency, Locale, MeResponse } from '../types/api';
 
@@ -41,9 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<MeResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [locale, setLocaleState] = useState<Locale>(() => (localStorage.getItem(LOCALE_KEY) as Locale) || 'EN');
-  const [currency, setCurrencyState] = useState<Currency>(
-    () => (localStorage.getItem(CURRENCY_KEY) as Currency) || 'USD',
-  );
+  const [currency, setCurrencyState] = useState<Currency>(() => (localStorage.getItem(CURRENCY_KEY) as Currency) || 'USD');
 
   const loadMe = useCallback(async () => {
     try {
@@ -89,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const applyAuth = useCallback(
     async (res: AuthResponse) => {
-      setAuthTokens(res.accessToken, res.refreshToken);
+      setAuthTokens(res.accessToken);
       await loadMe();
     },
     [loadMe],
@@ -120,14 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const register = useCallback(
-    async (input: {
-      phone?: string;
-      email?: string;
-      code?: string;
-      displayName: string;
-      password: string;
-      locale?: Locale;
-    }) => {
+    async (input: { phone?: string; email?: string; code?: string; displayName: string; password: string; locale?: Locale }) => {
       const res = await api<AuthResponse>('/auth/register', {
         method: 'POST',
         body: input,

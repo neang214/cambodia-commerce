@@ -33,9 +33,10 @@ All endpoints are listed in `API.md`.
 
 ## Notes for the React app
 
-- Keep the access token (15 minutes) in memory. Refresh tokens are single use:
-  send only one refresh request at a time, because reusing an old token signs
-  the user out everywhere.
+- Send `X-Client: web` and `credentials: 'include'` on `/auth/*` routes. Access tokens (15 minutes)
+  stay in memory only, while refresh tokens are stored in an `httpOnly` cookie (`cc_rt`) scoped to
+  `/api/v1/auth`. Refresh tokens are single use: send only one refresh request at a time, because
+  reusing an old token signs the user out everywhere.
 - Upload files first (`POST /media`, multipart field `file`, plus `visibility`
   of `PUBLIC` or `PRIVATE`), then send the returned id.
 - Private files need `GET /media/:id/url`, which returns a 5-minute link.
@@ -62,11 +63,13 @@ set the new token and call `socket.connect()`.
 - Set `OTP_WEBHOOK_URL` to a service that sends SMS or email, and
   `PUSH_WEBHOOK_URL` to one that calls FCM or APNs. Neither provider is built in.
 - Sign-in with Telegram, Google, Facebook and Apple is not built.
-- Uploads go to local disk. Move them to object storage and add per-user quotas.
-  Photos are stored as sent, including any location metadata, so strip it first.
-- Run **one** server instance. Chat events, rate limits and background jobs live
-  in memory. To scale, add a Redis Socket.IO adapter, a shared rate-limit store
-  and a separate job worker.
+- Configure `CLOUDINARY_*` for persistent media storage (local disk uploads are ephemeral on most
+  hosts). Photos are stored as sent, including any location metadata, so strip it first.
+- Set `REDIS_URL` when running more than one server instance: Express rate limits, chat/socket
+  throttles, and Socket.IO fan-out all switch to Redis automatically. Background jobs use
+  PostgreSQL transaction advisory locks so only one instance executes each run.
+- Set `COOKIE_SAMESITE=none` and `COOKIE_SECURE=true` if the web app and API are hosted on
+  different sites.
 - Rate limits are per IP address. Mobile carriers share addresses, so tune
   `src/middleware/limits.ts`, and set `TRUST_PROXY` behind a proxy.
 - Search computes offers for every matching product. Cache this or add a search

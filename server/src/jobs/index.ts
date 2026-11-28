@@ -53,7 +53,23 @@ export async function cleanup() {
   await prisma.session.deleteMany({ where: { expiresAt: { lt: old } } });
 }
 
-/** Runs inside the API process. With several servers, move these to one worker. */
+/**
+ * Runs `job` only if no other API instance is running it right now. The transaction-level
+ * advisory lock is released automatically on commit, rollback or a dropped connection.
+ */
+export async function withJobLock(name: string, job: () => Promise<unknown>, timeoutMs = 10 * 60_000) {
+  return prisma.$transaction(
+    async (tx) => {
+      const [row] = await tx.$queryRaw<{ locked: boolean }[]>`SELECT pg_try_advisory_xact_lock(hashtext(${'job:' + name})) AS locked`;
+      if (!row?.locked) return false;
+      await job();
+      return true;
+    },
+    { timeout: timeoutMs, maxWait: 10_000 },
+  );
+}
+
+/** Runs inside every API process; the advisory lock makes each run happen on one instance only. */
 export function startJobs() {
   const every = (ms: number, name: string, job: () => Promise<unknown>) => {
     let running = false;
@@ -61,7 +77,7 @@ export function startJobs() {
       if (running) return;
       running = true;
       try {
-        await job();
+        await withJobLock(name, job);
       } catch (err) {
         logger.error({ err, job: name }, 'job failed');
       } finally {
@@ -74,7 +90,11 @@ export function startJobs() {
   const timers = [
     every(15_000, 'push', dispatchPushes),
     every(60_000, 'promotions', updatePromotions),
-    every(60_000, 'fx', () => syncDerivedPrices().catch((e) => { if (e.code !== 'NO_EXCHANGE_RATE') throw e; })),
+    every(60_000, 'fx', () =>
+      syncDerivedPrices().catch((e) => {
+        if (e.code !== 'NO_EXCHANGE_RATE') throw e;
+      }),
+    ),
     every(5 * 60_000, 'stats', () => rollupDailyStats()),
     every(3600_000, 'cleanup', cleanup),
   ];

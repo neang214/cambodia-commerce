@@ -120,9 +120,7 @@ export function AuthPage() {
             )}
           </div>
           {otpSent && (
-            <p className="mt-1 text-[11px] text-emerald-700">
-              Code requested. Check your SMS (or the server console in development).
-            </p>
+            <p className="mt-1 text-[11px] text-emerald-700">Code requested. Check your SMS (or the server console in development).</p>
           )}
         </div>
 
@@ -155,9 +153,7 @@ export function AuthPage() {
 
         {mode !== 'otp-login' && (
           <div>
-            <label className="block text-xs font-medium text-slate-700">
-              Password {mode === 'register' ? '(min 8 characters)' : ''}
-            </label>
+            <label className="block text-xs font-medium text-slate-700">Password {mode === 'register' ? '(min 8 characters)' : ''}</label>
             <input
               type="password"
               required

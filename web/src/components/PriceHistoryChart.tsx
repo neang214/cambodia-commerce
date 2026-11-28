@@ -36,14 +36,7 @@ export function PriceHistoryChart({ snapshots }: PriceHistoryChartProps) {
         <span>High: ${max.toFixed(2)}</span>
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} className="h-20 w-full overflow-visible">
-        <polyline
-          fill="none"
-          stroke="#059669"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          points={points}
-        />
+        <polyline fill="none" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" points={points} />
       </svg>
     </div>
   );

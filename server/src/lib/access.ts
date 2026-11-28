@@ -3,8 +3,15 @@ import { forbidden, notFound } from './errors';
 import { prisma } from './prisma';
 
 export const ALL_PERMISSIONS: StaffPermission[] = [
-  'MANAGE_BRANCH', 'MANAGE_STAFF', 'MANAGE_LISTINGS', 'UPDATE_PRICES', 'UPDATE_STOCK',
-  'MANAGE_PROMOTIONS', 'REPLY_CHAT', 'REPLY_REVIEWS', 'VIEW_ANALYTICS',
+  'MANAGE_BRANCH',
+  'MANAGE_STAFF',
+  'MANAGE_LISTINGS',
+  'UPDATE_PRICES',
+  'UPDATE_STOCK',
+  'MANAGE_PROMOTIONS',
+  'REPLY_CHAT',
+  'REPLY_REVIEWS',
+  'VIEW_ANALYTICS',
 ];
 
 export const publicBranchWhere = {
@@ -52,16 +59,10 @@ export async function getMembership(userId: string, merchantId: string): Promise
   };
 }
 
-export const canUseBranch = (m: Membership, branchId: string) =>
-  m.isOwner || m.allBranches || m.branchIds.includes(branchId);
+export const canUseBranch = (m: Membership, branchId: string) => m.isOwner || m.allBranches || m.branchIds.includes(branchId);
 
 /** Throws unless the user holds `permission` in this merchant (and branch, if given). */
-export async function assertMerchant(
-  userId: string,
-  merchantId: string,
-  permission?: StaffPermission,
-  branchId?: string,
-) {
+export async function assertMerchant(userId: string, merchantId: string, permission?: StaffPermission, branchId?: string) {
   const merchant = await prisma.merchantAccount.findFirst({
     where: { id: merchantId, deletedAt: null },
     select: { status: true },

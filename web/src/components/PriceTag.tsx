@@ -17,8 +17,7 @@ export function PriceTag({ priceUsd, priceKhr, originalUsd, originalKhr, size = 
   const hasDiscount = originalUsd != null && priceUsd != null && Number(originalUsd) > Number(priceUsd);
   const orig = hasDiscount ? formatPrimaryPrice(originalUsd, originalKhr, currency) : null;
 
-  const primaryClass =
-    size === 'lg' ? 'text-xl font-bold' : size === 'sm' ? 'text-sm font-bold' : 'text-base font-bold';
+  const primaryClass = size === 'lg' ? 'text-xl font-bold' : size === 'sm' ? 'text-sm font-bold' : 'text-base font-bold';
 
   return (
     <div className="flex min-w-0 flex-col">

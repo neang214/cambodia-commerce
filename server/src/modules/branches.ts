@@ -117,7 +117,11 @@ branchesRouter.get('/branches/:id/promotions', async (req, res) => {
   const branchId = idParam(req);
   const items = { where: { listing: { branchId, isActive: true } } };
   const data = await prisma.promotion.findMany({
-    where: { ...activePromotionWhere(), merchant: { status: 'ACTIVE' }, items: { some: { listing: { branchId, isActive: true, branch: publicBranchWhere } } } },
+    where: {
+      ...activePromotionWhere(),
+      merchant: { status: 'ACTIVE' },
+      items: { some: { listing: { branchId, isActive: true, branch: publicBranchWhere } } },
+    },
     include: { items: { ...items, include: { listing: { select: { id: true, productId: true, priceUsd: true, priceKhr: true } } } } },
   });
   res.json({ data });
@@ -128,7 +132,12 @@ const branchShape = {
   nameKm: z.string().trim().max(180).nullable().optional(),
   description: z.string().max(3000).nullable().optional(),
   phone: phoneSchema.nullable().optional(),
-  telegramHandle: z.string().transform((s) => s.replace(/^@/, '')).pipe(z.string().regex(/^[A-Za-z][A-Za-z0-9_]{4,31}$/)).nullable().optional(),
+  telegramHandle: z
+    .string()
+    .transform((s) => s.replace(/^@/, ''))
+    .pipe(z.string().regex(/^[A-Za-z][A-Za-z0-9_]{4,31}$/))
+    .nullable()
+    .optional(),
   provinceId: z.uuid(),
   districtId: z.uuid(),
   communeId: z.uuid().nullable().optional(),
@@ -163,7 +172,10 @@ branchesRouter.post('/merchants/:id/branches', requireAuth, writeLimit, async (r
 branchesRouter.patch('/branches/:id', requireAuth, async (req, res) => {
   const { branch } = await assertBranch(req.user!.id, idParam(req), 'MANAGE_BRANCH');
   const body = parse(
-    z.object(branchShape).partial().extend({ status: z.enum(['DRAFT', 'ACTIVE', 'TEMPORARILY_CLOSED', 'CLOSED']).optional() }),
+    z
+      .object(branchShape)
+      .partial()
+      .extend({ status: z.enum(['DRAFT', 'ACTIVE', 'TEMPORARILY_CLOSED', 'CLOSED']).optional() }),
     req.body,
   );
   if (body.status && branch.status === 'SUSPENDED') throw forbidden('A moderator suspended this branch');
@@ -189,7 +201,9 @@ const minute = z.number().int().min(0).max(1440);
 branchesRouter.put('/branches/:id/hours', requireAuth, async (req, res) => {
   const { branch } = await assertBranch(req.user!.id, idParam(req), 'MANAGE_BRANCH');
   const { hours } = parse(
-    z.object({ hours: z.array(z.object({ dayOfWeek: z.number().int().min(1).max(7), openMinute: minute.max(1439), closeMinute: minute })).max(28) }),
+    z.object({
+      hours: z.array(z.object({ dayOfWeek: z.number().int().min(1).max(7), openMinute: minute.max(1439), closeMinute: minute })).max(28),
+    }),
     req.body,
   );
   await prisma.$transaction([
@@ -234,7 +248,11 @@ branchesRouter.put('/branches/:id/media', requireAuth, async (req, res) => {
   const { mediaIds } = parse(z.object({ mediaIds: z.array(z.uuid()).max(10) }), req.body);
   const ids = [...new Set(mediaIds)];
   const existing = await prisma.branchMedia.findMany({ where: { branchId: branch.id } });
-  await ownMedia(req.user!.id, ids.filter((id) => !existing.some((e) => e.mediaId === id)), 'PUBLIC');
+  await ownMedia(
+    req.user!.id,
+    ids.filter((id) => !existing.some((e) => e.mediaId === id)),
+    'PUBLIC',
+  );
   await prisma.$transaction([
     prisma.branchMedia.deleteMany({ where: { branchId: branch.id } }),
     prisma.branchMedia.createMany({ data: ids.map((mediaId, i) => ({ branchId: branch.id, mediaId, sortOrder: i, isCover: i === 0 })) }),

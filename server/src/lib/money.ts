@@ -25,8 +25,7 @@ export function toDualPrice(currency: Currency, amount: number | string | Dec, k
   const value = new D(amount);
   if (value.lte(0)) throw new AppError(400, 'BAD_PRICE', 'Price must be positive');
   const priceUsd = currency === 'USD' ? roundUsd(value) : roundUsd(value.div(khrPerUsd));
-  const priceKhr =
-    currency === 'KHR' ? value.toDecimalPlaces(0).toNumber() : roundKhr(value.mul(khrPerUsd));
+  const priceKhr = currency === 'KHR' ? value.toDecimalPlaces(0).toNumber() : roundKhr(value.mul(khrPerUsd));
   if (priceUsd.gt(MAX_USD) || priceKhr > MAX_KHR || priceKhr < 1) {
     throw new AppError(400, 'BAD_PRICE', 'Price is out of range');
   }

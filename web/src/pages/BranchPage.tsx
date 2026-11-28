@@ -126,7 +126,12 @@ export function BranchPage() {
                 </a>
               )}
               {b.telegramUrl && (
-                <a href={b.telegramUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sky-600 hover:underline">
+                <a
+                  href={b.telegramUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-sky-600 hover:underline"
+                >
                   <Send className="h-3.5 w-3.5" />
                   Telegram
                 </a>
@@ -179,9 +184,7 @@ export function BranchPage() {
                 <Percent className="h-5 w-5" />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-bold text-slate-900">
-                  {localizedName(locale, promo.title, promo.titleKm)}
-                </div>
+                <div className="truncate text-sm font-bold text-slate-900">{localizedName(locale, promo.title, promo.titleKm)}</div>
                 <div className="truncate text-xs text-amber-800">
                   {promo.type === 'PERCENTAGE' && promo.percentOff ? `${promo.percentOff}% off` : ''}
                   {promo.type === 'FIXED_USD' && promo.amountOffUsd ? `$${promo.amountOffUsd} off` : ''}
@@ -204,9 +207,7 @@ export function BranchPage() {
             ))}
           </div>
         ) : !allListings.length ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-            No active listings yet.
-          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">No active listings yet.</div>
         ) : (
           <>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -287,17 +288,14 @@ export function BranchPage() {
           )}
         </div>
 
-        <form onSubmit={onPostReview} className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-5 lg:self-start">
+        <form
+          onSubmit={onPostReview}
+          className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-5 lg:self-start"
+        >
           <h3 className="text-sm font-bold text-slate-900">Write a review</h3>
           <div className="flex items-center gap-1">
             {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setRating(n)}
-                className="p-1"
-                aria-label={`Rate ${n} stars`}
-              >
+              <button key={n} type="button" onClick={() => setRating(n)} className="p-1" aria-label={`Rate ${n} stars`}>
                 <Star className={`h-5 w-5 ${n <= rating ? 'fill-amber-400 text-amber-400' : 'text-slate-300'}`} />
               </button>
             ))}

@@ -39,12 +39,8 @@ export function Layout() {
               <ShoppingBag className="h-4 w-4" />
             </span>
             <div className="min-w-0">
-              <div className="truncate text-sm font-bold tracking-tight text-slate-900 sm:text-base">
-                {t(locale, 'brand')}
-              </div>
-              <div className="hidden truncate text-[10px] font-medium text-slate-500 sm:block">
-                Verified Local Prices · USD &amp; KHR
-              </div>
+              <div className="truncate text-sm font-bold tracking-tight text-slate-900 sm:text-base">{t(locale, 'brand')}</div>
+              <div className="hidden truncate text-[10px] font-medium text-slate-500 sm:block">Verified Local Prices · USD &amp; KHR</div>
             </div>
           </Link>
 

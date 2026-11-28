@@ -17,10 +17,17 @@ export const sendSchema = z.object({
   mediaIds: z.array(z.uuid()).max(6).default([]),
   replyToId: z.uuid().optional(),
 });
-export const emojiSchema = z.string().min(1).max(16).regex(/^[^\s<>&]+$/);
+export const emojiSchema = z
+  .string()
+  .min(1)
+  .max(16)
+  .regex(/^[^\s<>&]+$/);
 
 const messageInclude = {
-  attachments: { orderBy: { sortOrder: 'asc' as const }, select: { mediaId: true, kind: true, media: { select: { mimeType: true, width: true, height: true } } } },
+  attachments: {
+    orderBy: { sortOrder: 'asc' as const },
+    select: { mediaId: true, kind: true, media: { select: { mimeType: true, width: true, height: true } } },
+  },
   reactions: { select: { userId: true, emoji: true } },
   replyTo: { select: { id: true, body: true, senderSide: true, type: true, deletedAt: true } },
 };
@@ -103,7 +110,7 @@ export async function sendMessage(userId: string, roomId: string, input: z.infer
   const earlier = await replay();
   if (earlier) return earlier;
 
-  throttle(`chat:${userId}`, 30, 10_000);
+  await throttle(`chat:${userId}`, 30, 10_000);
   if (room.buyerBlocked || room.merchantBlocked) throw forbidden('This chat is blocked');
   if (side === 'BUYER' && !(await prisma.shopBranch.findFirst({ where: { id: room.branchId, ...publicBranchWhere } }))) {
     throw forbidden('This shop is not available');
@@ -123,9 +130,14 @@ export async function sendMessage(userId: string, roomId: string, input: z.infer
     });
     if (!l) throw notFound('Listing');
     listingSnapshot = {
-      productId: l.productId, nameEn: l.product.nameEn, nameKm: l.product.nameKm, branchName: l.branch.name,
+      productId: l.productId,
+      nameEn: l.product.nameEn,
+      nameKm: l.product.nameKm,
+      branchName: l.branch.name,
       imageUrl: l.product.media[0]?.media.url ?? null,
-      priceUsd: l.priceUsd.toFixed(2), priceKhr: l.priceKhr, originalCurrency: l.originalCurrency,
+      priceUsd: l.priceUsd.toFixed(2),
+      priceKhr: l.priceKhr,
+      originalCurrency: l.originalCurrency,
     };
   }
   if (input.replyToId && !(await prisma.message.findFirst({ where: { id: input.replyToId, roomId } }))) {
@@ -148,14 +160,23 @@ export async function sendMessage(userId: string, roomId: string, input: z.infer
       });
       const row = await tx.message.create({
         data: {
-          roomId, senderId: userId, senderSide: side, type: input.type, body: input.body, listingId: input.listingId,
-          listingSnapshot, replyToId: input.replyToId, clientMessageId: input.clientMessageId,
+          roomId,
+          senderId: userId,
+          senderSide: side,
+          type: input.type,
+          body: input.body,
+          listingId: input.listingId,
+          listingSnapshot,
+          replyToId: input.replyToId,
+          clientMessageId: input.clientMessageId,
         },
       });
       if (files.length) {
         await tx.messageAttachment.createMany({
           data: files.map((f, i) => ({
-            messageId: row.id, mediaId: f.id, sortOrder: i,
+            messageId: row.id,
+            mediaId: f.id,
+            sortOrder: i,
             kind: input.type === 'RECEIPT' ? ('RECEIPT' as const) : f.type === 'DOCUMENT' ? ('FILE' as const) : ('IMAGE' as const),
           })),
         });
@@ -177,12 +198,17 @@ export async function sendMessage(userId: string, roomId: string, input: z.infer
   const muted = side === 'BUYER' ? room.merchantMuted : room.buyerMuted;
   if (!muted) {
     const recipients = side === 'BUYER' ? who.staff : [who.buyer];
+    const online = await Promise.all(recipients.map((id) => isOnline(id)));
     await notify(
       recipients
-        .filter((id) => id !== userId && !isOnline(id))
+        .filter((id, i) => id !== userId && !online[i])
         .map((id) => ({
-          userId: id, type: 'CHAT_MESSAGE' as const, title: 'New message', body: preview(input.type, input.body).slice(0, 120),
-          data: { roomId, messageId: message.id }, dedupeKey: `chat:${message.id}:${id}`,
+          userId: id,
+          type: 'CHAT_MESSAGE' as const,
+          title: 'New message',
+          body: preview(input.type, input.body).slice(0, 120),
+          data: { roomId, messageId: message.id },
+          dedupeKey: `chat:${message.id}:${id}`,
         })),
     );
   }

@@ -44,9 +44,7 @@ trustRouter.post('/listings/:id/votes', requireAuth, writeLimit, async (req, res
     await tx.branchListing.updateMany({
       where: { id: listingId, priceUpdatedAt: listing.priceUpdatedAt },
       data:
-        body.type === 'VERIFIED'
-          ? { verifiedVotes: { increment: 1 }, lastVerifiedAt: new Date() }
-          : { disputedVotes: { increment: 1 } },
+        body.type === 'VERIFIED' ? { verifiedVotes: { increment: 1 }, lastVerifiedAt: new Date() } : { disputedVotes: { increment: 1 } },
     });
     return row;
   });
@@ -57,7 +55,10 @@ trustRouter.get('/moderation/price-votes', requireModerator, async (req, res) =>
   const q = parse(z.object({ ...pageShape, status: z.enum(['PENDING', 'ACCEPTED', 'REJECTED']).default('PENDING') }), req.query);
   const rows = await prisma.priceVote.findMany({
     where: { status: q.status, type: { not: 'VERIFIED' } },
-    include: { listing: { include: { product: true, branch: { select: { id: true, name: true } } } }, user: { select: { id: true, displayName: true } } },
+    include: {
+      listing: { include: { product: true, branch: { select: { id: true, name: true } } } },
+      user: { select: { id: true, displayName: true } },
+    },
     orderBy: newestFirst,
     ...cursorArgs(q),
   });
@@ -99,8 +100,17 @@ const mediaShape = {
 };
 
 const publicReview = {
-  id: true, branchId: true, productId: true, rating: true, title: true, body: true, authenticityBadge: true,
-  merchantReply: true, merchantRepliedAt: true, createdAt: true, updatedAt: true,
+  id: true,
+  branchId: true,
+  productId: true,
+  rating: true,
+  title: true,
+  body: true,
+  authenticityBadge: true,
+  merchantReply: true,
+  merchantRepliedAt: true,
+  createdAt: true,
+  updatedAt: true,
   author: { select: { id: true, displayName: true, avatarUrl: true } },
   media: { where: { isReceipt: false }, orderBy: { sortOrder: 'asc' as const }, select: { media: { select: { url: true } } } },
 };
@@ -151,8 +161,12 @@ trustRouter.post('/branches/:id/reviews', requireAuth, writeLimit, async (req, r
   });
   await notify(
     (await branchUserIds(branchId, 'REPLY_REVIEWS')).map((id) => ({
-      userId: id, type: 'SYSTEM' as const, title: 'New review', body: `${branch.name} received a ${body.rating}-star review`,
-      data: { reviewId: review.id, branchId }, dedupeKey: `review:${review.id}:${id}`,
+      userId: id,
+      type: 'SYSTEM' as const,
+      title: 'New review',
+      body: `${branch.name} received a ${body.rating}-star review`,
+      data: { reviewId: review.id, branchId },
+      dedupeKey: `review:${review.id}:${id}`,
     })),
   );
   res.status(201).json(review);
@@ -197,10 +211,16 @@ trustRouter.put('/reviews/:id/reply', requireAuth, async (req, res) => {
     data: { merchantReply: reply, merchantReplyById: reply ? req.user!.id : null, merchantRepliedAt: reply ? new Date() : null },
   });
   if (reply) {
-    await notify([{
-      userId: review.authorId, type: 'REVIEW_REPLY', title: 'The shop replied to your review', body: reply.slice(0, 150),
-      data: { reviewId: id, branchId: review.branchId }, dedupeKey: `reply:${id}`,
-    }]);
+    await notify([
+      {
+        userId: review.authorId,
+        type: 'REVIEW_REPLY',
+        title: 'The shop replied to your review',
+        body: reply.slice(0, 150),
+        data: { reviewId: id, branchId: review.branchId },
+        dedupeKey: `reply:${id}`,
+      },
+    ]);
   }
   res.status(204).end();
 });
@@ -231,7 +251,18 @@ const documents = z
   .array(
     z.object({
       mediaId: z.uuid(),
-      type: z.enum(['NATIONAL_ID', 'PASSPORT', 'BUSINESS_REGISTRATION', 'TAX_CERTIFICATE', 'STORE_PHOTO', 'SUPPLIER_INVOICE', 'IMPORT_CERTIFICATE', 'DISTRIBUTOR_LETTER', 'PRODUCT_PHOTO', 'OTHER']),
+      type: z.enum([
+        'NATIONAL_ID',
+        'PASSPORT',
+        'BUSINESS_REGISTRATION',
+        'TAX_CERTIFICATE',
+        'STORE_PHOTO',
+        'SUPPLIER_INVOICE',
+        'IMPORT_CERTIFICATE',
+        'DISTRIBUTOR_LETTER',
+        'PRODUCT_PHOTO',
+        'OTHER',
+      ]),
     }),
   )
   .min(1)
@@ -268,12 +299,20 @@ trustRouter.post('/verifications', requireAuth, writeLimit, async (req, res) => 
   }
   const open = await prisma.verificationRequest.findFirst({
     where: {
-      merchantId: body.merchantId, type: body.type, status: { in: ['PENDING', 'IN_REVIEW', 'NEEDS_MORE_INFO'] },
-      branchId: body.branchId ?? null, listingId: body.listingId ?? null,
+      merchantId: body.merchantId,
+      type: body.type,
+      status: { in: ['PENDING', 'IN_REVIEW', 'NEEDS_MORE_INFO'] },
+      branchId: body.branchId ?? null,
+      listingId: body.listingId ?? null,
     },
   });
   if (open) throw conflict('A similar request is already open');
-  await ownMedia(userId, body.documents.map((d) => d.mediaId), 'PRIVATE', false);
+  await ownMedia(
+    userId,
+    body.documents.map((d) => d.mediaId),
+    'PRIVATE',
+    false,
+  );
   const { documents: docs, ...data } = body;
   const row = await prisma.$transaction(async (tx) => {
     const request = await tx.verificationRequest.create({ data: { ...data, productId, submittedById: userId } });
@@ -287,7 +326,9 @@ trustRouter.get('/merchants/:id/verifications', requireAuth, async (req, res) =>
   const merchantId = idParam(req);
   const m = await getMembership(req.user!.id, merchantId);
   if (!m?.permissions.includes('MANAGE_BRANCH')) throw forbidden();
-  res.json({ data: await prisma.verificationRequest.findMany({ where: { merchantId }, include: { documents: true }, orderBy: newestFirst }) });
+  res.json({
+    data: await prisma.verificationRequest.findMany({ where: { merchantId }, include: { documents: true }, orderBy: newestFirst }),
+  });
 });
 
 trustRouter.post('/verifications/:id/documents', requireAuth, async (req, res) => {
@@ -298,7 +339,12 @@ trustRouter.post('/verifications/:id/documents', requireAuth, async (req, res) =
   const m = await getMembership(req.user!.id, request.merchantId);
   if (!m?.permissions.includes('MANAGE_BRANCH')) throw forbidden();
   if (request.status !== 'NEEDS_MORE_INFO' && request.status !== 'PENDING') throw conflict('This request cannot be changed now');
-  await ownMedia(req.user!.id, body.documents.map((d) => d.mediaId), 'PRIVATE', false);
+  await ownMedia(
+    req.user!.id,
+    body.documents.map((d) => d.mediaId),
+    'PRIVATE',
+    false,
+  );
   await prisma.$transaction([
     prisma.verificationDocument.createMany({ data: body.documents.map((d) => ({ ...d, requestId: id })), skipDuplicates: true }),
     prisma.verificationRequest.update({ where: { id }, data: { status: 'PENDING' } }),
@@ -308,7 +354,10 @@ trustRouter.post('/verifications/:id/documents', requireAuth, async (req, res) =
 
 trustRouter.get('/moderation/verifications', requireModerator, async (req, res) => {
   const q = parse(
-    z.object({ ...pageShape, status: z.enum(['PENDING', 'IN_REVIEW', 'NEEDS_MORE_INFO', 'APPROVED', 'REJECTED', 'EXPIRED']).default('PENDING') }),
+    z.object({
+      ...pageShape,
+      status: z.enum(['PENDING', 'IN_REVIEW', 'NEEDS_MORE_INFO', 'APPROVED', 'REJECTED', 'EXPIRED']).default('PENDING'),
+    }),
     req.query,
   );
   const rows = await prisma.verificationRequest.findMany({
@@ -355,9 +404,14 @@ trustRouter.post('/moderation/verifications/:id/decide', requireModerator, async
     }
     await audit(req, `verification.${body.status.toLowerCase()}`, 'VerificationRequest', id, {}, tx);
   });
-  await notify([{
-    userId: request.submittedById, type: 'VERIFICATION_UPDATE', title: 'Verification update',
-    body: `Your request is now: ${body.status.replace(/_/g, ' ').toLowerCase()}`, data: { requestId: id },
-  }]);
+  await notify([
+    {
+      userId: request.submittedById,
+      type: 'VERIFICATION_UPDATE',
+      title: 'Verification update',
+      body: `Your request is now: ${body.status.replace(/_/g, ' ').toLowerCase()}`,
+      data: { requestId: id },
+    },
+  ]);
   res.status(204).end();
 });

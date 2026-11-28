@@ -56,8 +56,10 @@ productsRouter.get('/products/search', optionalAuth, async (req, res) => {
   if ((f.lat === undefined) !== (f.lng === undefined)) throw badRequest('Send both lat and lng');
   const geo = f.lat !== undefined ? point(f.lat, f.lng!) : null;
 
-  const offer = [Prisma.sql`l."productId" = p.id AND l."isActive" AND l."stockStatus" <> 'OUT_OF_STOCK'
-    AND s.status = 'ACTIVE' AND s."deletedAt" IS NULL AND a.status = 'ACTIVE' AND a."deletedAt" IS NULL`];
+  const offer = [
+    Prisma.sql`l."productId" = p.id AND l."isActive" AND l."stockStatus" <> 'OUT_OF_STOCK'
+    AND s.status = 'ACTIVE' AND s."deletedAt" IS NULL AND a.status = 'ACTIVE' AND a."deletedAt" IS NULL`,
+  ];
   if (geo) offer.push(Prisma.sql`ST_DWithin(s.location, ${geo}, ${f.radiusM}::float8)`);
   if (f.zoneId) offer.push(Prisma.sql`${f.zoneId}::uuid IN (s."provinceId", s."districtId", s."communeId")`);
 
@@ -154,8 +156,7 @@ async function findProduct(where: Prisma.ProductWhereUniqueInput, user?: AuthUse
     product = await prisma.product.findUnique({ where: { id: product.mergedIntoId }, include: productInclude });
   }
   const visible =
-    product && !product.deletedAt &&
-    (product.status === 'ACTIVE' || isModerator(user) || (!!user && product.createdById === user.id));
+    product && !product.deletedAt && (product.status === 'ACTIVE' || isModerator(user) || (!!user && product.createdById === user.id));
   if (!visible) throw notFound('Product');
   return product!;
 }
@@ -191,15 +192,21 @@ productsRouter.get('/products/:id/prices', async (req, res) => {
   if (f.lat === undefined && (f.sort === 'distance' || f.radiusM)) throw badRequest('Distance needs lat and lng');
   const geo = f.lat !== undefined ? point(f.lat, f.lng!) : null;
 
-  const where = [Prisma.sql`l."productId" = ${productId}::uuid AND l."isActive" AND p.status = 'ACTIVE' AND p."deletedAt" IS NULL
-    AND s.status = 'ACTIVE' AND s."deletedAt" IS NULL AND a.status = 'ACTIVE' AND a."deletedAt" IS NULL`];
+  const where = [
+    Prisma.sql`l."productId" = ${productId}::uuid AND l."isActive" AND p.status = 'ACTIVE' AND p."deletedAt" IS NULL
+    AND s.status = 'ACTIVE' AND s."deletedAt" IS NULL AND a.status = 'ACTIVE' AND a."deletedAt" IS NULL`,
+  ];
   if (geo && f.radiusM) where.push(Prisma.sql`ST_DWithin(s.location, ${geo}, ${f.radiusM}::float8)`);
   if (f.zoneId) where.push(Prisma.sql`${f.zoneId}::uuid IN (s."provinceId", s."districtId", s."communeId")`);
   if (f.available) where.push(Prisma.sql`l."stockStatus" <> 'OUT_OF_STOCK'`);
   const distance = geo ? Prisma.sql`ST_Distance(s.location, ${geo})` : Prisma.sql`NULL::float8`;
   // The 200 candidates are the nearest, freshest or cheapest, matching the sort.
   const order =
-    f.sort === 'distance' ? Prisma.sql`"distanceM"` : f.sort === 'freshness' ? Prisma.sql`l."priceUpdatedAt" DESC` : Prisma.sql`l."priceUsd"`;
+    f.sort === 'distance'
+      ? Prisma.sql`"distanceM"`
+      : f.sort === 'freshness'
+        ? Prisma.sql`l."priceUpdatedAt" DESC`
+        : Prisma.sql`l."priceUsd"`;
 
   const hits = await prisma.$queryRaw<{ id: string; distanceM: number | null }[]>`
     SELECT l.id, ${distance} AS "distanceM"
@@ -218,8 +225,18 @@ productsRouter.get('/products/:id/prices', async (req, res) => {
       promotionItems: { where: { promotion: activePromotionWhere() }, include: { promotion: true } },
       branch: {
         select: {
-          id: true, name: true, nameKm: true, slug: true, latitude: true, longitude: true, addressLine: true,
-          ratingAvg: true, ratingCount: true, verificationTier: true, deliveryEnabled: true, pickupEnabled: true,
+          id: true,
+          name: true,
+          nameKm: true,
+          slug: true,
+          latitude: true,
+          longitude: true,
+          addressLine: true,
+          ratingAvg: true,
+          ratingCount: true,
+          verificationTier: true,
+          deliveryEnabled: true,
+          pickupEnabled: true,
         },
       },
     },
@@ -228,25 +245,30 @@ productsRouter.get('/products/:id/prices', async (req, res) => {
   const data = hits.flatMap((hit) => {
     const l = byId.get(hit.id);
     if (!l) return [];
-    const best = effectivePrice(l, l.promotionItems.map((i) => i.promotion));
-    return [{
-      listingId: l.id,
-      branch: l.branch,
-      distanceM: hit.distanceM === null ? null : Math.round(hit.distanceM),
-      originalCurrency: l.originalCurrency,
-      priceUsd: l.priceUsd,
-      priceKhr: l.priceKhr,
-      finalPriceUsd: best.priceUsd,
-      finalPriceKhr: best.priceKhr,
-      promotionId: best.promotionId,
-      bundles: l.promotionItems
-        .filter((i) => i.promotion.type === 'BUNDLE')
-        .map((i) => ({ promotionId: i.promotionId, title: i.promotion.title, quantity: i.quantity, freeQuantity: i.freeQuantity })),
-      stockStatus: l.stockStatus,
-      priceUpdatedAt: l.priceUpdatedAt,
-      verifiedVotes: l.verifiedVotes,
-      disputedVotes: l.disputedVotes,
-    }];
+    const best = effectivePrice(
+      l,
+      l.promotionItems.map((i) => i.promotion),
+    );
+    return [
+      {
+        listingId: l.id,
+        branch: l.branch,
+        distanceM: hit.distanceM === null ? null : Math.round(hit.distanceM),
+        originalCurrency: l.originalCurrency,
+        priceUsd: l.priceUsd,
+        priceKhr: l.priceKhr,
+        finalPriceUsd: best.priceUsd,
+        finalPriceKhr: best.priceKhr,
+        promotionId: best.promotionId,
+        bundles: l.promotionItems
+          .filter((i) => i.promotion.type === 'BUNDLE')
+          .map((i) => ({ promotionId: i.promotionId, title: i.promotion.title, quantity: i.quantity, freeQuantity: i.freeQuantity })),
+        stockStatus: l.stockStatus,
+        priceUpdatedAt: l.priceUpdatedAt,
+        verifiedVotes: l.verifiedVotes,
+        disputedVotes: l.disputedVotes,
+      },
+    ];
   });
   if (f.sort === 'price') data.sort((a, b) => a.finalPriceUsd.cmp(b.finalPriceUsd));
   res.json({ data });
@@ -292,7 +314,10 @@ productsRouter.post('/products', requireAuth, writeLimit, async (req, res) => {
   const body = parse(
     z.object({
       ...productShape,
-      barcode: z.string().regex(/^\d{8,14}$/).optional(),
+      barcode: z
+        .string()
+        .regex(/^\d{8,14}$/)
+        .optional(),
       barcodeType: z.enum(['EAN_8', 'EAN_13', 'UPC_A', 'UPC_E', 'GTIN_14']).optional(),
     }),
     req.body,
@@ -376,7 +401,12 @@ productsRouter.put('/products/:id/media', requireAuth, async (req, res) => {
 
 // Moderation
 productsRouter.get('/moderation/products', requireModerator, async (_req, res) => {
-  const data = await prisma.product.findMany({ where: { status: 'PENDING_REVIEW' }, include: productInclude, orderBy: newestFirst, take: 100 });
+  const data = await prisma.product.findMany({
+    where: { status: 'PENDING_REVIEW' },
+    include: productInclude,
+    orderBy: newestFirst,
+    take: 100,
+  });
   res.json({ data });
 });
 
@@ -430,4 +460,3 @@ productsRouter.post('/moderation/products/:id/merge', requireModerator, async (r
   );
   res.status(204).end();
 });
-

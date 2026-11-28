@@ -54,12 +54,7 @@ function cloudinarySignature(params: Record<string, string>, apiSecret: string):
   return createHash('sha1').update(`${toSign}${apiSecret}`).digest('hex');
 }
 
-async function uploadToCloudinary(
-  buffer: Buffer,
-  kind: { ext: string; mime: string },
-  visibility: 'PUBLIC' | 'PRIVATE',
-  publicId: string,
-) {
+async function uploadToCloudinary(buffer: Buffer, kind: { ext: string; mime: string }, visibility: 'PUBLIC' | 'PRIVATE', publicId: string) {
   const cfg = env.cloudinary!;
   const folder = `cambodia-commerce/${visibility.toLowerCase()}`;
   const timestamp = String(Math.floor(Date.now() / 1000));
@@ -84,9 +79,14 @@ async function uploadToCloudinary(
     body: form,
     signal: AbortSignal.timeout(30_000),
   });
-  const data = (await res.json().catch(() => null)) as
-    | { public_id?: string; secure_url?: string; width?: number; height?: number; bytes?: number; error?: { message?: string } }
-    | null;
+  const data = (await res.json().catch(() => null)) as {
+    public_id?: string;
+    secure_url?: string;
+    width?: number;
+    height?: number;
+    bytes?: number;
+    error?: { message?: string };
+  } | null;
   if (!res.ok || !data?.secure_url || !data?.public_id) {
     throw new AppError(502, 'UPLOAD_FAILED', data?.error?.message ?? 'Cloudinary upload failed');
   }
@@ -192,8 +192,7 @@ mediaRouter.post('/media', requireAuth, writeLimit, upload.single('file'), async
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, req.file.buffer);
 
-  const url =
-    visibility === 'PUBLIC' ? `${env.PUBLIC_BASE_URL}/uploads/${storageKey}` : `${env.PUBLIC_BASE_URL}/api/v1/media/${id}/file`;
+  const url = visibility === 'PUBLIC' ? `${env.PUBLIC_BASE_URL}/uploads/${storageKey}` : `${env.PUBLIC_BASE_URL}/api/v1/media/${id}/file`;
   let media;
   try {
     media = await prisma.mediaAsset.create({

@@ -24,7 +24,9 @@ adminRouter.get('/admin/users', requireAdmin, async (req, res) => {
     where: {
       role: q.role,
       status: q.status,
-      ...(q.q ? { OR: [{ displayName: { contains: q.q, mode: 'insensitive' } }, { phone: { contains: q.q } }, { email: { contains: q.q } }] } : {}),
+      ...(q.q
+        ? { OR: [{ displayName: { contains: q.q, mode: 'insensitive' } }, { phone: { contains: q.q } }, { email: { contains: q.q } }] }
+        : {}),
     },
     orderBy: newestFirst,
     ...cursorArgs(q),
@@ -37,7 +39,10 @@ adminRouter.patch('/admin/users/:id', requireAdmin, async (req, res) => {
   const id = idParam(req);
   if (id === req.user!.id) throw forbidden('You cannot change your own account here');
   const body = parse(
-    z.object({ role: z.enum(['BUYER', 'MERCHANT', 'MODERATOR', 'ADMIN']).optional(), status: z.enum(['ACTIVE', 'SUSPENDED', 'BANNED']).optional() }),
+    z.object({
+      role: z.enum(['BUYER', 'MERCHANT', 'MODERATOR', 'ADMIN']).optional(),
+      status: z.enum(['ACTIVE', 'SUSPENDED', 'BANNED']).optional(),
+    }),
     req.body,
   );
   const { count } = await prisma.user.updateMany({ where: { id, status: { not: 'DELETED' } }, data: body });

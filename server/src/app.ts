@@ -1,6 +1,7 @@
 import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import pinoHttp from 'pino-http';
 import { env } from './config/env';
@@ -30,7 +31,8 @@ export function createApp() {
   app.set('trust proxy', env.TRUST_PROXY);
   app.disable('x-powered-by');
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-  app.use(cors({ origin: env.corsOrigins }));
+  app.use(cors({ origin: env.corsOrigins, credentials: true }));
+  app.use(cookieParser());
   app.use(
     pinoHttp({
       logger,
@@ -53,9 +55,22 @@ export function createApp() {
   const api = express.Router();
   api.use(globalLimit);
   api.use(
-    authRouter, usersRouter, mediaRouter, catalogRouter, productsRouter, merchantsRouter, branchesRouter,
-    listingsRouter, ratesRouter, promotionsRouter, alertsRouter, trustRouter, reportsRouter, chatRouter,
-    analyticsRouter, adminRouter,
+    authRouter,
+    usersRouter,
+    mediaRouter,
+    catalogRouter,
+    productsRouter,
+    merchantsRouter,
+    branchesRouter,
+    listingsRouter,
+    ratesRouter,
+    promotionsRouter,
+    alertsRouter,
+    trustRouter,
+    reportsRouter,
+    chatRouter,
+    analyticsRouter,
+    adminRouter,
   );
   app.use('/api/v1', api);
 

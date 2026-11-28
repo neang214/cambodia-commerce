@@ -296,8 +296,15 @@ async function main() {
         status: 'ACTIVE',
         allBranches: true,
         permissions: [
-          'MANAGE_BRANCH', 'MANAGE_STAFF', 'MANAGE_LISTINGS', 'UPDATE_PRICES', 'UPDATE_STOCK',
-          'MANAGE_PROMOTIONS', 'REPLY_CHAT', 'REPLY_REVIEWS', 'VIEW_ANALYTICS',
+          'MANAGE_BRANCH',
+          'MANAGE_STAFF',
+          'MANAGE_LISTINGS',
+          'UPDATE_PRICES',
+          'UPDATE_STOCK',
+          'MANAGE_PROMOTIONS',
+          'REPLY_CHAT',
+          'REPLY_REVIEWS',
+          'VIEW_ANALYTICS',
         ],
         joinedAt: new Date(),
       },
@@ -672,10 +679,28 @@ async function main() {
 
   // 9. Sample reviews (updates branch ratings via DB trigger)
   const reviews = [
-    { authorId: buyer1.id, branch: 'lotus-beauty-bkk1', rating: 5, title: 'Authentic products', body: 'Friendly staff and genuine French skincare.' },
+    {
+      authorId: buyer1.id,
+      branch: 'lotus-beauty-bkk1',
+      rating: 5,
+      title: 'Authentic products',
+      body: 'Friendly staff and genuine French skincare.',
+    },
     { authorId: buyer2.id, branch: 'lotus-beauty-bkk1', rating: 4, title: 'Fast delivery', body: 'Delivered in BKK1 within 30 minutes.' },
-    { authorId: buyer1.id, branch: 'demo-mart-center', rating: 5, title: 'Great everyday prices', body: 'Always well stocked on water and rice.' },
-    { authorId: buyer2.id, branch: 'pp-tech-hub-sen-sok', rating: 5, title: 'Genuine Anker gear', body: 'Checked the warranty code and works great.' },
+    {
+      authorId: buyer1.id,
+      branch: 'demo-mart-center',
+      rating: 5,
+      title: 'Great everyday prices',
+      body: 'Always well stocked on water and rice.',
+    },
+    {
+      authorId: buyer2.id,
+      branch: 'pp-tech-hub-sen-sok',
+      rating: 5,
+      title: 'Genuine Anker gear',
+      body: 'Checked the warranty code and works great.',
+    },
   ];
   for (const r of reviews) {
     const branchId = branchBySlug[r.branch]!.id;

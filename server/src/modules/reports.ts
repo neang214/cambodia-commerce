@@ -35,15 +35,23 @@ async function snapshot(user: AuthUser, type: ReportTargetType, id: string): Pro
     case 'LISTING':
       return prisma.branchListing.findFirst({
         where: { id, ...publicListingWhere },
-        select: { priceUsd: true, priceKhr: true, batchCode: true, product: { select: { nameEn: true } }, branch: { select: { name: true } } },
+        select: {
+          priceUsd: true,
+          priceKhr: true,
+          batchCode: true,
+          product: { select: { nameEn: true } },
+          branch: { select: { name: true } },
+        },
       });
     case 'REVIEW':
-      return prisma.review.findFirst({ where: { id, status: 'PUBLISHED' }, select: { rating: true, title: true, body: true, authorId: true } });
+      return prisma.review.findFirst({
+        where: { id, status: 'PUBLISHED' },
+        select: { rating: true, title: true, body: true, authorId: true },
+      });
     case 'MESSAGE': {
       const message = await prisma.message.findUnique({ where: { id }, include: { room: true } });
       if (!message) return null;
-      const participant =
-        message.room.buyerId === user.id || (await branchUserIds(message.room.branchId, 'REPLY_CHAT')).includes(user.id);
+      const participant = message.room.buyerId === user.id || (await branchUserIds(message.room.branchId, 'REPLY_CHAT')).includes(user.id);
       if (!participant) return null;
       return { body: message.body, senderId: message.senderId, roomId: message.roomId, sentAt: message.createdAt };
     }
@@ -55,7 +63,17 @@ reportsRouter.post('/reports', requireAuth, writeLimit, async (req, res) => {
     z.object({
       targetType: z.enum(['USER', 'BRANCH', 'PRODUCT', 'LISTING', 'REVIEW', 'MESSAGE']),
       targetId: z.uuid(),
-      reason: z.enum(['FAKE_LISTING', 'COUNTERFEIT', 'WRONG_PRICE', 'EXPIRED_PRODUCT', 'SPAM', 'HARASSMENT', 'SCAM', 'INAPPROPRIATE_CONTENT', 'OTHER']),
+      reason: z.enum([
+        'FAKE_LISTING',
+        'COUNTERFEIT',
+        'WRONG_PRICE',
+        'EXPIRED_PRODUCT',
+        'SPAM',
+        'HARASSMENT',
+        'SCAM',
+        'INAPPROPRIATE_CONTENT',
+        'OTHER',
+      ]),
       details: z.string().max(2000).optional(),
       evidenceMediaIds: z.array(z.uuid()).max(5).default([]),
     }),
@@ -63,13 +81,19 @@ reportsRouter.post('/reports', requireAuth, writeLimit, async (req, res) => {
   );
   const userId = req.user!.id;
   if (body.targetType === 'USER' && body.targetId === userId) throw badRequest('You cannot report yourself');
-  if ((await prisma.moderationReport.count({ where: { reporterId: userId, createdAt: { gt: new Date(Date.now() - 86_400_000) } } })) >= 20) {
+  if (
+    (await prisma.moderationReport.count({ where: { reporterId: userId, createdAt: { gt: new Date(Date.now() - 86_400_000) } } })) >= 20
+  ) {
     throw tooMany('Daily report limit reached');
   }
   const target = await snapshot(req.user!, body.targetType, body.targetId);
   if (!target) throw notFound('Reported item');
   const field = targetField[body.targetType];
-  if (await prisma.moderationReport.findFirst({ where: { reporterId: userId, [field]: body.targetId, status: { in: ['OPEN', 'IN_REVIEW'] } } })) {
+  if (
+    await prisma.moderationReport.findFirst({
+      where: { reporterId: userId, [field]: body.targetId, status: { in: ['OPEN', 'IN_REVIEW'] } },
+    })
+  ) {
     throw conflict('You already reported this');
   }
   const evidence = await ownMedia(userId, body.evidenceMediaIds, 'PUBLIC');
@@ -89,7 +113,10 @@ reportsRouter.post('/reports', requireAuth, writeLimit, async (req, res) => {
 });
 
 reportsRouter.get('/moderation/reports', requireModerator, async (req, res) => {
-  const q = parse(z.object({ ...pageShape, status: z.enum(['OPEN', 'IN_REVIEW', 'ACTION_TAKEN', 'DISMISSED']).default('OPEN') }), req.query);
+  const q = parse(
+    z.object({ ...pageShape, status: z.enum(['OPEN', 'IN_REVIEW', 'ACTION_TAKEN', 'DISMISSED']).default('OPEN') }),
+    req.query,
+  );
   const rows = await prisma.moderationReport.findMany({
     where: { status: q.status },
     include: { reporter: { select: { id: true, displayName: true } } },
@@ -189,10 +216,16 @@ reportsRouter.post('/moderation/reports/:id/resolve', requireModerator, async (r
   });
   if (body.action === 'SUSPEND_USER' && targetId) disconnectUser(targetId);
   if (report.reporterId) {
-    await notify([{
-      userId: report.reporterId, type: 'MODERATION_UPDATE', title: 'Your report was reviewed',
-      body: body.dismiss ? 'No action was needed' : 'Thank you. Action was taken', data: { reportId: id }, dedupeKey: `report:${id}`,
-    }]);
+    await notify([
+      {
+        userId: report.reporterId,
+        type: 'MODERATION_UPDATE',
+        title: 'Your report was reviewed',
+        body: body.dismiss ? 'No action was needed' : 'Thank you. Action was taken',
+        data: { reportId: id },
+        dedupeKey: `report:${id}`,
+      },
+    ]);
   }
   res.status(204).end();
 });
@@ -203,4 +236,3 @@ reportsRouter.post('/moderation/listings/:id/restore', requireModerator, async (
   await audit(req, 'listing.restore', 'BranchListing', id);
   res.status(204).end();
 });
-

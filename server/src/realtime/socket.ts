@@ -8,6 +8,8 @@ import { setIo } from '../lib/realtime';
 import { authenticate } from '../middleware/auth';
 import { toAppError } from '../middleware/error';
 import { throttle } from '../middleware/limits';
+import { redis } from '../lib/redis';
+import { createAdapter } from '@socket.io/redis-adapter';
 import * as chat from '../modules/chat.service';
 
 /**
@@ -23,6 +25,8 @@ import * as chat from '../modules/chat.service';
  */
 export function attachSocket(server: HttpServer) {
   const io = new Server(server, { cors: { origin: env.corsOrigins }, maxHttpBufferSize: 64 * 1024 });
+  // With Redis, events reach sockets connected to any API instance.
+  if (redis) io.adapter(createAdapter(redis.duplicate(), redis.duplicate()));
 
   io.use(async (socket, next) => {
     try {
@@ -48,7 +52,7 @@ export function attachSocket(server: HttpServer) {
       socket.on(event, async (raw: unknown, ack?: unknown) => {
         const reply = typeof ack === 'function' ? (ack as (r: unknown) => void) : () => {};
         try {
-          throttle(`socket:${userId}`, 120, 10_000);
+          await throttle(`socket:${userId}`, 120, 10_000);
           await authenticate(socket.data.token); // logout and bans apply at once
           reply({ ok: true, data: await handler(parse(schema, raw)) });
         } catch (err) {
@@ -62,13 +66,17 @@ export function attachSocket(server: HttpServer) {
     const room = z.uuid();
     on('message:send', chat.sendSchema.extend({ roomId: room }), ({ roomId, ...m }) => chat.sendMessage(userId, roomId, m));
     on('message:edit', z.object({ messageId: z.uuid(), body: z.string().trim().min(1).max(4000) }), (i) =>
-      chat.editMessage(userId, i.messageId, i.body));
+      chat.editMessage(userId, i.messageId, i.body),
+    );
     on('message:delete', z.object({ messageId: z.uuid() }), (i) => chat.deleteMessage(userId, i.messageId));
     on('message:read', z.object({ roomId: room, upToId: z.uuid().optional() }), (i) => chat.markRead(userId, i.roomId, i.upToId));
     on('message:delivered', z.object({ roomId: room, messageIds: z.array(z.uuid()).min(1).max(100) }), (i) =>
-      chat.markDelivered(userId, i.roomId, i.messageIds));
+      chat.markDelivered(userId, i.roomId, i.messageIds),
+    );
     on('reaction:set', z.object({ messageId: z.uuid(), emoji: chat.emojiSchema }), (i) => chat.react(userId, i.messageId, i.emoji, true));
-    on('reaction:remove', z.object({ messageId: z.uuid(), emoji: chat.emojiSchema }), (i) => chat.react(userId, i.messageId, i.emoji, false));
+    on('reaction:remove', z.object({ messageId: z.uuid(), emoji: chat.emojiSchema }), (i) =>
+      chat.react(userId, i.messageId, i.emoji, false),
+    );
     on('typing', z.object({ roomId: room, isTyping: z.boolean() }), (i) => chat.typing(userId, i.roomId, i.isTyping));
   });
 

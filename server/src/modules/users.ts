@@ -88,8 +88,15 @@ usersRouter.delete('/me', requireAuth, async (req, res) => {
     prisma.user.update({
       where: { id },
       data: {
-        status: 'DELETED', deletedAt: new Date(), displayName: 'Deleted user',
-        phone: null, email: null, passwordHash: null, avatarUrl: null, phoneVerifiedAt: null, emailVerifiedAt: null,
+        status: 'DELETED',
+        deletedAt: new Date(),
+        displayName: 'Deleted user',
+        phone: null,
+        email: null,
+        passwordHash: null,
+        avatarUrl: null,
+        phoneVerifiedAt: null,
+        emailVerifiedAt: null,
       },
     }),
     prisma.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } }),

@@ -35,8 +35,10 @@ const daysSchema = z.coerce.number().int().min(1).max(90).default(7);
 analyticsRouter.get('/trending/products', async (req, res) => {
   const q = parse(z.object({ days: daysSchema, zoneId: z.uuid().optional(), categoryId: z.uuid().optional() }), req.query);
   const since = phnomPenhDay(new Date(Date.now() - (q.days - 1) * 86_400_000));
-  const where = [Prisma.sql`d.date >= ${since}::text::date AND l."isActive" AND p.status = 'ACTIVE' AND p."deletedAt" IS NULL
-    AND s.status = 'ACTIVE' AND s."deletedAt" IS NULL AND a.status = 'ACTIVE' AND a."deletedAt" IS NULL`];
+  const where = [
+    Prisma.sql`d.date >= ${since}::text::date AND l."isActive" AND p.status = 'ACTIVE' AND p."deletedAt" IS NULL
+    AND s.status = 'ACTIVE' AND s."deletedAt" IS NULL AND a.status = 'ACTIVE' AND a."deletedAt" IS NULL`,
+  ];
   if (q.zoneId) where.push(Prisma.sql`${q.zoneId}::uuid IN (s."provinceId", s."districtId", s."communeId")`);
   if (q.categoryId) {
     where.push(Prisma.sql`p."categoryId" IN (SELECT c.id FROM categories c JOIN categories root ON root.id = ${q.categoryId}::uuid
@@ -82,7 +84,9 @@ analyticsRouter.get('/merchants/:id/insights', requireAuth, async (req, res) => 
   const sinceTs = new Date(`${since}T00:00:00+07:00`);
   const scope = [Prisma.sql`l."merchantId" = ${merchantId}::uuid`];
   if (branches) {
-    scope.push(branches.length ? Prisma.sql`l."branchId" IN (${Prisma.join(branches.map((b) => Prisma.sql`${b}::uuid`))})` : Prisma.sql`false`);
+    scope.push(
+      branches.length ? Prisma.sql`l."branchId" IN (${Prisma.join(branches.map((b) => Prisma.sql`${b}::uuid`))})` : Prisma.sql`false`,
+    );
   }
   const mine = Prisma.join(scope, ' AND ');
 

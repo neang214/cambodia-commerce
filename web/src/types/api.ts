@@ -36,7 +36,8 @@ export interface MeResponse extends User {
 export interface AuthResponse {
   user: User;
   accessToken: string;
-  refreshToken: string;
+  /** Only returned to native clients; browsers get an httpOnly cookie instead. */
+  refreshToken?: string;
   expiresIn: number;
 }
 

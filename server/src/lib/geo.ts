@@ -5,8 +5,7 @@ export const latSchema = z.coerce.number().min(-90).max(90);
 export const lngSchema = z.coerce.number().min(-180).max(180);
 
 /** PostGIS point. Note the order: longitude, latitude. */
-export const point = (lat: number, lng: number) =>
-  Prisma.sql`ST_SetSRID(ST_MakePoint(${lng}::float8, ${lat}::float8), 4326)::geography`;
+export const point = (lat: number, lng: number) => Prisma.sql`ST_SetSRID(ST_MakePoint(${lng}::float8, ${lat}::float8), 4326)::geography`;
 
 export const likePattern = (s: string) => `%${s.replace(/[\\%_]/g, '\\$&')}%`;
 
@@ -30,13 +29,9 @@ export function isOpenAt(hours: Shift[], special: Special[], at: Date = new Date
   };
 
   const today = shiftsFor(local).some((s) =>
-    s.closeMinute > s.openMinute
-      ? minute >= s.openMinute && minute < s.closeMinute
-      : minute >= s.openMinute,
+    s.closeMinute > s.openMinute ? minute >= s.openMinute && minute < s.closeMinute : minute >= s.openMinute,
   );
   if (today) return true;
   // A shift that started yesterday and runs past midnight.
-  return shiftsFor(new Date(local.getTime() - 86_400_000)).some(
-    (s) => s.closeMinute <= s.openMinute && minute < s.closeMinute,
-  );
+  return shiftsFor(new Date(local.getTime() - 86_400_000)).some((s) => s.closeMinute <= s.openMinute && minute < s.closeMinute);
 }

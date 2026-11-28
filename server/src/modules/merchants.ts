@@ -35,8 +35,13 @@ merchantsRouter.post('/merchants', requireAuth, writeLimit, async (req, res) => 
     const row = await tx.merchantAccount.create({ data: { ...body, logoUrl, ownerId: userId, slug: uniqueSlug(body.businessName) } });
     await tx.merchantStaff.create({
       data: {
-        merchantId: row.id, userId, role: 'OWNER', status: 'ACTIVE', allBranches: true,
-        permissions: ALL_PERMISSIONS, joinedAt: new Date(),
+        merchantId: row.id,
+        userId,
+        role: 'OWNER',
+        status: 'ACTIVE',
+        allBranches: true,
+        permissions: ALL_PERMISSIONS,
+        joinedAt: new Date(),
       },
     });
     await tx.user.updateMany({ where: { id: userId, role: 'BUYER' }, data: { role: 'MERCHANT' } });
@@ -123,7 +128,10 @@ merchantsRouter.get('/merchants/:id/staff', requireAuth, async (req, res) => {
   await assertMerchant(req.user!.id, merchantId, 'MANAGE_STAFF');
   const data = await prisma.merchantStaff.findMany({
     where: { merchantId },
-    include: { user: { select: { id: true, displayName: true, phone: true, email: true, avatarUrl: true } }, branchAccess: { select: { branchId: true } } },
+    include: {
+      user: { select: { id: true, displayName: true, phone: true, email: true, avatarUrl: true } },
+      branchAccess: { select: { branchId: true } },
+    },
     orderBy: newestFirst,
   });
   res.json({ data });
@@ -145,8 +153,13 @@ merchantsRouter.post('/merchants/:id/staff', requireAuth, writeLimit, async (req
   if (user.id === merchant.ownerId || (existing && existing.status !== 'REVOKED')) throw conflict('This person is already on the team');
 
   const data = {
-    role: body.role, permissions: body.permissions, allBranches: body.allBranches,
-    status: 'INVITED' as const, invitedById: req.user!.id, revokedAt: null, joinedAt: null,
+    role: body.role,
+    permissions: body.permissions,
+    allBranches: body.allBranches,
+    status: 'INVITED' as const,
+    invitedById: req.user!.id,
+    revokedAt: null,
+    joinedAt: null,
   };
   const staff = await prisma.$transaction(async (tx) => {
     const row = await tx.merchantStaff.upsert({
@@ -158,17 +171,24 @@ merchantsRouter.post('/merchants/:id/staff', requireAuth, writeLimit, async (req
     await tx.merchantStaffBranch.createMany({ data: branchIds.map((branchId) => ({ staffId: row.id, branchId, merchantId })) });
     return row;
   });
-  await notify([{
-    userId: user.id, type: 'SYSTEM', title: 'Team invitation',
-    body: `${merchant.businessName} invited you to join their team`,
-    data: { staffId: staff.id, merchantId },
-  }]);
+  await notify([
+    {
+      userId: user.id,
+      type: 'SYSTEM',
+      title: 'Team invitation',
+      body: `${merchant.businessName} invited you to join their team`,
+      data: { staffId: staff.id, merchantId },
+    },
+  ]);
   res.status(201).json(staff);
 });
 
 async function manageableStaff(userId: string, merchantId: string, staffId: string) {
   const actor = await assertMerchant(userId, merchantId, 'MANAGE_STAFF');
-  const staff = await prisma.merchantStaff.findFirst({ where: { id: staffId, merchantId }, include: { branchAccess: true, merchant: true } });
+  const staff = await prisma.merchantStaff.findFirst({
+    where: { id: staffId, merchantId },
+    include: { branchAccess: true, merchant: true },
+  });
   if (!staff) throw notFound('Staff member');
   if (staff.userId === staff.merchant.ownerId) throw forbidden('The owner cannot be changed');
   if (staff.userId === userId) throw forbidden('You cannot change your own access');

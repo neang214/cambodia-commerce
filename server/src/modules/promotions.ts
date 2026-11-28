@@ -26,7 +26,13 @@ const promotionSchema = z
     startsAt: z.iso.datetime({ offset: true }),
     endsAt: z.iso.datetime({ offset: true }),
     items: z
-      .array(z.object({ listingId: z.uuid(), quantity: z.number().int().min(1).max(100).default(1), freeQuantity: z.number().int().min(0).max(100).default(0) }))
+      .array(
+        z.object({
+          listingId: z.uuid(),
+          quantity: z.number().int().min(1).max(100).default(1),
+          freeQuantity: z.number().int().min(0).max(100).default(0),
+        }),
+      )
       .min(1)
       .max(200),
   })
@@ -65,7 +71,11 @@ async function load(userId: string, id: string) {
   const promo = await prisma.promotion.findUnique({ where: { id }, include: { items: true } });
   if (!promo) throw notFound('Promotion');
   const m = await assertMerchant(userId, promo.merchantId, 'MANAGE_PROMOTIONS');
-  if (promo.items.length) await checkListings(m, promo.items.map((i) => i.listingId));
+  if (promo.items.length)
+    await checkListings(
+      m,
+      promo.items.map((i) => i.listingId),
+    );
   return { promo, m };
 }
 
@@ -79,7 +89,10 @@ promotionsRouter.post('/merchants/:id/promotions', requireAuth, async (req, res)
   const merchantId = idParam(req);
   const m = await assertMerchant(req.user!.id, merchantId, 'MANAGE_PROMOTIONS');
   const body = parse(promotionSchema, req.body);
-  await checkListings(m, body.items.map((i) => i.listingId));
+  await checkListings(
+    m,
+    body.items.map((i) => i.listingId),
+  );
   const promo = await prisma.$transaction(async (tx) => {
     const row = await tx.promotion.create({ data: { ...toData(body), merchantId } });
     await tx.promotionItem.createMany({ data: body.items.map((i) => ({ ...i, promotionId: row.id, merchantId })) });
@@ -93,7 +106,10 @@ promotionsRouter.put('/promotions/:id', requireAuth, async (req, res) => {
   const { promo, m } = await load(req.user!.id, idParam(req));
   if (!['DRAFT', 'PAUSED'].includes(promo.status)) throw conflict('Pause the promotion before editing it');
   const body = parse(promotionSchema, req.body);
-  await checkListings(m, body.items.map((i) => i.listingId));
+  await checkListings(
+    m,
+    body.items.map((i) => i.listingId),
+  );
   await prisma.$transaction([
     prisma.promotion.update({ where: { id: promo.id }, data: toData(body) }),
     prisma.promotionItem.deleteMany({ where: { promotionId: promo.id } }),
@@ -118,8 +134,7 @@ promotionsRouter.post('/promotions/:id/:action', requireAuth, async (req, res) =
     if (promo.endsAt <= new Date()) throw conflict('The end date has passed');
     if (!promo.items.length) throw conflict('Add at least one listing');
   }
-  const status =
-    action === 'pause' ? 'PAUSED' : action === 'cancel' ? 'CANCELLED' : promo.startsAt <= new Date() ? 'ACTIVE' : 'SCHEDULED';
+  const status = action === 'pause' ? 'PAUSED' : action === 'cancel' ? 'CANCELLED' : promo.startsAt <= new Date() ? 'ACTIVE' : 'SCHEDULED';
   const row = await prisma.promotion.update({ where: { id: promo.id }, data: { status } });
   if (status === 'ACTIVE') for (const i of promo.items) await evaluateListingAlerts(i.listingId);
   res.json(row);

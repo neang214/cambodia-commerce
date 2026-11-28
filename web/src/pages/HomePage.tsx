@@ -64,9 +64,7 @@ export function HomePage() {
 
   const searchId = search.data?.searchId;
   const gridClass =
-    density === 'compact'
-      ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4'
-      : 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4';
+    density === 'compact' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4' : 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4';
 
   return (
     <div className="space-y-7">
@@ -83,8 +81,8 @@ export function HomePage() {
             </span>
             {fx.data && (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-medium text-emerald-100 ring-1 ring-emerald-400/30">
-                <TrendingUp className="h-3 w-3" />
-                1 USD = {Math.round(Number(fx.data.khrPerUsd)).toLocaleString('en-US')} ៛ ({fx.data.source})
+                <TrendingUp className="h-3 w-3" />1 USD = {Math.round(Number(fx.data.khrPerUsd)).toLocaleString('en-US')} ៛ (
+                {fx.data.source})
               </span>
             )}
           </div>
@@ -177,9 +175,7 @@ export function HomePage() {
         </div>
 
         <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-end">
-          <span className="text-xs text-slate-500">
-            {search.data ? `${search.data.total} items` : ''}
-          </span>
+          <span className="text-xs text-slate-500">{search.data ? `${search.data.total} items` : ''}</span>
           <select
             aria-label="Sort products"
             value={sort}
@@ -199,11 +195,7 @@ export function HomePage() {
 
       {/* Product catalog */}
       <section className="space-y-4">
-        {q && (
-          <h2 className="truncate text-base font-semibold text-slate-900">
-            Results for &ldquo;{q}&rdquo;
-          </h2>
-        )}
+        {q && <h2 className="truncate text-base font-semibold text-slate-900">Results for &ldquo;{q}&rdquo;</h2>}
 
         {search.isLoading ? (
           <div className={gridClass}>
@@ -249,9 +241,7 @@ export function HomePage() {
                 <div className={`flex min-w-0 flex-1 flex-col justify-between ${density === 'compact' ? 'p-3' : 'p-4'}`}>
                   <div className="min-w-0">
                     {p.brand && (
-                      <div className="truncate text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
-                        {p.brand}
-                      </div>
+                      <div className="truncate text-[11px] font-semibold uppercase tracking-wide text-emerald-700">{p.brand}</div>
                     )}
                     <h3 className="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug text-slate-900">
                       {localizedName(locale, p.nameEn, p.nameKm)}
@@ -291,9 +281,7 @@ export function HomePage() {
                   #{idx + 1}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold text-slate-900">
-                    {localizedName(locale, item.nameEn, item.nameKm)}
-                  </div>
+                  <div className="truncate text-sm font-semibold text-slate-900">{localizedName(locale, item.nameEn, item.nameKm)}</div>
                   <div className="truncate text-xs text-slate-500">
                     {item.viewers} viewers · {item.chatShares} shares
                   </div>

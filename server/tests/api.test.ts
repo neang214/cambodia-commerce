@@ -69,9 +69,54 @@ test('auth: OTP sign-up, attempt limit, login, refresh rotation, logout', async 
   await call(403, 'GET', '/admin/users', { token: buyer.token });
 });
 
+test('auth: web clients get the refresh token only as an httpOnly cookie', async () => {
+  const web = await register('Web User');
+  const post = (url: string, headers: Record<string, string>, body: unknown = {}) =>
+    fetch(`${app.base}/api/v1${url}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+    });
+
+  const login = await post('/auth/login', { 'x-client': 'web' }, { phone: web.phone, password: 'password123' });
+  assert.equal(login.status, 200);
+  const body = await login.json();
+  assert.equal(body.refreshToken, undefined, 'token is not exposed to page scripts');
+  const setCookie = login.headers.get('set-cookie') ?? '';
+  assert.match(setCookie, /cc_rt=/);
+  assert.match(setCookie, /HttpOnly/i);
+  assert.match(setCookie, /Path=\/api\/v1\/auth/);
+  const cookie = setCookie.split(';')[0]!;
+
+  // Without the custom header (e.g. a cross-site form post) the cookie is ignored.
+  assert.equal((await post('/auth/refresh', { cookie })).status, 401);
+
+  const refreshed = await post('/auth/refresh', { cookie, 'x-client': 'web' });
+  assert.equal(refreshed.status, 200);
+  const next = await refreshed.json();
+  assert.ok(next.accessToken);
+  const rotated = (refreshed.headers.get('set-cookie') ?? '').split(';')[0]!;
+  assert.notEqual(rotated, cookie, 'refresh rotates the cookie');
+
+  // Replaying the old cookie revokes every session.
+  assert.equal((await post('/auth/refresh', { cookie, 'x-client': 'web' })).status, 401);
+  await call(401, 'GET', '/me', { token: next.accessToken });
+
+  const again = await (await post('/auth/login', { 'x-client': 'web' }, { phone: web.phone, password: 'password123' })).json();
+  const logout = await post('/auth/logout', { 'x-client': 'web', authorization: `Bearer ${again.accessToken}` });
+  assert.equal(logout.status, 204);
+  assert.match(logout.headers.get('set-cookie') ?? '', /cc_rt=;/);
+});
+
 test('profile, saved locations and device tokens', async () => {
-  const a = await call(201, 'POST', '/me/locations', { token: buyer.token, body: { label: 'Home', latitude: 11.55, longitude: 104.92, isDefault: true } });
-  await call(201, 'POST', '/me/locations', { token: buyer.token, body: { label: 'Work', latitude: 11.57, longitude: 104.9, isDefault: true } });
+  const a = await call(201, 'POST', '/me/locations', {
+    token: buyer.token,
+    body: { label: 'Home', latitude: 11.55, longitude: 104.92, isDefault: true },
+  });
+  await call(201, 'POST', '/me/locations', {
+    token: buyer.token,
+    body: { label: 'Work', latitude: 11.57, longitude: 104.9, isDefault: true },
+  });
   const list = await call(200, 'GET', '/me/locations', { token: buyer.token });
   assert.equal(list.data.filter((l: any) => l.isDefault).length, 1);
   ids.home = a.id;
@@ -89,25 +134,32 @@ test('catalog set-up and exchange rate', async () => {
   await call(400, 'POST', '/admin/exchange-rates', { token: admin.token, body: { khrPerUsd: 41 } });
   await call(200, 'POST', '/admin/zones', {
     token: admin.token,
-    body: { zones: [
-      { code: '12', level: 'PROVINCE', type: 'CAPITAL', nameKm: 'ភ្នំពេញ', nameEn: 'Phnom Penh' },
-      { code: '1201', parentCode: '12', level: 'DISTRICT', type: 'KHAN', nameKm: 'ចំការមន', nameEn: 'Chamkar Mon' },
-      { code: '17', level: 'PROVINCE', type: 'PROVINCE', nameKm: 'សៀមរាប', nameEn: 'Siem Reap' },
-    ] },
+    body: {
+      zones: [
+        { code: '12', level: 'PROVINCE', type: 'CAPITAL', nameKm: 'ភ្នំពេញ', nameEn: 'Phnom Penh' },
+        { code: '1201', parentCode: '12', level: 'DISTRICT', type: 'KHAN', nameKm: 'ចំការមន', nameEn: 'Chamkar Mon' },
+        { code: '17', level: 'PROVINCE', type: 'PROVINCE', nameKm: 'សៀមរាប', nameEn: 'Siem Reap' },
+      ],
+    },
   });
   const provinces = (await call(200, 'GET', '/zones')).data;
   ids.province = provinces.find((z: any) => z.code === '12').id;
   ids.otherProvince = provinces.find((z: any) => z.code === '17').id;
   ids.district = (await call(200, 'GET', `/zones?parentId=${ids.province}`)).data[0].id;
 
-  const root = await call(201, 'POST', '/admin/categories', { token: admin.token, body: { nameEn: 'Beauty', nameKm: 'សម្រស់', slug: 'beauty' } });
+  const root = await call(201, 'POST', '/admin/categories', {
+    token: admin.token,
+    body: { nameEn: 'Beauty', nameKm: 'សម្រស់', slug: 'beauty' },
+  });
   const child = await call(201, 'POST', '/admin/categories', {
-    token: admin.token, body: { nameEn: 'Skincare', nameKm: 'ថែស្បែក', slug: 'skincare', parentId: root.id, requiresAuthenticityCheck: true },
+    token: admin.token,
+    body: { nameEn: 'Skincare', nameKm: 'ថែស្បែក', slug: 'skincare', parentId: root.id, requiresAuthenticityCheck: true },
   });
   ids.root = root.id;
   ids.category = child.id;
   await call(200, 'PUT', `/admin/categories/${root.id}/attributes`, {
-    token: admin.token, body: { key: 'skinType', labelEn: 'Skin type', dataType: 'SELECT', options: ['oily', 'dry'], isRequired: true },
+    token: admin.token,
+    body: { key: 'skinType', labelEn: 'Skin type', dataType: 'SELECT', options: ['oily', 'dry'], isRequired: true },
   });
   const attrs = await call(200, 'GET', `/categories/${child.id}/attributes`);
   assert.equal(attrs.data[0].key, 'skinType', 'inherited');
@@ -120,14 +172,26 @@ test('merchant, branch, verification and map discovery', async () => {
   ids.merchant = merchant.id;
   ids.rivalMerchant = (await call(201, 'POST', '/merchants', { token: rival.token, body: { businessName: 'Other Shop' } })).id;
   const branchBody = {
-    name: 'Lotus BKK', provinceId: ids.province, districtId: ids.district, addressLine: 'Street 278', latitude: 11.55, longitude: 104.925, telegramHandle: '@lotus_shop',
+    name: 'Lotus BKK',
+    provinceId: ids.province,
+    districtId: ids.district,
+    addressLine: 'Street 278',
+    latitude: 11.55,
+    longitude: 104.925,
+    telegramHandle: '@lotus_shop',
   };
-  await call(400, 'POST', `/merchants/${ids.merchant}/branches`, { token: owner.token, body: { ...branchBody, provinceId: ids.otherProvince } });
+  await call(400, 'POST', `/merchants/${ids.merchant}/branches`, {
+    token: owner.token,
+    body: { ...branchBody, provinceId: ids.otherProvince },
+  });
   await call(403, 'POST', `/merchants/${ids.merchant}/branches`, { token: rival.token, body: branchBody });
   ids.branch = (await call(201, 'POST', `/merchants/${ids.merchant}/branches`, { token: owner.token, body: branchBody })).id;
-  ids.rivalBranch = (await call(201, 'POST', `/merchants/${ids.rivalMerchant}/branches`, {
-    token: rival.token, body: { ...branchBody, name: 'Other', latitude: 11.58, longitude: 104.9 },
-  })).id;
+  ids.rivalBranch = (
+    await call(201, 'POST', `/merchants/${ids.rivalMerchant}/branches`, {
+      token: rival.token,
+      body: { ...branchBody, name: 'Other', latitude: 11.58, longitude: 104.9 },
+    })
+  ).id;
   await call(200, 'PATCH', `/branches/${ids.branch}`, { token: owner.token, body: { status: 'ACTIVE' } });
   await call(200, 'PATCH', `/branches/${ids.rivalBranch}`, { token: rival.token, body: { status: 'ACTIVE' } });
 
@@ -138,7 +202,11 @@ test('merchant, branch, verification and map discovery', async () => {
 
   const doc = await upload(owner, 'PRIVATE');
   const publicDoc = await upload(owner, 'PUBLIC');
-  const request = { type: 'BUSINESS_LICENSE', merchantId: ids.merchant, documents: [{ mediaId: publicDoc, type: 'BUSINESS_REGISTRATION' }] };
+  const request = {
+    type: 'BUSINESS_LICENSE',
+    merchantId: ids.merchant,
+    documents: [{ mediaId: publicDoc, type: 'BUSINESS_REGISTRATION' }],
+  };
   await call(400, 'POST', '/verifications', { token: owner.token, body: request });
   request.documents[0]!.mediaId = doc;
   const verification = await call(201, 'POST', '/verifications', { token: owner.token, body: request });
@@ -155,14 +223,20 @@ test('merchant, branch, verification and map discovery', async () => {
   await call(204, 'PATCH', `/moderation/merchants/${ids.rivalMerchant}`, { token: mod.token, body: { status: 'ACTIVE' } });
 
   const found = await call(200, 'GET', nearby);
-  assert.deepEqual(found.data.map((b: any) => b.id), [ids.branch, ids.rivalBranch]);
+  assert.deepEqual(
+    found.data.map((b: any) => b.id),
+    [ids.branch, ids.rivalBranch],
+  );
   assert.ok(found.data[0].distanceM < 30);
   assert.equal((await call(200, 'GET', '/branches/nearby?lat=11.55&lng=104.925&radiusM=500')).data.length, 1);
 
   const allWeek = [1, 2, 3, 4, 5, 6, 7].map((dayOfWeek) => ({ dayOfWeek, openMinute: 0, closeMinute: 1440 }));
   await call(204, 'PUT', `/branches/${ids.branch}/hours`, { token: owner.token, body: { hours: allWeek } });
   const open = await call(200, 'GET', `${nearby}&openNow=true`);
-  assert.deepEqual(open.data.map((b: any) => b.id), [ids.branch]);
+  assert.deepEqual(
+    open.data.map((b: any) => b.id),
+    [ids.branch],
+  );
   const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
   await call(204, 'PUT', `/branches/${ids.branch}/special-hours`, { token: owner.token, body: { date: today, isClosed: true } });
   assert.equal((await call(200, 'GET', `/branches/${ids.branch}`)).isOpenNow, false);
@@ -200,16 +274,29 @@ test('products: validation, review and search', async () => {
 });
 
 test('listings, comparison, promotions, history and exchange-rate sync', async () => {
-  const l1 = await call(201, 'POST', `/branches/${ids.branch}/listings`, { token: owner.token, body: { productId: ids.product, currency: 'USD', price: 10 } });
+  const l1 = await call(201, 'POST', `/branches/${ids.branch}/listings`, {
+    token: owner.token,
+    body: { productId: ids.product, currency: 'USD', price: 10 },
+  });
   assert.equal(l1.priceKhr, 40000);
-  const l2 = await call(201, 'POST', `/branches/${ids.rivalBranch}/listings`, { token: rival.token, body: { productId: ids.product, currency: 'KHR', price: 38000 } });
+  const l2 = await call(201, 'POST', `/branches/${ids.rivalBranch}/listings`, {
+    token: rival.token,
+    body: { productId: ids.product, currency: 'KHR', price: 38000 },
+  });
   assert.equal(l2.priceUsd, '9.5');
   ids.listing = l1.id;
   ids.rivalListing = l2.id;
-  await call(409, 'POST', `/branches/${ids.branch}/listings`, { token: owner.token, body: { productId: ids.product, currency: 'USD', price: 1 } });
+  await call(409, 'POST', `/branches/${ids.branch}/listings`, {
+    token: owner.token,
+    body: { productId: ids.product, currency: 'USD', price: 1 },
+  });
   await call(403, 'PATCH', `/listings/${l1.id}/price`, { token: rival.token, body: { currency: 'USD', price: 1 } });
 
-  const search = await call(200, 'GET', `/products/search?q=toner&lat=11.55&lng=104.92&radiusM=10000&attrs=${encodeURIComponent('{"skinType":"oily"}')}&categoryId=${ids.root}`);
+  const search = await call(
+    200,
+    'GET',
+    `/products/search?q=toner&lat=11.55&lng=104.92&radiusM=10000&attrs=${encodeURIComponent('{"skinType":"oily"}')}&categoryId=${ids.root}`,
+  );
   assert.equal(search.total, 1);
   assert.equal(search.data[0].shopCount, 2);
   assert.equal(search.data[0].minPriceUsd, '9.5');
@@ -221,10 +308,17 @@ test('listings, comparison, promotions, history and exchange-rate sync', async (
   assert.equal((await call(200, 'GET', `/products/search?q=toner&zoneId=${ids.otherProvince}`)).total, 0);
 
   const promoBody = {
-    title: '20% off', type: 'PERCENTAGE', percentOff: 20, items: [{ listingId: l1.id }],
-    startsAt: new Date(Date.now() - 1000).toISOString(), endsAt: new Date(Date.now() + 86_400_000).toISOString(),
+    title: '20% off',
+    type: 'PERCENTAGE',
+    percentOff: 20,
+    items: [{ listingId: l1.id }],
+    startsAt: new Date(Date.now() - 1000).toISOString(),
+    endsAt: new Date(Date.now() + 86_400_000).toISOString(),
   };
-  await call(400, 'POST', `/merchants/${ids.merchant}/promotions`, { token: owner.token, body: { ...promoBody, items: [{ listingId: l2.id }] } });
+  await call(400, 'POST', `/merchants/${ids.merchant}/promotions`, {
+    token: owner.token,
+    body: { ...promoBody, items: [{ listingId: l2.id }] },
+  });
   const promo = await call(201, 'POST', `/merchants/${ids.merchant}/promotions`, { token: owner.token, body: promoBody });
   let compare = await call(200, 'GET', `/products/${ids.product}/prices?lat=11.55&lng=104.925`);
   assert.equal(compare.data[0].listingId, l2.id);
@@ -249,13 +343,19 @@ test('listings, comparison, promotions, history and exchange-rate sync', async (
   assert.equal(rows[1]!.priceUsd.toString(), '9.22'); // 38000 / 4123.45
   assert.equal(rows[0]!.priceSource, 'FX_SYNC');
   const history = await call(200, 'GET', `/listings/${l1.id}/price-history`);
-  assert.deepEqual(history.data.map((h: any) => h.source), ['MERCHANT', 'FX_SYNC']);
+  assert.deepEqual(
+    history.data.map((h: any) => h.source),
+    ['MERCHANT', 'FX_SYNC'],
+  );
 });
 
 test('alerts and notifications', async () => {
   const base = { productId: ids.product };
   await call(400, 'POST', '/me/alerts', { token: buyer.token, body: { ...base, type: 'TARGET_PRICE' } });
-  await call(201, 'POST', '/me/alerts', { token: buyer.token, body: { ...base, type: 'TARGET_PRICE', targetCurrency: 'USD', targetPrice: 8.5 } });
+  await call(201, 'POST', '/me/alerts', {
+    token: buyer.token,
+    body: { ...base, type: 'TARGET_PRICE', targetCurrency: 'USD', targetPrice: 8.5 },
+  });
   const drop = await call(201, 'POST', '/me/alerts', { token: buyer.token, body: { ...base, type: 'PRICE_DROP', listingId: ids.listing } });
   assert.equal(drop.baselineUsd, '10');
   await call(201, 'POST', '/me/alerts', { token: buyer.token, body: { ...base, type: 'RESTOCK', listingId: ids.listing } });
@@ -264,12 +364,21 @@ test('alerts and notifications', async () => {
   await call(200, 'PATCH', `/listings/${ids.listing}/stock`, { token: owner.token, body: { stockStatus: 'IN_STOCK', stockQuantity: 0 } });
   assert.equal((await notificationsFor(buyer)).length, 0);
   await call(200, 'PATCH', `/listings/${ids.listing}/stock`, { token: owner.token, body: { stockStatus: 'IN_STOCK', stockQuantity: 5 } });
-  assert.deepEqual((await notificationsFor(buyer)).map((n) => n.type), ['RESTOCK']);
+  assert.deepEqual(
+    (await notificationsFor(buyer)).map((n) => n.type),
+    ['RESTOCK'],
+  );
   await call(200, 'PATCH', `/listings/${ids.listing}/price`, { token: owner.token, body: { currency: 'USD', price: 8 } });
   assert.equal((await notificationsFor(buyer)).filter((n) => n.type === 'PRICE_DROP').length, 2); // target + drop
-  await call(200, 'POST', `/branches/${ids.branch}/listings/bulk-prices`, { token: owner.token, body: { items: [{ listingId: ids.listing, currency: 'USD', price: 9 }] } });
+  await call(200, 'POST', `/branches/${ids.branch}/listings/bulk-prices`, {
+    token: owner.token,
+    body: { items: [{ listingId: ids.listing, currency: 'USD', price: 9 }] },
+  });
   assert.equal((await notificationsFor(buyer)).length, 3, 'a price rise sends nothing');
-  await call(400, 'POST', `/branches/${ids.branch}/listings/bulk-prices`, { token: owner.token, body: { items: [{ listingId: ids.rivalListing, currency: 'USD', price: 1 }] } });
+  await call(400, 'POST', `/branches/${ids.branch}/listings/bulk-prices`, {
+    token: owner.token,
+    body: { items: [{ listingId: ids.rivalListing, currency: 'USD', price: 1 }] },
+  });
   await call(204, 'POST', '/me/notifications/read', { token: buyer.token, body: {} });
   assert.equal((await call(200, 'GET', '/me/notifications', { token: buyer.token })).unreadCount, 0);
 });
@@ -277,11 +386,18 @@ test('alerts and notifications', async () => {
 test('staff permissions and branch scope', async () => {
   const invite = await call(201, 'POST', `/merchants/${ids.merchant}/staff`, {
     token: owner.token,
-    body: { phone: staff.phone, role: 'MANAGER', permissions: ['MANAGE_STAFF', 'UPDATE_STOCK', 'REPLY_CHAT'], allBranches: false, branchIds: [ids.branch] },
+    body: {
+      phone: staff.phone,
+      role: 'MANAGER',
+      permissions: ['MANAGE_STAFF', 'UPDATE_STOCK', 'REPLY_CHAT'],
+      allBranches: false,
+      branchIds: [ids.branch],
+    },
   });
   ids.staffRow = invite.id;
   await call(400, 'POST', `/merchants/${ids.merchant}/staff`, {
-    token: owner.token, body: { phone: buyer2.phone, role: 'STAFF', permissions: [], allBranches: false, branchIds: [ids.rivalBranch] },
+    token: owner.token,
+    body: { phone: buyer2.phone, role: 'STAFF', permissions: [], allBranches: false, branchIds: [ids.rivalBranch] },
   });
   await call(403, 'PATCH', `/listings/${ids.listing}/stock`, { token: staff.token, body: { stockStatus: 'LOW_STOCK' } });
   await call(204, 'POST', `/staff-invites/${invite.id}/accept`, { token: staff.token });
@@ -289,7 +405,10 @@ test('staff permissions and branch scope', async () => {
   await call(403, 'PATCH', `/listings/${ids.listing}/price`, { token: staff.token, body: { currency: 'USD', price: 1 } });
   const escalate = { phone: buyer2.phone, role: 'STAFF', permissions: ['UPDATE_PRICES'], allBranches: false, branchIds: [ids.branch] };
   await call(403, 'POST', `/merchants/${ids.merchant}/staff`, { token: staff.token, body: escalate });
-  await call(403, 'POST', `/merchants/${ids.merchant}/staff`, { token: staff.token, body: { ...escalate, permissions: [], allBranches: true } });
+  await call(403, 'POST', `/merchants/${ids.merchant}/staff`, {
+    token: staff.token,
+    body: { ...escalate, permissions: [], allBranches: true },
+  });
   await call(403, 'PATCH', `/merchants/${ids.merchant}/staff/${invite.id}`, { token: staff.token, body: { permissions: [] } });
   const ownerRow = await app.prisma.merchantStaff.findFirstOrThrow({ where: { userId: owner.id } });
   await call(403, 'DELETE', `/merchants/${ids.merchant}/staff/${ownerRow.id}`, { token: staff.token });
@@ -302,7 +421,10 @@ test('price votes', async () => {
   await call(201, 'POST', `/listings/${ids.listing}/votes`, { token: buyer.token, body: { type: 'VERIFIED' } });
   await call(409, 'POST', `/listings/${ids.listing}/votes`, { token: buyer.token, body: { type: 'OUTDATED' } });
   const photo = await upload(buyer2, 'PUBLIC');
-  const vote = await call(201, 'POST', `/listings/${ids.listing}/votes`, { token: buyer2.token, body: { type: 'OUTDATED', mediaId: photo } });
+  const vote = await call(201, 'POST', `/listings/${ids.listing}/votes`, {
+    token: buyer2.token,
+    body: { type: 'OUTDATED', mediaId: photo },
+  });
   assert.ok(vote.imageUrl);
   let l = await app.prisma.branchListing.findUniqueOrThrow({ where: { id: ids.listing } });
   assert.deepEqual([l.verifiedVotes, l.disputedVotes], [1, 1]);
@@ -321,7 +443,10 @@ test('reviews and moderation actions', async () => {
   const photo = await upload(buyer, 'PUBLIC');
   const receipt = await upload(buyer, 'PRIVATE');
   await call(403, 'POST', `/branches/${ids.branch}/reviews`, { token: owner.token, body: { rating: 5 } });
-  const review = await call(201, 'POST', `/branches/${ids.branch}/reviews`, { token: buyer.token, body: { rating: 4, body: 'Good', mediaIds: [photo], receiptMediaIds: [receipt] } });
+  const review = await call(201, 'POST', `/branches/${ids.branch}/reviews`, {
+    token: buyer.token,
+    body: { rating: 4, body: 'Good', mediaIds: [photo], receiptMediaIds: [receipt] },
+  });
   await call(409, 'POST', `/branches/${ids.branch}/reviews`, { token: buyer.token, body: { rating: 1 } });
   await call(201, 'POST', `/branches/${ids.branch}/reviews`, { token: buyer.token, body: { rating: 5, productId: ids.product } });
   await call(204, 'PUT', `/reviews/${review.id}/reply`, { token: owner.token, body: { reply: 'Thank you' } });
@@ -330,10 +455,16 @@ test('reviews and moderation actions', async () => {
   assert.equal(shown.media.length, 1, 'receipt is hidden');
   assert.equal(shown.authenticityBadge, 'PHOTO_PROOF');
   await call(204, 'PATCH', `/moderation/reviews/${review.id}`, { token: mod.token, body: { authenticityBadge: 'RECEIPT_VERIFIED' } });
-  await call(204, 'PUT', `/reviews/${review.id}`, { token: buyer.token, body: { rating: 3, mediaIds: [photo], receiptMediaIds: [receipt] } });
+  await call(204, 'PUT', `/reviews/${review.id}`, {
+    token: buyer.token,
+    body: { rating: 3, mediaIds: [photo], receiptMediaIds: [receipt] },
+  });
   assert.equal((await call(200, 'GET', `/branches/${ids.branch}`)).ratingAvg, '4');
 
-  const report = await call(201, 'POST', '/reports', { token: buyer2.token, body: { targetType: 'REVIEW', targetId: review.id, reason: 'SPAM' } });
+  const report = await call(201, 'POST', '/reports', {
+    token: buyer2.token,
+    body: { targetType: 'REVIEW', targetId: review.id, reason: 'SPAM' },
+  });
   await call(409, 'POST', '/reports', { token: buyer2.token, body: { targetType: 'REVIEW', targetId: review.id, reason: 'SPAM' } });
   await call(400, 'POST', `/moderation/reports/${report.id}/resolve`, { token: mod.token, body: { action: 'SUSPEND_BRANCH' } });
   await call(204, 'POST', `/moderation/reports/${report.id}/claim`, { token: mod.token });
@@ -342,14 +473,22 @@ test('reviews and moderation actions', async () => {
   await call(403, 'DELETE', `/reviews/${review.id}`, { token: buyer.token });
   assert.equal((await call(200, 'GET', `/branches/${ids.branch}`)).ratingCount, 1);
 
-  const bad = await call(201, 'POST', '/reports', { token: buyer.token, body: { targetType: 'LISTING', targetId: ids.listing, reason: 'COUNTERFEIT' } });
+  const bad = await call(201, 'POST', '/reports', {
+    token: buyer.token,
+    body: { targetType: 'LISTING', targetId: ids.listing, reason: 'COUNTERFEIT' },
+  });
   await call(204, 'POST', `/moderation/reports/${bad.id}/resolve`, { token: mod.token, body: { action: 'DEACTIVATE_LISTING' } });
   await call(404, 'GET', `/listings/${ids.listing}`);
   await call(403, 'PATCH', `/listings/${ids.listing}`, { token: owner.token, body: { isActive: true } });
   await call(204, 'POST', `/moderation/listings/${ids.listing}/restore`, { token: mod.token });
-  await call(200, 'GET', `/listings/${ids.listing}?source=SEARCH&searchId=${ids.search}`, { headers: { 'x-session-id': 'guest-session-1' } });
+  await call(200, 'GET', `/listings/${ids.listing}?source=SEARCH&searchId=${ids.search}`, {
+    headers: { 'x-session-id': 'guest-session-1' },
+  });
 
-  const user = await call(201, 'POST', '/reports', { token: buyer.token, body: { targetType: 'USER', targetId: buyer2.id, reason: 'SCAM' } });
+  const user = await call(201, 'POST', '/reports', {
+    token: buyer.token,
+    body: { targetType: 'USER', targetId: buyer2.id, reason: 'SCAM' },
+  });
   await call(403, 'POST', `/moderation/reports/${user.id}/resolve`, { token: mod.token, body: { action: 'SUSPEND_USER' } });
 });
 
@@ -362,7 +501,10 @@ const open = (token: string) =>
 const next = <T = any>(socket: Socket, event: string) =>
   new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`timed out waiting for ${event}`)), 3000);
-    socket.once(event, (v: T) => { clearTimeout(timer); resolve(v); });
+    socket.once(event, (v: T) => {
+      clearTimeout(timer);
+      resolve(v);
+    });
   });
 const emit = (socket: Socket, event: string, payload: unknown) => socket.timeout(3000).emitWithAck(event, payload);
 
@@ -382,11 +524,18 @@ test('real-time chat', async () => {
   assert.equal(sent.ok, true, JSON.stringify(sent));
   const got = await received;
   assert.equal(got.listingSnapshot.priceUsd, '9.25');
-  const retry = await call(201, 'POST', `/chat/rooms/${room.id}/messages`, { token: buyer.token, body: { clientMessageId, type: 'LISTING_CARD', listingId: ids.listing } });
+  const retry = await call(201, 'POST', `/chat/rooms/${room.id}/messages`, {
+    token: buyer.token,
+    body: { clientMessageId, type: 'LISTING_CARD', listingId: ids.listing },
+  });
   assert.equal(retry.id, got.id, 'retry is idempotent');
 
   // Parallel sends keep the unread counter exact.
-  await Promise.all([1, 2, 3, 4].map((i) => call(201, 'POST', `/chat/rooms/${room.id}/messages`, { token: buyer.token, body: { clientMessageId: randomUUID(), body: `m${i}` } })));
+  await Promise.all(
+    [1, 2, 3, 4].map((i) =>
+      call(201, 'POST', `/chat/rooms/${room.id}/messages`, { token: buyer.token, body: { clientMessageId: randomUUID(), body: `m${i}` } }),
+    ),
+  );
   let inbox = await call(200, 'GET', `/chat/rooms?branchId=${ids.branch}`, { token: staff.token });
   assert.equal(inbox.data[0].merchantUnreadCount, 5);
   assert.equal((await emit(s, 'message:delivered', { roomId: room.id, messageIds: [got.id] })).ok, true);
@@ -395,7 +544,13 @@ test('real-time chat', async () => {
   await readEvent;
 
   const receipt = await upload(staff, 'PRIVATE');
-  const reply = await emit(s, 'message:send', { roomId: room.id, clientMessageId: randomUUID(), type: 'RECEIPT', mediaIds: [receipt], replyToId: got.id });
+  const reply = await emit(s, 'message:send', {
+    roomId: room.id,
+    clientMessageId: randomUUID(),
+    type: 'RECEIPT',
+    mediaIds: [receipt],
+    replyToId: got.id,
+  });
   assert.equal(reply.ok, true, JSON.stringify(reply));
   assert.equal(reply.data.replyTo.id, got.id);
   assert.equal(reply.data.attachments[0].kind, 'RECEIPT');
@@ -404,13 +559,19 @@ test('real-time chat', async () => {
   await call(403, 'GET', `/media/${receipt}/url`, { token: mod.token });
 
   const other = await call(201, 'POST', '/chat/rooms', { token: buyer2.token, body: { branchId: ids.branch } });
-  await call(404, 'POST', `/chat/rooms/${other.id}/messages`, { token: buyer2.token, body: { clientMessageId: randomUUID(), body: 'x', replyToId: got.id } });
+  await call(404, 'POST', `/chat/rooms/${other.id}/messages`, {
+    token: buyer2.token,
+    body: { clientMessageId: randomUUID(), body: 'x', replyToId: got.id },
+  });
   leaked = 0;
 
   const updated = next(s, 'message:updated');
   assert.equal((await emit(b, 'reaction:set', { messageId: reply.data.id, emoji: '👍' })).ok, true);
   assert.equal((await updated).reactions[0].emoji, '👍');
-  const text = await call(201, 'POST', `/chat/rooms/${room.id}/messages`, { token: buyer.token, body: { clientMessageId: randomUUID(), body: 'secret' } });
+  const text = await call(201, 'POST', `/chat/rooms/${room.id}/messages`, {
+    token: buyer.token,
+    body: { clientMessageId: randomUUID(), body: 'secret' },
+  });
   await call(403, 'DELETE', `/chat/messages/${text.id}`, { token: staff.token });
   assert.equal((await call(200, 'PATCH', `/chat/messages/${text.id}`, { token: buyer.token, body: { body: 'edited' } })).body, 'edited');
   await call(200, 'DELETE', `/chat/messages/${text.id}`, { token: buyer.token });
@@ -457,14 +618,23 @@ test('jobs: promotion schedule, push delivery and cleanup', async () => {
   const jobs = await import('../src/jobs');
   const promo = await call(201, 'POST', `/merchants/${ids.merchant}/promotions`, {
     token: owner.token,
-    body: { title: 'Soon', type: 'FIXED_KHR', amountOffKhr: 4000, items: [{ listingId: ids.listing }],
-      startsAt: new Date(Date.now() + 3600_000).toISOString(), endsAt: new Date(Date.now() + 7200_000).toISOString() },
+    body: {
+      title: 'Soon',
+      type: 'FIXED_KHR',
+      amountOffKhr: 4000,
+      items: [{ listingId: ids.listing }],
+      startsAt: new Date(Date.now() + 3600_000).toISOString(),
+      endsAt: new Date(Date.now() + 7200_000).toISOString(),
+    },
   });
   assert.equal((await call(200, 'POST', `/promotions/${promo.id}/publish`, { token: owner.token })).status, 'SCHEDULED');
   await app.prisma.promotion.update({ where: { id: promo.id }, data: { startsAt: new Date(Date.now() - 1000) } });
   await jobs.updatePromotions();
   assert.equal((await app.prisma.promotion.findUniqueOrThrow({ where: { id: promo.id } })).status, 'ACTIVE');
-  await app.prisma.promotion.update({ where: { id: promo.id }, data: { startsAt: new Date(Date.now() - 5000), endsAt: new Date(Date.now() - 1000) } });
+  await app.prisma.promotion.update({
+    where: { id: promo.id },
+    data: { startsAt: new Date(Date.now() - 5000), endsAt: new Date(Date.now() - 1000) },
+  });
   await jobs.updatePromotions();
   assert.equal((await app.prisma.promotion.findUniqueOrThrow({ where: { id: promo.id } })).status, 'ENDED');
   await jobs.dispatchPushes();
@@ -497,8 +667,14 @@ test('analytics', async () => {
 });
 
 test('product merge, account deletion, business closure and audit', async () => {
-  const dup = await call(201, 'POST', '/products', { token: mod.token, body: { categoryId: ids.category, nameEn: 'Rice Toner copy', attributes: { skinType: 'oily' } } });
-  const extra = await call(201, 'POST', `/branches/${ids.branch}/listings`, { token: owner.token, body: { productId: dup.id, currency: 'USD', price: 3 } });
+  const dup = await call(201, 'POST', '/products', {
+    token: mod.token,
+    body: { categoryId: ids.category, nameEn: 'Rice Toner copy', attributes: { skinType: 'oily' } },
+  });
+  const extra = await call(201, 'POST', `/branches/${ids.branch}/listings`, {
+    token: owner.token,
+    body: { productId: dup.id, currency: 'USD', price: 3 },
+  });
   await call(201, 'POST', '/me/alerts', { token: buyer.token, body: { productId: dup.id, listingId: extra.id, type: 'PRICE_DROP' } });
   await call(201, 'POST', '/me/alerts', { token: buyer.token, body: { productId: dup.id, type: 'RESTOCK' } });
   await call(204, 'POST', `/moderation/products/${dup.id}/merge`, { token: mod.token, body: { targetId: ids.product } });

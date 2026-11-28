@@ -22,17 +22,31 @@ const quantity = z.number().int().min(0).max(1_000_000);
 const detailShape = {
   merchantSku: z.string().max(80).nullable().optional(),
   batchCode: z.string().max(60).nullable().optional(),
-  expiryDate: z.iso.date().transform((d) => new Date(d)).nullable().optional(),
+  expiryDate: z.iso
+    .date()
+    .transform((d) => new Date(d))
+    .nullable()
+    .optional(),
   batchNotes: z.string().max(500).nullable().optional(),
 };
 const available = (s: StockStatus) => s === 'IN_STOCK' || s === 'LOW_STOCK';
 
 /** Fields that are safe to show to anyone. */
 const publicFields = (l: BranchListing) => ({
-  id: l.id, branchId: l.branchId, productId: l.productId, originalCurrency: l.originalCurrency,
-  priceUsd: l.priceUsd, priceKhr: l.priceKhr, priceUpdatedAt: l.priceUpdatedAt, stockStatus: l.stockStatus,
-  stockUpdatedAt: l.stockUpdatedAt, expiryDate: l.expiryDate, batchNotes: l.batchNotes,
-  verifiedVotes: l.verifiedVotes, disputedVotes: l.disputedVotes, lastVerifiedAt: l.lastVerifiedAt,
+  id: l.id,
+  branchId: l.branchId,
+  productId: l.productId,
+  originalCurrency: l.originalCurrency,
+  priceUsd: l.priceUsd,
+  priceKhr: l.priceKhr,
+  priceUpdatedAt: l.priceUpdatedAt,
+  stockStatus: l.stockStatus,
+  stockUpdatedAt: l.stockUpdatedAt,
+  expiryDate: l.expiryDate,
+  batchNotes: l.batchNotes,
+  verifiedVotes: l.verifiedVotes,
+  disputedVotes: l.disputedVotes,
+  lastVerifiedAt: l.lastVerifiedAt,
   isStale: Date.now() - l.priceUpdatedAt.getTime() > 30 * 86_400_000,
 });
 
@@ -41,7 +55,12 @@ const listingInclude = () => ({
   promotionItems: { where: { promotion: activePromotionWhere() }, include: { promotion: true } },
   product: {
     select: {
-      id: true, nameEn: true, nameKm: true, slug: true, sizeLabel: true, authenticityRisk: true,
+      id: true,
+      nameEn: true,
+      nameKm: true,
+      slug: true,
+      sizeLabel: true,
+      authenticityRisk: true,
       media: { orderBy: [{ isPrimary: 'desc' as const }], take: 1, select: { media: { select: { url: true } } } },
     },
   },
@@ -72,8 +91,17 @@ listingsRouter.get('/branches/:id/listings', async (req, res) => {
   res.json({
     ...page,
     data: page.data.map((l) => {
-      const best = effectivePrice(l, l.promotionItems.map((i) => i.promotion));
-      return { ...publicFields(l), product: l.product, finalPriceUsd: best.priceUsd, finalPriceKhr: best.priceKhr, promotionId: best.promotionId };
+      const best = effectivePrice(
+        l,
+        l.promotionItems.map((i) => i.promotion),
+      );
+      return {
+        ...publicFields(l),
+        product: l.product,
+        finalPriceUsd: best.priceUsd,
+        finalPriceKhr: best.priceKhr,
+        promotionId: best.promotionId,
+      };
     }),
   });
 });
@@ -84,7 +112,10 @@ listingsRouter.get('/branches/:id/listings/manage', requireAuth, async (req, res
   if (!membership.permissions.some((p) => ['MANAGE_LISTINGS', 'UPDATE_PRICES', 'UPDATE_STOCK'].includes(p))) throw forbidden();
   const q = parse(z.object(pageShape), req.query);
   const rows = await prisma.branchListing.findMany({
-    where: { branchId: branch.id }, include: { product: true }, orderBy: newestFirst, ...cursorArgs(q),
+    where: { branchId: branch.id },
+    include: { product: true },
+    orderBy: newestFirst,
+    ...cursorArgs(q),
   });
   res.json(pageResult(rows, q.limit));
 });
@@ -105,21 +136,42 @@ listingsRouter.get('/listings/:id', optionalAuth, async (req, res) => {
     include: {
       ...listingInclude(),
       branch: {
-        select: { id: true, name: true, nameKm: true, slug: true, latitude: true, longitude: true, addressLine: true, phone: true, telegramHandle: true, ratingAvg: true, ratingCount: true, verificationTier: true },
+        select: {
+          id: true,
+          name: true,
+          nameKm: true,
+          slug: true,
+          latitude: true,
+          longitude: true,
+          addressLine: true,
+          phone: true,
+          telegramHandle: true,
+          ratingAvg: true,
+          ratingCount: true,
+          verificationTier: true,
+        },
       },
       verifications: {
         where: { type: 'PRODUCT_AUTHENTICITY', status: 'APPROVED', OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
-        select: { id: true }, take: 1,
+        select: { id: true },
+        take: 1,
       },
     },
   });
   if (!l) throw notFound('Listing');
-  const best = effectivePrice(l, l.promotionItems.map((i) => i.promotion));
+  const best = effectivePrice(
+    l,
+    l.promotionItems.map((i) => i.promotion),
+  );
   try {
     const search = q.searchId ? await prisma.searchLog.findUnique({ where: { id: q.searchId }, select: { id: true } }) : null;
     await prisma.listingView.create({
       data: {
-        listingId: id, userId: req.user?.id, sessionId: sessionKey(req), searchLogId: search?.id, source: q.source,
+        listingId: id,
+        userId: req.user?.id,
+        sessionId: sessionKey(req),
+        searchLogId: search?.id,
+        source: q.source,
         latitude: q.lat === undefined ? undefined : Number(q.lat.toFixed(3)),
         longitude: q.lng === undefined ? undefined : Number(q.lng.toFixed(3)),
       },
@@ -149,7 +201,12 @@ listingsRouter.get('/listings/:id/price-history', async (req, res) => {
   const [before, data] = await Promise.all([
     // The price in force when the period began.
     prisma.priceSnapshot.findFirst({ where: { listingId, recordedAt: { lt: since } }, orderBy: { recordedAt: 'desc' }, select: fields }),
-    prisma.priceSnapshot.findMany({ where: { listingId, recordedAt: { gte: since } }, orderBy: { recordedAt: 'desc' }, take: 1000, select: fields }),
+    prisma.priceSnapshot.findMany({
+      where: { listingId, recordedAt: { gte: since } },
+      orderBy: { recordedAt: 'desc' },
+      take: 1000,
+      select: fields,
+    }),
   ]);
   data.reverse();
   res.json({ data: before ? [before, ...data] : data });
@@ -158,7 +215,14 @@ listingsRouter.get('/listings/:id/price-history', async (req, res) => {
 listingsRouter.post('/branches/:id/listings', requireAuth, async (req, res) => {
   const { branch } = await assertBranch(req.user!.id, idParam(req), 'MANAGE_LISTINGS');
   const body = parse(
-    z.object({ productId: z.uuid(), currency, price, stockStatus: stockStatus.default('IN_STOCK'), stockQuantity: quantity.optional(), ...detailShape }),
+    z.object({
+      productId: z.uuid(),
+      currency,
+      price,
+      stockStatus: stockStatus.default('IN_STOCK'),
+      stockQuantity: quantity.optional(),
+      ...detailShape,
+    }),
     req.body,
   );
   const product = await prisma.product.findFirst({
@@ -223,7 +287,15 @@ listingsRouter.post('/listings/:id/confirm-price', requireAuth, async (req, res)
 
 listingsRouter.post('/branches/:id/listings/bulk-prices', requireAuth, writeLimit, async (req, res) => {
   const { branch } = await assertBranch(req.user!.id, idParam(req), 'UPDATE_PRICES');
-  const { items } = parse(z.object({ items: z.array(z.object({ listingId: z.uuid(), currency, price })).min(1).max(200) }), req.body);
+  const { items } = parse(
+    z.object({
+      items: z
+        .array(z.object({ listingId: z.uuid(), currency, price }))
+        .min(1)
+        .max(200),
+    }),
+    req.body,
+  );
   const ids = new Set(items.map((i) => i.listingId));
   if (ids.size !== items.length) throw badRequest('A listing appears twice');
   if ((await prisma.branchListing.count({ where: { id: { in: [...ids] }, branchId: branch.id } })) !== ids.size) {

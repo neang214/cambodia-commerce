@@ -21,8 +21,7 @@ const priceInclude = () => ({
 function metres(aLat: number, aLng: number, bLat: number, bLng: number) {
   const rad = Math.PI / 180;
   const h =
-    Math.sin(((bLat - aLat) * rad) / 2) ** 2 +
-    Math.cos(aLat * rad) * Math.cos(bLat * rad) * Math.sin(((bLng - aLng) * rad) / 2) ** 2;
+    Math.sin(((bLat - aLat) * rad) / 2) ** 2 + Math.cos(aLat * rad) * Math.cos(bLat * rad) * Math.sin(((bLng - aLng) * rad) / 2) ** 2;
   return 12_742_000 * Math.asin(Math.sqrt(h));
 }
 
@@ -37,7 +36,10 @@ export async function evaluateListingAlerts(listingId: string, { restocked = fal
       include: { ...priceInclude(), product: true, branch: true },
     });
     if (!listing || listing.stockStatus === 'OUT_OF_STOCK' || listing.stockStatus === 'PREORDER') return;
-    const price = effectivePrice(listing, listing.promotionItems.map((i) => i.promotion));
+    const price = effectivePrice(
+      listing,
+      listing.promotionItems.map((i) => i.promotion),
+    );
     const inStock = listing.stockStatus === 'IN_STOCK' || listing.stockStatus === 'LOW_STOCK';
 
     const alerts = await prisma.stockAlert.findMany({
@@ -51,9 +53,11 @@ export async function evaluateListingAlerts(listingId: string, { restocked = fal
 
     for (const a of alerts) {
       if (
-        a.savedLocation && a.maxDistanceM &&
+        a.savedLocation &&
+        a.maxDistanceM &&
         metres(a.savedLocation.latitude, a.savedLocation.longitude, listing.branch.latitude, listing.branch.longitude) > a.maxDistanceM
-      ) continue;
+      )
+        continue;
 
       const now = new Date();
       let claim: Prisma.StockAlertUpdateManyArgs | null = null;
@@ -77,25 +81,23 @@ export async function evaluateListingAlerts(listingId: string, { restocked = fal
       }
       // The conditional update makes sure two parallel checks send only one notice.
       if (!claim || !(await prisma.stockAlert.updateMany(claim)).count) continue;
-      await notify([{
-        userId: a.userId,
-        type: a.type === 'RESTOCK' ? 'RESTOCK' : 'PRICE_DROP',
-        title: a.type === 'RESTOCK' ? 'Back in stock' : 'Price alert',
-        body: `${listing.product.nameEn} at ${listing.branch.name}: $${price.priceUsd.toFixed(2)} / ${price.priceKhr.toLocaleString('en-US')} KHR`,
-        data: { listingId, productId: listing.productId, alertId: a.id },
-        dedupeKey: `alert:${a.id}:${listingId}:${now.getTime()}`,
-      }]);
+      await notify([
+        {
+          userId: a.userId,
+          type: a.type === 'RESTOCK' ? 'RESTOCK' : 'PRICE_DROP',
+          title: a.type === 'RESTOCK' ? 'Back in stock' : 'Price alert',
+          body: `${listing.product.nameEn} at ${listing.branch.name}: $${price.priceUsd.toFixed(2)} / ${price.priceKhr.toLocaleString('en-US')} KHR`,
+          data: { listingId, productId: listing.productId, alertId: a.id },
+          dedupeKey: `alert:${a.id}:${listingId}:${now.getTime()}`,
+        },
+      ]);
     }
   } catch (err) {
     logger.error({ err, listingId }, 'alert evaluation failed');
   }
 }
 
-async function bestPriceUsd(
-  productId: string,
-  listingId?: string,
-  area?: { latitude: number; longitude: number; maxDistanceM: number },
-) {
+async function bestPriceUsd(productId: string, listingId?: string, area?: { latitude: number; longitude: number; maxDistanceM: number }) {
   let ids: string[] | undefined;
   if (area && !listingId) {
     const origin = point(area.latitude, area.longitude);
@@ -128,7 +130,13 @@ async function bestPriceUsd(
   const inArea = area
     ? rows.filter((l) => metres(area.latitude, area.longitude, l.branch.latitude, l.branch.longitude) <= area.maxDistanceM)
     : rows;
-  const prices = inArea.map((l) => effectivePrice(l, l.promotionItems.map((i) => i.promotion)).priceUsd);
+  const prices = inArea.map(
+    (l) =>
+      effectivePrice(
+        l,
+        l.promotionItems.map((i) => i.promotion),
+      ).priceUsd,
+  );
   return prices.length ? Prisma.Decimal.min(...prices) : null;
 }
 
@@ -163,24 +171,26 @@ alertsRouter.post('/me/alerts', requireAuth, async (req, res) => {
     throw badRequest('Send targetCurrency and targetPrice');
   }
   if (!!body.savedLocationId !== !!body.maxDistanceM) throw badRequest('Send savedLocationId together with maxDistanceM');
-  const location = body.savedLocationId
-    ? await prisma.savedLocation.findFirst({ where: { id: body.savedLocationId, userId } })
-    : null;
+  const location = body.savedLocationId ? await prisma.savedLocation.findFirst({ where: { id: body.savedLocationId, userId } }) : null;
   if (body.savedLocationId && !location) {
     throw notFound('Location');
   }
   if (!(await prisma.product.findFirst({ where: { id: body.productId, status: 'ACTIVE', deletedAt: null } }))) {
     throw notFound('Product');
   }
-  if (body.listingId && !(await prisma.branchListing.findFirst({ where: { id: body.listingId, productId: body.productId, ...publicListingWhere } }))) {
+  if (
+    body.listingId &&
+    !(await prisma.branchListing.findFirst({ where: { id: body.listingId, productId: body.productId, ...publicListingWhere } }))
+  ) {
     throw notFound('Listing');
   }
   if ((await prisma.stockAlert.count({ where: { userId, status: 'ACTIVE' } })) >= 100) throw conflict('Alert limit reached');
 
   const isTarget = body.type === 'TARGET_PRICE';
-  const area = location && body.maxDistanceM
-    ? { latitude: location.latitude, longitude: location.longitude, maxDistanceM: body.maxDistanceM }
-    : undefined;
+  const area =
+    location && body.maxDistanceM
+      ? { latitude: location.latitude, longitude: location.longitude, maxDistanceM: body.maxDistanceM }
+      : undefined;
   const data = {
     status: 'ACTIVE' as const,
     savedLocationId: body.savedLocationId ?? null,
@@ -201,7 +211,10 @@ alertsRouter.post('/me/alerts', requireAuth, async (req, res) => {
 alertsRouter.patch('/me/alerts/:id', requireAuth, async (req, res) => {
   const id = idParam(req);
   const { status } = parse(z.object({ status: z.enum(['ACTIVE', 'PAUSED']) }), req.body);
-  const { count } = await prisma.stockAlert.updateMany({ where: { id, userId: req.user!.id, status: { not: 'CANCELLED' } }, data: { status } });
+  const { count } = await prisma.stockAlert.updateMany({
+    where: { id, userId: req.user!.id, status: { not: 'CANCELLED' } },
+    data: { status },
+  });
   if (!count) throw notFound('Alert');
   res.status(204).end();
 });

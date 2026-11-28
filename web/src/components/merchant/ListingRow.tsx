@@ -1,0 +1,115 @@
+import { CheckCircle2 } from 'lucide-react';
+import { formatKhr, formatUsd, stockLabel } from '../../lib/format';
+import type { EditingPrice } from '../../hooks/useMerchantCenter';
+import type { Currency, ManagedListing, StockStatus } from '../../types/api';
+
+interface ListingRowProps {
+  listing: ManagedListing;
+  editingPrice: EditingPrice | null;
+  onEditingPriceChange: (value: EditingPrice | null) => void;
+  onSavePrice: (input: { id: string; currency: Currency; price: number }) => void;
+  onConfirmPrice: (id: string) => void;
+  onStockChange: (input: { id: string; stockStatus: StockStatus }) => void;
+}
+
+export function ListingRow({
+  listing: l,
+  editingPrice,
+  onEditingPriceChange,
+  onSavePrice,
+  onConfirmPrice,
+  onStockChange,
+}: ListingRowProps) {
+  const badge = stockLabel(l.stockStatus);
+  const isEditing = editingPrice?.id === l.id;
+
+  return (
+    <div className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm font-semibold text-slate-900">{l.product.nameEn}</div>
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <span className="font-semibold text-emerald-700">
+            {l.originalCurrency === 'USD' ? formatUsd(l.priceUsd) : formatKhr(l.priceKhr)}
+          </span>
+          <span>·</span>
+          <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ring-1 ${badge.className}`}>{badge.text}</span>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        {isEditing && editingPrice ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const n = Number(editingPrice.value);
+              if (n > 0) onSavePrice({ id: l.id, currency: editingPrice.currency, price: n });
+            }}
+            className="flex items-center gap-1.5"
+          >
+            <select
+              value={editingPrice.currency}
+              onChange={(e) => onEditingPriceChange({ ...editingPrice, currency: e.target.value as Currency })}
+              className="rounded-lg border border-slate-200 px-2 py-1 text-xs"
+            >
+              <option value="USD">USD</option>
+              <option value="KHR">KHR</option>
+            </select>
+            <input
+              type="number"
+              step="any"
+              value={editingPrice.value}
+              onChange={(e) => onEditingPriceChange({ ...editingPrice, value: e.target.value })}
+              className="w-24 rounded-lg border border-slate-200 px-2 py-1 text-xs"
+            />
+            <button type="submit" className="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white">
+              Save
+            </button>
+            <button
+              type="button"
+              onClick={() => onEditingPriceChange(null)}
+              className="rounded-lg px-2 py-1 text-xs text-slate-500 hover:bg-slate-100"
+            >
+              Cancel
+            </button>
+          </form>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={() =>
+                onEditingPriceChange({
+                  id: l.id,
+                  currency: l.originalCurrency,
+                  value: l.originalCurrency === 'USD' ? String(l.priceUsd) : String(l.priceKhr),
+                })
+              }
+              className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Edit price
+            </button>
+            <button
+              type="button"
+              onClick={() => onConfirmPrice(l.id)}
+              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
+              title="Confirm price is still current"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Confirm
+            </button>
+            <select
+              aria-label="Stock status"
+              value={l.stockStatus}
+              onChange={(e) => onStockChange({ id: l.id, stockStatus: e.target.value as StockStatus })}
+              className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700"
+            >
+              <option value="IN_STOCK">In stock</option>
+              <option value="LOW_STOCK">Low stock</option>
+              <option value="OUT_OF_STOCK">Out of stock</option>
+              <option value="PREORDER">Preorder</option>
+            </select>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

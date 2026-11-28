@@ -9,7 +9,9 @@ export type AuthUser = { id: string; role: UserRole; sessionId: string };
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
-    interface Request { user?: AuthUser }
+    interface Request {
+      user?: AuthUser;
+    }
   }
 }
 
@@ -41,12 +43,14 @@ export const optionalAuth: RequestHandler = async (req, _res, next) => {
   next();
 };
 
-export const requireRole = (...roles: UserRole[]): RequestHandler => async (req, _res, next) => {
-  const token = bearer(req.headers.authorization);
-  if (!token) throw unauthorized();
-  req.user = await authenticate(token);
-  if (!roles.includes(req.user.role)) throw forbidden();
-  next();
-};
+export const requireRole =
+  (...roles: UserRole[]): RequestHandler =>
+  async (req, _res, next) => {
+    const token = bearer(req.headers.authorization);
+    if (!token) throw unauthorized();
+    req.user = await authenticate(token);
+    if (!roles.includes(req.user.role)) throw forbidden();
+    next();
+  };
 export const requireModerator = requireRole('MODERATOR', 'ADMIN');
 export const requireAdmin = requireRole('ADMIN');

@@ -218,9 +218,7 @@ export function ChatPage() {
                     <div className="truncate text-xs text-slate-500">{room.lastMessagePreview ?? 'No messages yet'}</div>
                   </div>
                   {unread > 0 && (
-                    <span className="shrink-0 rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white">
-                      {unread}
-                    </span>
+                    <span className="shrink-0 rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-semibold text-white">{unread}</span>
                   )}
                 </button>
               );
@@ -257,7 +255,7 @@ export function ChatPage() {
                           mine ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-900'
                         }`}
                       >
-                        {m.deletedAt ? <span className="italic opacity-70">Message deleted</span> : m.body ?? `[${m.type}]`}
+                        {m.deletedAt ? <span className="italic opacity-70">Message deleted</span> : (m.body ?? `[${m.type}]`)}
                       </div>
                     </div>
                   );

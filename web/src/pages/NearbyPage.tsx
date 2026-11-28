@@ -121,9 +121,7 @@ export function NearbyPage() {
 
         <div className={`min-w-0 space-y-3 lg:col-span-5 ${view === 'list' ? 'block' : 'hidden lg:block'}`}>
           {nearby.isLoading ? (
-            Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-200/70" />
-            ))
+            Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-slate-200/70" />)
           ) : !list.length ? (
             <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
               No shops found within {formatDistance(radiusM)}. Try widening the radius.
