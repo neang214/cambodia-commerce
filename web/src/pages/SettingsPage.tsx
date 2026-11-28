@@ -12,23 +12,23 @@ export function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Settings &amp; Account</h1>
-        <p className="text-sm text-slate-500">Control display preferences, currency, language, saved places, and price alerts.</p>
+      <div className="border-b border-[#E4DDD0] pb-4">
+        <h1 className="font-display text-3xl font-normal text-[#181614]">Settings &amp; Account</h1>
+        <p className="mt-1 text-sm text-[#6B6258]">Control display preferences, currency, language, saved places, and price alerts.</p>
       </div>
 
       {/* Display & Regional Controls */}
       <DisplaySettingsSection />
 
       {s.loading ? (
-        <div className="h-40 animate-pulse rounded-2xl bg-slate-200/70" />
+        <div className="h-40 animate-pulse rounded-md bg-[#EDE7DC]" />
       ) : !s.user ? (
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 text-center">
-          <UserIcon className="mx-auto h-8 w-8 text-slate-300" />
-          <p className="mt-2 text-sm text-slate-600">Sign in to manage your profile, saved locations, price alerts, and notifications.</p>
+        <section className="rounded-md border border-[#E4DDD0] bg-white p-6 text-center">
+          <UserIcon className="mx-auto h-8 w-8 text-[#B8AEA0]" />
+          <p className="mt-2 text-sm text-[#6B6258]">Sign in to manage your profile, saved locations, price alerts, and notifications.</p>
           <Link
             to="/auth"
-            className="mt-4 inline-block rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+            className="mt-4 inline-block rounded-md bg-[#B84A27] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#973B1D]"
           >
             Sign in or Register
           </Link>

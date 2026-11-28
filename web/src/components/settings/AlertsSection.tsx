@@ -9,22 +9,22 @@ interface AlertsSectionProps {
 
 export function AlertsSection({ alerts, onDelete }: AlertsSectionProps) {
   return (
-    <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-      <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
-        <Bell className="h-4 w-4 text-emerald-600" />
+    <section className="space-y-3 rounded-md border border-[#E4DDD0] bg-white p-5">
+      <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-[#6B6258]">
+        <Bell className="h-4 w-4 text-[#B84A27]" />
         Price &amp; Stock Alerts ({alerts?.length ?? 0})
       </h2>
       {!alerts?.length ? (
-        <p className="text-xs text-slate-500">No active alerts. Open any product page to watch for price drops.</p>
+        <p className="text-xs text-[#6B6258]">No active alerts. Open any product page to watch for price drops.</p>
       ) : (
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-[#EFEAE0]">
           {alerts.map((a) => (
             <li key={a.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
               <div className="min-w-0 flex-1">
-                <Link to={`/products/${a.product.slug}`} className="block truncate font-medium text-slate-900 hover:text-emerald-700">
+                <Link to={`/products/${a.product.slug}`} className="block truncate font-medium text-[#181614] hover:text-[#B84A27]">
                   {a.product.nameEn}
                 </Link>
-                <div className="truncate text-xs text-slate-500">
+                <div className="truncate text-xs text-[#6B6258]">
                   {a.type.replace('_', ' ')} · {a.status}
                   {a.targetPriceUsd
                     ? ` · Target $${a.targetPriceUsd}`
@@ -36,7 +36,7 @@ export function AlertsSection({ alerts, onDelete }: AlertsSectionProps) {
               <button
                 type="button"
                 onClick={() => onDelete(a.id)}
-                className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                className="shrink-0 rounded-lg p-1.5 text-[#8C8275] hover:bg-rose-50 hover:text-rose-600"
                 aria-label="Delete alert"
               >
                 <Trash2 className="h-4 w-4" />

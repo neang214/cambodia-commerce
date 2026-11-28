@@ -10,15 +10,15 @@ export function MerchantPage() {
   const m = useMerchantCenter();
 
   if (m.loading) {
-    return <div className="h-64 animate-pulse rounded-2xl bg-slate-200/70" />;
+    return <div className="h-64 animate-pulse rounded-md bg-[#EDE7DC]" />;
   }
 
   if (!m.user) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-xs">
-        <Store className="mx-auto h-10 w-10 text-slate-300" />
-        <p className="mt-3 text-sm text-slate-600">Sign in to manage your businesses, branches, prices, and analytics.</p>
-        <Link to="/auth" className="mt-4 inline-block rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white">
+      <div className="rounded-md border border-[#E4DDD0] bg-white p-10 text-center">
+        <Store className="mx-auto h-10 w-10 text-[#B8AEA0]" />
+        <p className="mt-3 text-sm text-[#6B6258]">Sign in to manage your businesses, branches, prices, and analytics.</p>
+        <Link to="/auth" className="mt-4 inline-block rounded-md bg-[#B84A27] px-5 py-2.5 text-sm font-semibold text-white">
           Sign in
         </Link>
       </div>
@@ -37,12 +37,12 @@ export function MerchantPage() {
       />
 
       {m.toast && (
-        <div className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-medium text-white">
+        <div className="inline-flex items-center gap-1.5 rounded-md bg-[#181614] px-3.5 py-2 text-xs font-medium text-white">
           <Check className="h-3.5 w-3.5 text-emerald-400" />
           {m.toast}
         </div>
       )}
-      {m.error && <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">{m.error}</div>}
+      {m.error && <div className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">{m.error}</div>}
 
       {/* TAB: New Business */}
       {m.tab === 'new' && (

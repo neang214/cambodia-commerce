@@ -40,6 +40,6 @@ describe('PriceTag', () => {
   it('flips primary currency when user prefers KHR', () => {
     mockUseAuth.mockReturnValue({ currency: 'KHR' });
     renderWithPrefs(<PriceTag priceUsd="5.50" priceKhr={22500} />);
-    expect(screen.getByText('22,500 ៛')).toHaveClass('text-emerald-700');
+    expect(screen.getByText('22,500 ៛')).toHaveClass('tabular');
   });
 });

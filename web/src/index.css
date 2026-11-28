@@ -1,17 +1,44 @@
 @import 'tailwindcss';
 @import 'leaflet/dist/leaflet.css';
 
+@theme {
+  --font-sans: 'Plus Jakarta Sans', 'Noto Sans Khmer', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Newsreader', 'Noto Sans Khmer', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --color-paper: #faf8f4;
+  --color-paper-2: #f3efe7;
+  --color-ink: #181614;
+  --color-muted: #6b6258;
+  --color-line: #e4ddd0;
+  --color-accent: #b84a27;
+  --color-accent-dark: #973b1d;
+  --color-jade: #1f6b4e;
+}
+
 @layer base {
   html,
   body {
     overflow-x: hidden;
-    font-family:
-      'Inter',
-      'Noto Sans Khmer',
-      system-ui,
-      -apple-system,
-      sans-serif;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
+
+  ::selection {
+    background-color: #f2dfd5;
+    color: #181614;
+  }
+}
+
+.font-display {
+  font-family: var(--font-serif);
+}
+
+.tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .no-scrollbar::-webkit-scrollbar {

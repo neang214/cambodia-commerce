@@ -7,7 +7,7 @@ interface PriceHistoryChartProps {
 export function PriceHistoryChart({ snapshots }: PriceHistoryChartProps) {
   if (snapshots.length < 2) {
     return (
-      <div className="rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-500">
+      <div className="rounded-md border border-[#EFEAE0] bg-[#FAF8F4] px-3.5 py-2.5 text-xs text-[#6B6258]">
         Price has stayed steady since {snapshots[0] ? new Date(snapshots[0].recordedAt).toLocaleDateString() : 'listing creation'}.
       </div>
     );
@@ -30,13 +30,13 @@ export function PriceHistoryChart({ snapshots }: PriceHistoryChartProps) {
     .join(' ');
 
   return (
-    <div className="space-y-1.5 rounded-xl bg-slate-50 p-3">
-      <div className="flex items-center justify-between text-[11px] text-slate-500">
-        <span>Low: ${min.toFixed(2)}</span>
-        <span>High: ${max.toFixed(2)}</span>
+    <div className="space-y-1.5 rounded-md border border-[#EFEAE0] bg-[#FAF8F4] p-3">
+      <div className="tabular flex items-center justify-between text-[11px] text-[#6B6258]">
+        <span>Low ${min.toFixed(2)}</span>
+        <span>High ${max.toFixed(2)}</span>
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} className="h-20 w-full overflow-visible">
-        <polyline fill="none" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" points={points} />
+        <polyline fill="none" stroke="#B84A27" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter" points={points} />
       </svg>
     </div>
   );
