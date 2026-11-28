@@ -1,4 +1,3 @@
-import { t } from '../../lib/i18n';
 import { OfferCard } from './OfferCard';
 import type { OfferSort, VoteType } from '../../hooks/useProductPage';
 import type { Locale, ProductOffer } from '../../types/api';
@@ -40,7 +39,7 @@ export function OffersSection({
     <section className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h2 className="text-lg font-bold tracking-tight text-zinc-900">
-          {t(locale, 'comparePrices')}
+          Compare shops
           {hasData ? <span className="tabular ml-2 text-xs font-normal text-zinc-500">({offers.length})</span> : null}
         </h2>
         <div className="flex items-center gap-3 text-xs">

@@ -13,6 +13,7 @@ const ChatPage = lazy(() => import('./pages/ChatPage').then((m) => ({ default: m
 const MerchantPage = lazy(() => import('./pages/MerchantPage').then((m) => ({ default: m.MerchantPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const AccountPage = lazy(() => import('./pages/AccountPage').then((m) => ({ default: m.AccountPage })));
+const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
 const AuthPage = lazy(() => import('./pages/AuthPage').then((m) => ({ default: m.AuthPage })));
 
 const queryClient = new QueryClient({
@@ -40,6 +41,7 @@ export function App() {
                   <Route path="/branches/:idOrSlug" element={<BranchPage />} />
                   <Route path="/chat" element={<ChatPage />} />
                   <Route path="/merchant" element={<MerchantPage />} />
+                  <Route path="/admin" element={<AdminPage />} />
                   <Route path="/account" element={<AccountPage />} />
                   <Route path="/settings" element={<SettingsPage />} />
                   <Route path="/auth" element={<AuthPage />} />

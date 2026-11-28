@@ -59,6 +59,11 @@ export function Layout() {
               <NavLink to="/merchant" className={navClass}>
                 {t(locale, 'merchant')}
               </NavLink>
+              {(user?.role === 'ADMIN' || user?.role === 'MODERATOR') && (
+                <NavLink to="/admin" className={navClass}>
+                  Admin
+                </NavLink>
+              )}
             </nav>
           </div>
 

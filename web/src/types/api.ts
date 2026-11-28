@@ -234,6 +234,7 @@ export interface ChatMessage {
   editedAt: string | null;
   deletedAt: string | null;
   readAt: string | null;
+  attachments?: { mediaId: string; kind: string }[];
   reactions: { userId: string; emoji: string }[];
 }
 

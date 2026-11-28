@@ -4,7 +4,7 @@ import { api, ApiError } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import type { Currency, ManagedListing, MerchantAccount, MerchantBranch, MerchantInsights, StockStatus } from '../types/api';
 
-export type MerchantTab = 'insights' | 'listings' | 'new';
+export type MerchantTab = 'insights' | 'listings' | 'branches' | 'promotions' | 'team' | 'verification' | 'new';
 
 export interface EditingPrice {
   id: string;
@@ -61,7 +61,7 @@ export function useMerchantCenter() {
   const listings = useQuery({
     queryKey: ['branches', activeBranchId, 'listings', 'manage'],
     queryFn: () => api<{ data: ManagedListing[] }>(`/branches/${activeBranchId}/listings/manage`, { query: { limit: 50 } }),
-    enabled: Boolean(user && activeBranchId && tab === 'listings'),
+    enabled: Boolean(user && activeBranchId && (tab === 'listings' || tab === 'promotions')),
   });
 
   const createMerchant = useMutation({
@@ -131,6 +131,7 @@ export function useMerchantCenter() {
     setLogo,
     error,
     toast,
+    showToast,
     editingPrice,
     setEditingPrice,
     setSelectedId,

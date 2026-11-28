@@ -12,7 +12,11 @@ interface MerchantHeaderProps {
 const TABS = [
   ['insights', 'Insights'],
   ['listings', 'Prices & Stock'],
-  ['new', 'New Business'],
+  ['branches', 'Branches'],
+  ['promotions', 'Promotions'],
+  ['team', 'Team'],
+  ['verification', 'Verify'],
+  ['new', '+ Business'],
 ] as const;
 
 export function MerchantHeader({ tab, onTabChange, merchants, activeMerchantId, onSelectMerchant }: MerchantHeaderProps) {

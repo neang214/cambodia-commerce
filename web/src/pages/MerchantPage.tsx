@@ -5,20 +5,24 @@ import { MerchantHeader } from '../components/merchant/MerchantHeader';
 import { NewBusinessForm } from '../components/merchant/NewBusinessForm';
 import { InsightsPanel } from '../components/merchant/InsightsPanel';
 import { BranchListingsPanel } from '../components/merchant/BranchListingsPanel';
+import { BranchesPanel } from '../components/merchant/BranchesPanel';
+import { PromotionsPanel } from '../components/merchant/PromotionsPanel';
+import { TeamPanel } from '../components/merchant/TeamPanel';
+import { VerificationPanel } from '../components/merchant/VerificationPanel';
 
 export function MerchantPage() {
   const m = useMerchantCenter();
 
   if (m.loading) {
-    return <div className="h-64 animate-pulse rounded-md bg-zinc-200/70" />;
+    return <div className="h-64 animate-pulse rounded-xl bg-zinc-200/70" />;
   }
 
   if (!m.user) {
     return (
       <div className="rounded-xl border border-zinc-200/90 bg-white p-10 text-center">
         <Store className="mx-auto h-10 w-10 text-zinc-300" />
-        <p className="mt-3 text-sm text-zinc-500">Sign in to manage your businesses, branches, prices, and analytics.</p>
-        <Link to="/auth" className="mt-4 inline-block rounded-md bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white">
+        <p className="mt-3 text-sm text-zinc-500">Sign in to manage your businesses, branches, prices, promotions, and team.</p>
+        <Link to="/auth" className="mt-4 inline-block rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white">
           Sign in
         </Link>
       </div>
@@ -27,7 +31,6 @@ export function MerchantPage() {
 
   return (
     <div className="min-w-0 space-y-5">
-      {/* Header + Business Switcher */}
       <MerchantHeader
         tab={m.tab}
         onTabChange={m.changeTab}
@@ -37,14 +40,13 @@ export function MerchantPage() {
       />
 
       {m.toast && (
-        <div className="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white">
-          <Check className="h-3.5 w-3.5 text-emerald-400" />
+        <div className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white">
+          <Check className="h-3.5 w-3.5 text-teal-400" />
           {m.toast}
         </div>
       )}
-      {m.error && <div className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">{m.error}</div>}
+      {m.error && <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">{m.error}</div>}
 
-      {/* TAB: New Business */}
       {m.tab === 'new' && (
         <NewBusinessForm
           businessName={m.businessName}
@@ -56,10 +58,8 @@ export function MerchantPage() {
         />
       )}
 
-      {/* TAB: Insights */}
       {m.tab === 'insights' && m.activeMerchantId && m.insights.data && <InsightsPanel insights={m.insights.data} />}
 
-      {/* TAB: Branches & Quick Price/Stock Manager */}
       {m.tab === 'listings' && m.activeMerchantId && (
         <BranchListingsPanel
           branches={m.branches.data?.data}
@@ -71,7 +71,22 @@ export function MerchantPage() {
           onSavePrice={(input) => m.updatePrice.mutate(input)}
           onConfirmPrice={(id) => m.confirmPrice.mutate(id)}
           onStockChange={(input) => m.updateStock.mutate(input)}
+          onToast={m.showToast}
         />
+      )}
+
+      {m.tab === 'branches' && m.activeMerchantId && (
+        <BranchesPanel merchantId={m.activeMerchantId} branches={m.branches.data?.data} onToast={m.showToast} />
+      )}
+
+      {m.tab === 'promotions' && m.activeMerchantId && (
+        <PromotionsPanel merchantId={m.activeMerchantId} listings={m.listings.data?.data} onToast={m.showToast} />
+      )}
+
+      {m.tab === 'team' && m.activeMerchantId && <TeamPanel merchantId={m.activeMerchantId} onToast={m.showToast} />}
+
+      {m.tab === 'verification' && m.activeMerchantId && (
+        <VerificationPanel merchantId={m.activeMerchantId} branches={m.branches.data?.data} onToast={m.showToast} />
       )}
     </div>
   );

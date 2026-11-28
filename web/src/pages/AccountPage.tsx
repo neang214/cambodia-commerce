@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, Check, LogOut, MapPin, Shield, Sliders, Store, User as UserIcon } from 'lucide-react';
-import { ApiError } from '../lib/api';
+import { api, ApiError } from '../lib/api';
 import { useAccountData } from '../hooks/useAccountData';
 import { ImagePicker } from '../components/ImagePicker';
 import { ContactVerificationCard } from '../components/account/ContactVerificationCard';
@@ -198,7 +198,28 @@ export function AccountPage() {
                         Role: {m.role} · {m.allBranches ? 'All branches' : `${m.branchAccess.length} branch(es)`}
                       </div>
                     </div>
-                    <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-700">{m.status}</span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {m.status === 'INVITED' ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => void api(`/staff-invites/${m.id}/accept`, { method: 'POST', body: {} }).then(a.refreshUser)}
+                            className="rounded-lg bg-teal-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-teal-800"
+                          >
+                            Accept
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void api(`/staff-invites/${m.id}/decline`, { method: 'POST', body: {} }).then(a.refreshUser)}
+                            className="rounded-lg border border-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-600 hover:bg-zinc-50"
+                          >
+                            Decline
+                          </button>
+                        </>
+                      ) : (
+                        <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-700">{m.status}</span>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>

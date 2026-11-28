@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Clock, MapPin, MessageCircle, Percent, Phone, Send, ShieldCheck, Star, Store, Tag } from 'lucide-react';
+import { Clock, Flag, MapPin, MessageCircle, Percent, Phone, Send, ShieldCheck, Star, Store, Tag } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { formatMinuteOfDay, stockLabel } from '../lib/format';
 import { localizedName, t } from '../lib/i18n';
 import { PriceTag } from '../components/PriceTag';
+import { ReportModal } from '../components/ReportModal';
 import type { BranchDetail, BranchListingItem, BranchPromotion, BranchReview, ChatRoom } from '../types/api';
 
 const DAYS = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -21,6 +22,7 @@ export function BranchPage() {
   const [reviewBody, setReviewBody] = useState('');
   const [reviewErr, setReviewErr] = useState('');
   const [chatErr, setChatErr] = useState('');
+  const [reportOpen, setReportOpen] = useState(false);
 
   const branch = useQuery({
     queryKey: ['branch', idOrSlug],
@@ -161,14 +163,25 @@ export function BranchPage() {
           </div>
 
           <div className="flex shrink-0 flex-col items-stretch gap-1.5 sm:items-end">
-            <button
-              type="button"
-              onClick={() => void startChat()}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
-            >
-              <MessageCircle className="h-4 w-4" />
-              {t(locale, 'startChat')}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void startChat()}
+                className="inline-flex flex-1 shrink-0 items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 sm:flex-none"
+              >
+                <MessageCircle className="h-4 w-4" />
+                {t(locale, 'startChat')}
+              </button>
+              <button
+                type="button"
+                onClick={() => (user ? setReportOpen(true) : navigate('/auth'))}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                aria-label="Report shop"
+                title="Report shop"
+              >
+                <Flag className="h-4 w-4" />
+              </button>
+            </div>
             {chatErr && <p className="text-xs text-rose-600">{chatErr}</p>}
           </div>
         </div>
@@ -351,6 +364,7 @@ export function BranchPage() {
           </button>
         </form>
       </section>
+      {reportOpen && <ReportModal targetType="BRANCH" targetId={b.id} targetName={b.name} onClose={() => setReportOpen(false)} />}
     </div>
   );
 }

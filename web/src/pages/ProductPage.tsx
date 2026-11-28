@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useProductPage } from '../hooks/useProductPage';
 import { ProductHero } from '../components/product/ProductHero';
 import { OffersSection } from '../components/product/OffersSection';
+import { SimilarProducts } from '../components/product/SimilarProducts';
 
 export function ProductPage() {
   const [searchParams] = useSearchParams();
@@ -49,7 +50,7 @@ export function ProductPage() {
         onStartChat={onStartChat}
       />
 
-      {/* Price comparison list */}
+      {/* Shop offers */}
       <OffersSection
         locale={locale}
         productImageUrl={product.data.media[0]?.media.url}
@@ -66,6 +67,9 @@ export function ProductPage() {
         onVote={vote}
         onStartChat={onStartChat}
       />
+
+      {/* Similar competing products in the same category */}
+      <SimilarProducts categoryId={product.data.category.id} currentProductId={product.data.id} locale={locale} />
     </div>
   );
 }

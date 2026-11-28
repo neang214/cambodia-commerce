@@ -1,12 +1,26 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, ArrowLeft, MessageCircle, Send, Store } from 'lucide-react';
-import { api, ApiError } from '../lib/api';
+import { AlertCircle, ArrowLeft, ImagePlus, MessageCircle, Send, Store } from 'lucide-react';
+import { api, ApiError, uploadMedia } from '../lib/api';
 import { getSocket } from '../lib/socket';
 import { useAuth } from '../context/AuthContext';
 import { localizedName } from '../lib/i18n';
 import type { ChatMessage, ChatRoom, MerchantAccount, MerchantBranch } from '../types/api';
+
+function ChatAttachmentImage({ mediaId }: { mediaId: string }) {
+  const signed = useQuery({
+    queryKey: ['media', 'signed', mediaId],
+    queryFn: () => api<{ url: string }>(`/media/${mediaId}/url`),
+    staleTime: 4 * 60_000,
+  });
+  if (!signed.data?.url) return <div className="h-32 w-44 animate-pulse rounded-lg bg-black/10" />;
+  return (
+    <a href={signed.data.url} target="_blank" rel="noreferrer">
+      <img src={signed.data.url} alt="Attachment" className="max-h-56 rounded-lg object-cover" />
+    </a>
+  );
+}
 
 export function ChatPage() {
   const { user, loading, locale } = useAuth();
@@ -144,6 +158,43 @@ export function ChatPage() {
     }
   };
 
+  const onPickPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !activeRoomId || sending) return;
+    setSending(true);
+    setSendError('');
+    try {
+      const media = await uploadMedia(file, 'PRIVATE');
+      const payload = {
+        roomId: activeRoomId,
+        clientMessageId: crypto.randomUUID(),
+        type: 'IMAGE' as const,
+        mediaIds: [media.id],
+      };
+      const socket = getSocket();
+      if (socket?.connected) {
+        await new Promise<void>((resolve, reject) => {
+          socket.emit('message:send', payload, (reply: { ok: boolean; error?: { message: string } }) => {
+            if (reply?.ok) resolve();
+            else reject(new Error(reply?.error?.message ?? 'Failed to send photo'));
+          });
+        });
+      } else {
+        await api(`/chat/rooms/${activeRoomId}/messages`, {
+          method: 'POST',
+          body: { clientMessageId: payload.clientMessageId, type: 'IMAGE', mediaIds: payload.mediaIds },
+        });
+      }
+      queryClient.invalidateQueries({ queryKey: ['chat', 'messages', activeRoomId] });
+      queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] });
+    } catch (err) {
+      setSendError(err instanceof ApiError || err instanceof Error ? err.message : 'Could not send photo');
+    } finally {
+      setSending(false);
+    }
+  };
+
   const activeRoom = rooms.data?.data.find((r) => r.id === activeRoomId);
   const branches = shopBranches.data ?? [];
 
@@ -276,7 +327,17 @@ export function ChatPage() {
                           mine ? 'bg-teal-700 text-white' : 'bg-zinc-100 text-zinc-900'
                         }`}
                       >
-                        {m.deletedAt ? <span className="italic opacity-70">Message deleted</span> : (m.body ?? `[${m.type}]`)}
+                        {m.deletedAt ? (
+                          <span className="italic opacity-70">Message deleted</span>
+                        ) : (
+                          <div className="space-y-1.5">
+                            {m.attachments?.map((att) => (
+                              <ChatAttachmentImage key={att.mediaId} mediaId={att.mediaId} />
+                            ))}
+                            {m.body && <div>{m.body}</div>}
+                            {!m.body && !m.attachments?.length && <span>[{m.type}]</span>}
+                          </div>
+                        )}
                       </div>
                     </div>
                   );
@@ -291,7 +352,20 @@ export function ChatPage() {
                 </div>
               )}
 
-              <form onSubmit={send} className="flex shrink-0 gap-2 border-t border-zinc-200 bg-white p-3">
+              <form onSubmit={send} className="flex shrink-0 items-center gap-2 border-t border-zinc-200 bg-white p-3">
+                <label
+                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 hover:bg-zinc-50 hover:text-teal-700"
+                  title="Send photo"
+                >
+                  <ImagePlus className="h-4 w-4" />
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    disabled={sending}
+                    onChange={onPickPhoto}
+                    className="hidden"
+                  />
+                </label>
                 <input
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}

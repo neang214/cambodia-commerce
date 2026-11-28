@@ -1,0 +1,121 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, ApiError } from '../../lib/api';
+
+interface ReportRow {
+  id: string;
+  targetType: 'USER' | 'BRANCH' | 'PRODUCT' | 'LISTING' | 'REVIEW' | 'MESSAGE';
+  reason: string;
+  details: string | null;
+  status: string;
+  priority: string;
+  targetSnapshot: Record<string, unknown> | null;
+  createdAt: string;
+  reporter?: { displayName: string } | null;
+}
+
+const ACTION_FOR_TARGET: Record<ReportRow['targetType'], { action: string; label: string }> = {
+  USER: { action: 'SUSPEND_USER', label: 'Suspend user' },
+  BRANCH: { action: 'SUSPEND_BRANCH', label: 'Suspend shop' },
+  PRODUCT: { action: 'REJECT_PRODUCT', label: 'Reject product' },
+  LISTING: { action: 'DEACTIVATE_LISTING', label: 'Deactivate listing' },
+  REVIEW: { action: 'HIDE_REVIEW', label: 'Hide review' },
+  MESSAGE: { action: 'DELETE_MESSAGE', label: 'Delete message' },
+};
+
+interface ModerationReportsTabProps {
+  onToast: (msg: string) => void;
+}
+
+export function ModerationReportsTab({ onToast }: ModerationReportsTabProps) {
+  const queryClient = useQueryClient();
+  const [status, setStatus] = useState<'OPEN' | 'IN_REVIEW' | 'ACTION_TAKEN' | 'DISMISSED'>('OPEN');
+  const [error, setError] = useState('');
+
+  const reports = useQuery({
+    queryKey: ['moderation', 'reports', status],
+    queryFn: () => api<{ data: ReportRow[] }>('/moderation/reports', { query: { status, limit: 30 } }),
+  });
+
+  const resolve = useMutation({
+    mutationFn: ({ id, action, dismiss }: { id: string; action: string; dismiss: boolean }) =>
+      api(`/moderation/reports/${id}/resolve`, { method: 'POST', body: { action, dismiss } }),
+    onSuccess: (_data, vars) => {
+      setError('');
+      onToast(vars.dismiss ? 'Report dismissed' : 'Moderation action applied');
+      void queryClient.invalidateQueries({ queryKey: ['moderation', 'reports'] });
+    },
+    onError: (err) => setError(err instanceof ApiError ? err.message : 'Could not resolve report'),
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <select
+          value={status}
+          onChange={(e) => setStatus(e.target.value as 'OPEN' | 'IN_REVIEW' | 'ACTION_TAKEN' | 'DISMISSED')}
+          className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800"
+        >
+          <option value="OPEN">Open reports</option>
+          <option value="IN_REVIEW">In review</option>
+          <option value="ACTION_TAKEN">Action taken</option>
+          <option value="DISMISSED">Dismissed</option>
+        </select>
+        {error && <span className="text-xs text-rose-600">{error}</span>}
+      </div>
+
+      {reports.isLoading ? (
+        <div className="h-32 animate-pulse rounded-xl bg-zinc-200/70" />
+      ) : !reports.data?.data.length ? (
+        <div className="rounded-xl border border-zinc-200 bg-white p-8 text-center text-sm text-zinc-500">No reports in this queue.</div>
+      ) : (
+        <div className="divide-y divide-zinc-100 rounded-xl border border-zinc-200/90 bg-white">
+          {reports.data.data.map((r) => {
+            const act = ACTION_FOR_TARGET[r.targetType];
+            const open = r.status === 'OPEN' || r.status === 'IN_REVIEW';
+            return (
+              <div key={r.id} className="space-y-2 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded bg-zinc-900 px-2 py-0.5 text-[10px] font-bold text-white">{r.targetType}</span>
+                      <span className="text-sm font-semibold text-zinc-900">{r.reason.replace(/_/g, ' ')}</span>
+                      {r.priority === 'HIGH' && (
+                        <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">HIGH</span>
+                      )}
+                    </div>
+                    {r.details && <p className="mt-1 text-xs text-zinc-600">{r.details}</p>}
+                    <div className="mt-1 text-[11px] text-zinc-400">
+                      Reported by {r.reporter?.displayName ?? 'User'} · {new Date(r.createdAt).toLocaleDateString()}
+                    </div>
+                  </div>
+
+                  {open && (
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={resolve.isPending}
+                        onClick={() => resolve.mutate({ id: r.id, action: act.action, dismiss: false })}
+                        className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
+                      >
+                        {act.label}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={resolve.isPending}
+                        onClick={() => resolve.mutate({ id: r.id, action: 'NONE', dismiss: true })}
+                        className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                      >
+                        Dismiss
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
