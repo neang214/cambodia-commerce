@@ -1,7 +1,18 @@
 @import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
 
 @layer base {
+  html,
   body {
+    overflow-x: hidden;
     font-family: 'Inter', 'Noto Sans Khmer', system-ui, -apple-system, sans-serif;
   }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

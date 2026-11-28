@@ -352,6 +352,7 @@ async function main() {
     brand?: string;
     sizeLabel: string;
     description: string;
+    imageUrl: string;
     offers: OfferSpec[];
   };
 
@@ -364,6 +365,7 @@ async function main() {
       brand: 'la-roche-posay',
       sizeLabel: '50 ml',
       description: 'Lightweight invisible fluid sunscreen for sensitive skin with high UVA/UVB protection.',
+      imageUrl: 'https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=600&q=80',
       offers: [
         { branch: 'lotus-beauty-bkk1', currency: 'USD', price: 18.5 },
         { branch: 'riverside-beauty-daun-penh', currency: 'USD', price: 19.25 },
@@ -378,6 +380,7 @@ async function main() {
       brand: 'biore',
       sizeLabel: '50 g',
       description: 'Refreshing Japanese watery gel sunscreen that absorbs quickly with no white cast.',
+      imageUrl: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=600&q=80',
       offers: [
         { branch: 'lotus-beauty-bkk1', currency: 'USD', price: 9.5 },
         { branch: 'riverside-beauty-daun-penh', currency: 'USD', price: 10.0 },
@@ -393,6 +396,7 @@ async function main() {
       brand: 'cerave',
       sizeLabel: '236 ml',
       description: 'Gentle foaming cleanser with ceramides and niacinamide for normal to oily skin.',
+      imageUrl: 'https://images.unsplash.com/photo-1556228578-8c89e6adf883?auto=format&fit=crop&w=600&q=80',
       offers: [
         { branch: 'lotus-beauty-bkk1', currency: 'USD', price: 14.0 },
         { branch: 'riverside-beauty-daun-penh', currency: 'USD', price: 14.75 },
@@ -407,6 +411,7 @@ async function main() {
       brand: 'kulen',
       sizeLabel: '24 x 500 ml',
       description: 'Natural mineral water sourced from Phnom Kulen, Cambodia.',
+      imageUrl: 'https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=600&q=80',
       offers: [
         { branch: 'demo-mart-center', currency: 'KHR', price: 24000 },
         { branch: 'demo-mart-tuol-kouk', currency: 'KHR', price: 23500 },
@@ -421,6 +426,7 @@ async function main() {
       brand: 'vital',
       sizeLabel: '500 ml',
       description: 'Purified drinking water in convenient 500 ml bottle.',
+      imageUrl: 'https://images.unsplash.com/photo-1616118132534-381148898bb4?auto=format&fit=crop&w=600&q=80',
       offers: [
         { branch: 'demo-mart-center', currency: 'KHR', price: 1000 },
         { branch: 'demo-mart-tuol-kouk', currency: 'KHR', price: 1000 },
@@ -435,6 +441,7 @@ async function main() {
       brand: 'angkor-milk',
       sizeLabel: '1 L',
       description: 'Full cream UHT milk produced in Cambodia.',
+      imageUrl: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?auto=format&fit=crop&w=600&q=80',
       offers: [
         { branch: 'demo-mart-center', currency: 'USD', price: 1.85 },
         { branch: 'demo-mart-tuol-kouk', currency: 'USD', price: 1.8 },
@@ -449,6 +456,7 @@ async function main() {
       brand: 'brown',
       sizeLabel: '250 g',
       description: 'Medium roast Arabica blend roasted locally in Phnom Penh.',
+      imageUrl: 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=600&q=80',
       offers: [
         { branch: 'demo-mart-center', currency: 'USD', price: 8.5 },
         { branch: 'riverside-beauty-daun-penh', currency: 'USD', price: 8.9 },
@@ -461,6 +469,7 @@ async function main() {
       category: 'rice-grains',
       sizeLabel: '5 kg',
       description: 'Award-winning fragrant Cambodian Phka Rumduol jasmine rice.',
+      imageUrl: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=600&q=80',
       offers: [
         { branch: 'demo-mart-center', currency: 'USD', price: 6.5 },
         { branch: 'demo-mart-tuol-kouk', currency: 'USD', price: 6.25 },
@@ -475,6 +484,7 @@ async function main() {
       brand: 'mama',
       sizeLabel: '10 x 60 g',
       description: 'Classic spicy and sour Tom Yum shrimp instant noodles.',
+      imageUrl: 'https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?auto=format&fit=crop&w=600&q=80',
       offers: [
         { branch: 'demo-mart-center', currency: 'KHR', price: 12000 },
         { branch: 'demo-mart-tuol-kouk', currency: 'KHR', price: 11500 },
@@ -489,6 +499,7 @@ async function main() {
       brand: 'omo',
       sizeLabel: '2.8 kg',
       description: 'Front-load and top-load liquid detergent for deep stain removal.',
+      imageUrl: 'https://images.unsplash.com/photo-1582735689369-4fe89db7114c?auto=format&fit=crop&w=600&q=80',
       offers: [
         { branch: 'demo-mart-center', currency: 'USD', price: 7.2 },
         { branch: 'demo-mart-tuol-kouk', currency: 'USD', price: 6.95 },
@@ -503,6 +514,7 @@ async function main() {
       brand: 'anker',
       sizeLabel: '65W · 3-Port',
       description: 'Compact 3-port GaN fast charger for laptops, tablets, and phones.',
+      imageUrl: 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=600&q=80',
       offers: [
         { branch: 'pp-tech-hub-sen-sok', currency: 'USD', price: 34.0 },
         { branch: 'angkor-daily-siem-reap', currency: 'USD', price: 36.5 },
@@ -517,6 +529,7 @@ async function main() {
       brand: 'anker',
       sizeLabel: '10,000 mAh',
       description: 'Slim high-speed portable charger with USB-C PD.',
+      imageUrl: 'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?auto=format&fit=crop&w=600&q=80',
       offers: [
         { branch: 'pp-tech-hub-sen-sok', currency: 'USD', price: 24.5 },
         { branch: 'angkor-daily-siem-reap', currency: 'USD', price: 26.0 },
@@ -530,6 +543,7 @@ async function main() {
       brand: 'xiaomi',
       sizeLabel: '40dB ANC',
       description: 'Wireless earbuds with active noise cancellation and 38-hour battery life.',
+      imageUrl: 'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=600&q=80',
       offers: [
         { branch: 'pp-tech-hub-sen-sok', currency: 'USD', price: 19.0 },
         { branch: 'angkor-daily-siem-reap', currency: 'USD', price: 21.0 },
@@ -543,6 +557,7 @@ async function main() {
       brand: 'xiaomi',
       sizeLabel: 'HEPA Filter',
       description: 'Quiet tabletop HEPA air purifier with app control.',
+      imageUrl: 'https://images.unsplash.com/photo-1585771724684-38269d6639fd?auto=format&fit=crop&w=600&q=80',
       offers: [
         { branch: 'pp-tech-hub-sen-sok', currency: 'USD', price: 79.0 },
         { branch: 'angkor-daily-siem-reap', currency: 'USD', price: 84.0, stock: 'PREORDER' },
@@ -572,6 +587,24 @@ async function main() {
         sizeLabel: item.sizeLabel,
         brandId: item.brand ? brandIds[item.brand] : null,
       },
+    });
+
+    const media = await prisma.mediaAsset.upsert({
+      where: { storageKey: `seed:product:${item.slug}` },
+      create: {
+        storageKey: `seed:product:${item.slug}`,
+        url: item.imageUrl,
+        type: 'IMAGE',
+        visibility: 'PUBLIC',
+        mimeType: 'image/jpeg',
+        sizeBytes: 0,
+      },
+      update: { url: item.imageUrl },
+    });
+    await prisma.productMedia.upsert({
+      where: { productId_mediaId: { productId: product.id, mediaId: media.id } },
+      create: { productId: product.id, mediaId: media.id, isPrimary: true, sortOrder: 0 },
+      update: { isPrimary: true },
     });
 
     for (const offer of item.offers) {

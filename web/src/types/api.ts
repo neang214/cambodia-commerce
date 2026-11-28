@@ -250,3 +250,100 @@ export interface MerchantInsights {
   aboveMarket: { listingId: string; nameEn: string; priceUsd: string; marketLowUsd: string }[];
   unmetSearches: { query: string; visitors: number }[];
 }
+
+export interface ExchangeRate {
+  id: string;
+  khrPerUsd: string;
+  source: string;
+  effectiveFrom: string;
+}
+
+export interface PriceSnapshot {
+  originalCurrency: Currency;
+  priceUsd: string;
+  priceKhr: number;
+  source: string;
+  recordedAt: string;
+}
+
+export interface BranchReview {
+  id: string;
+  branchId: string;
+  productId: string | null;
+  rating: number;
+  title: string | null;
+  body: string | null;
+  authenticityBadge: string;
+  merchantReply: string | null;
+  merchantRepliedAt: string | null;
+  createdAt: string;
+  author: { id: string; displayName: string; avatarUrl: string | null };
+  media: { media: { url: string } }[];
+}
+
+export interface BranchPromotion {
+  id: string;
+  title: string;
+  titleKm: string | null;
+  description: string | null;
+  type: 'PERCENTAGE' | 'FIXED_USD' | 'FIXED_KHR' | 'BUNDLE';
+  percentOff: string | null;
+  amountOffUsd: string | null;
+  amountOffKhr: number | null;
+  endsAt: string;
+}
+
+export interface SavedLocation {
+  id: string;
+  label: string;
+  latitude: number;
+  longitude: number;
+  address: string | null;
+  isDefault: boolean;
+}
+
+export interface StockAlertItem {
+  id: string;
+  productId: string;
+  listingId: string | null;
+  type: 'RESTOCK' | 'TARGET_PRICE' | 'PRICE_DROP';
+  status: 'ACTIVE' | 'PAUSED' | 'TRIGGERED' | 'CANCELLED';
+  targetCurrency: Currency | null;
+  targetPriceUsd: string | null;
+  targetPriceKhr: number | null;
+  product: { id: string; nameEn: string; nameKm: string | null; slug: string };
+}
+
+export interface NotificationItem {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface ManagedListing {
+  id: string;
+  branchId: string;
+  productId: string;
+  originalCurrency: Currency;
+  priceUsd: string;
+  priceKhr: number;
+  stockStatus: StockStatus;
+  isActive: boolean;
+  priceUpdatedAt: string;
+  product: { id: string; nameEn: string; nameKm: string | null; slug: string; sizeLabel: string | null };
+}
+
+export interface MerchantBranch {
+  id: string;
+  name: string;
+  nameKm: string | null;
+  slug: string;
+  addressLine: string;
+  status: string;
+  verificationTier: VerificationTier;
+  ratingAvg: string;
+  ratingCount: number;
+}
