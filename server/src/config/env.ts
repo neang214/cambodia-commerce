@@ -42,12 +42,22 @@ if (e.NODE_ENV === 'production' && [e.JWT_ACCESS_SECRET, e.OTP_SECRET].some((s) 
   process.exit(1);
 }
 
+function parseOrigin(raw: string): string | RegExp {
+  const cleaned = raw.trim().replace(/\/+$/, '');
+  if (cleaned === '*') return /.*/;
+  if (cleaned.includes('*')) {
+    const escaped = cleaned.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]+');
+    return new RegExp(`^${escaped}$`);
+  }
+  return cleaned;
+}
+
 export const env = {
   ...e,
   REQUIRE_OTP: requireOtp,
   isTest: e.NODE_ENV === 'test',
   uploadDir: path.resolve(e.UPLOAD_DIR),
-  corsOrigins: e.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean),
+  corsOrigins: e.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean).map(parseOrigin),
   cloudinary:
     e.CLOUDINARY_CLOUD_NAME && e.CLOUDINARY_API_KEY && e.CLOUDINARY_API_SECRET
       ? {
