@@ -33,10 +33,9 @@ All endpoints are listed in `API.md`.
 
 ## Notes for the React app
 
-- Send `X-Client: web` and `credentials: 'include'` on `/auth/*` routes. Access tokens (15 minutes)
-  stay in memory only, while refresh tokens are stored in an `httpOnly` cookie (`cc_rt`) scoped to
-  `/api/v1/auth`. Refresh tokens are single use: send only one refresh request at a time, because
-  reusing an old token signs the user out everywhere.
+- Access tokens (15 minutes) and single-use rotating refresh tokens (30 days) are returned in JSON
+  and stored by the web client in `localStorage` (with cross-tab `storage` sync and `navigator.locks`
+  single-flight refresh). Reusing an old refresh token signs the user out everywhere.
 - Upload files first (`POST /media`, multipart field `file`, plus `visibility`
   of `PUBLIC` or `PRIVATE`), then send the returned id.
 - Private files need `GET /media/:id/url`, which returns a 5-minute link.

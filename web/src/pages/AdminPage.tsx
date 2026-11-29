@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { Check, Flag, PackageCheck, ShieldAlert, ShieldCheck, Sliders, Users } from 'lucide-react';
+import { Check, Flag, History, PackageCheck, ShieldAlert, ShieldCheck, Sliders, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ModerationProductsTab } from '../components/admin/ModerationProductsTab';
 import { ModerationVerificationsTab } from '../components/admin/ModerationVerificationsTab';
 import { ModerationReportsTab } from '../components/admin/ModerationReportsTab';
 import { AdminUsersTab } from '../components/admin/AdminUsersTab';
 import { AdminCatalogFxTab } from '../components/admin/AdminCatalogFxTab';
+import { AdminAuditTab } from '../components/admin/AdminAuditTab';
 
-type AdminTab = 'products' | 'verifications' | 'reports' | 'users' | 'catalog';
+type AdminTab = 'products' | 'verifications' | 'reports' | 'users' | 'catalog' | 'audit';
 
 export function AdminPage() {
   const { user, loading } = useAuth();
@@ -40,6 +41,7 @@ export function AdminPage() {
     { key: 'reports', label: 'Reports', icon: Flag },
     { key: 'users', label: 'Users', icon: Users, adminOnly: true },
     { key: 'catalog', label: 'Catalog & FX', icon: Sliders },
+    { key: 'audit', label: 'Audit Logs', icon: History, adminOnly: true },
   ];
 
   return (
@@ -81,6 +83,7 @@ export function AdminPage() {
       {tab === 'reports' && <ModerationReportsTab onToast={showToast} />}
       {tab === 'users' && isAdmin && <AdminUsersTab currentUserId={user.id} onToast={showToast} />}
       {tab === 'catalog' && <AdminCatalogFxTab isAdmin={isAdmin} onToast={showToast} />}
+      {tab === 'audit' && isAdmin && <AdminAuditTab />}
     </div>
   );
 }

@@ -109,6 +109,25 @@ export function useMerchantCenter() {
     },
   });
 
+  const toggleListingActive = useMutation({
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) => api(`/listings/${id}`, { method: 'PATCH', body: { isActive } }),
+    onSuccess: (_d, vars) => {
+      showToast(vars.isActive ? 'Listing restored' : 'Listing hidden');
+      queryClient.invalidateQueries({ queryKey: ['branches', activeBranchId, 'listings', 'manage'] });
+    },
+    onError: (err) => setError(err instanceof ApiError ? err.message : 'Could not update listing'),
+  });
+
+  const closeBusiness = useMutation({
+    mutationFn: (merchantId: string) => api(`/merchants/${merchantId}/close`, { method: 'POST', body: {} }),
+    onSuccess: () => {
+      setSelectedId('');
+      showToast('Business closed');
+      queryClient.invalidateQueries({ queryKey: ['merchants', 'mine'] });
+    },
+    onError: (err) => setError(err instanceof ApiError ? err.message : 'Could not close business'),
+  });
+
   const onCreate = (e: FormEvent) => {
     e.preventDefault();
     if (!businessName.trim()) return;
@@ -146,6 +165,8 @@ export function useMerchantCenter() {
     updatePrice,
     confirmPrice,
     updateStock,
+    toggleListingActive,
+    closeBusiness,
     onCreate,
   };
 }

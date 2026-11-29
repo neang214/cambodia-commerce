@@ -8,6 +8,7 @@ import { notify } from '../lib/notify';
 import { audit } from '../lib/audit';
 import { requireAuth } from '../middleware/auth';
 import { writeLimit } from '../middleware/limits';
+import { env } from '../config/env';
 import { destinationOf } from './auth';
 import { ownPublicImage } from './media';
 
@@ -145,9 +146,17 @@ merchantsRouter.post('/merchants/:id/staff', requireAuth, writeLimit, async (req
   const branchIds = body.allBranches ? [] : await assertOwnBranches(merchantId, body.branchIds);
   const { field, value } = destinationOf(body);
   const user = await prisma.user.findFirst({
-    where: { [field]: value, status: 'ACTIVE', [`${field}VerifiedAt`]: { not: null } },
+    where: {
+      [field]: value,
+      status: 'ACTIVE',
+      ...(env.REQUIRE_OTP ? { [`${field}VerifiedAt`]: { not: null } } : {}),
+    },
   });
-  if (!user) throw notFound('Verified user (they need to register and verify this contact first)');
+  if (!user) {
+    throw notFound(
+      env.REQUIRE_OTP ? 'Verified user (they need to register and verify this contact first)' : 'Active user with this phone or email',
+    );
+  }
   const merchant = await prisma.merchantAccount.findUniqueOrThrow({ where: { id: merchantId } });
   const existing = await prisma.merchantStaff.findUnique({ where: { merchantId_userId: { merchantId, userId: user.id } } });
   if (user.id === merchant.ownerId || (existing && existing.status !== 'REVOKED')) throw conflict('This person is already on the team');

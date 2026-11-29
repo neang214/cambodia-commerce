@@ -14,6 +14,7 @@ interface BranchListingsPanelProps {
   onSavePrice: (input: { id: string; currency: Currency; price: number }) => void;
   onConfirmPrice: (id: string) => void;
   onStockChange: (input: { id: string; stockStatus: StockStatus }) => void;
+  onToggleActive?: (input: { id: string; isActive: boolean }) => void;
   onToast: (msg: string) => void;
 }
 
@@ -27,6 +28,7 @@ export function BranchListingsPanel({
   onSavePrice,
   onConfirmPrice,
   onStockChange,
+  onToggleActive,
   onToast,
 }: BranchListingsPanelProps) {
   return (
@@ -69,6 +71,7 @@ export function BranchListingsPanel({
               onSavePrice={onSavePrice}
               onConfirmPrice={onConfirmPrice}
               onStockChange={onStockChange}
+              onToggleActive={onToggleActive}
             />
           ))}
         </div>

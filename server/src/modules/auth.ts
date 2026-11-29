@@ -173,7 +173,13 @@ authRouter.post('/auth/login/otp', authLimit, async (req, res) => {
   const user = await prisma.user.findFirst({ where: { [field]: value } });
   if (!user) throw unauthorized();
   if (!user[`${field}VerifiedAt`]) {
-    await prisma.user.update({ where: { id: user.id }, data: { [`${field}VerifiedAt`]: new Date() } });
+    // First-time OTP verification on a previously unverified account: clear any pre-set password
+    // and revoke all existing sessions so a stranger who pre-registered this contact loses access.
+    await prisma.$transaction([
+      prisma.user.update({ where: { id: user.id }, data: { [`${field}VerifiedAt`]: new Date(), passwordHash: null } }),
+      prisma.session.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } }),
+    ]);
+    disconnectUser(user.id);
   }
   await respondWithSession(req, res, user);
 });

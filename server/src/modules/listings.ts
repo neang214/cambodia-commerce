@@ -31,6 +31,21 @@ const detailShape = {
 };
 const available = (s: StockStatus) => s === 'IN_STOCK' || s === 'LOW_STOCK';
 
+/** Deduplicates rapid repeat views per (listing, session) for 15 minutes to prevent write spam. */
+const recentViews = new Map<string, number>();
+const VIEW_DEDUPE_MS = 15 * 60_000;
+function shouldLogView(listingId: string, viewerKey: string) {
+  const now = Date.now();
+  const k = `${listingId}:${viewerKey}`;
+  const prev = recentViews.get(k);
+  if (prev && now - prev < VIEW_DEDUPE_MS) return false;
+  recentViews.set(k, now);
+  if (recentViews.size > 20_000) {
+    for (const [key, ts] of recentViews) if (now - ts >= VIEW_DEDUPE_MS) recentViews.delete(key);
+  }
+  return true;
+}
+
 /** Fields that are safe to show to anyone. */
 const publicFields = (l: BranchListing) => ({
   id: l.id,
@@ -169,21 +184,24 @@ listingsRouter.get('/listings/:id', optionalAuth, async (req, res) => {
     l,
     l.promotionItems.map((i) => i.promotion),
   );
-  try {
-    const search = q.searchId ? await prisma.searchLog.findUnique({ where: { id: q.searchId }, select: { id: true } }) : null;
-    await prisma.listingView.create({
-      data: {
-        listingId: id,
-        userId: req.user?.id,
-        sessionId: sessionKey(req),
-        searchLogId: search?.id,
-        source: q.source,
-        latitude: q.lat === undefined ? undefined : Number(q.lat.toFixed(3)),
-        longitude: q.lng === undefined ? undefined : Number(q.lng.toFixed(3)),
-      },
-    });
-  } catch (err) {
-    logger.warn({ err }, 'view log failed');
+  const viewer = req.user?.id ?? sessionKey(req);
+  if (shouldLogView(id, viewer)) {
+    try {
+      const search = q.searchId ? await prisma.searchLog.findUnique({ where: { id: q.searchId }, select: { id: true } }) : null;
+      await prisma.listingView.create({
+        data: {
+          listingId: id,
+          userId: req.user?.id,
+          sessionId: sessionKey(req),
+          searchLogId: search?.id,
+          source: q.source,
+          latitude: q.lat === undefined ? undefined : Number(q.lat.toFixed(3)),
+          longitude: q.lng === undefined ? undefined : Number(q.lng.toFixed(3)),
+        },
+      });
+    } catch (err) {
+      logger.warn({ err }, 'view log failed');
+    }
   }
   res.json({
     ...publicFields(l),
@@ -323,7 +341,10 @@ listingsRouter.post('/branches/:id/listings/bulk-prices', requireAuth, writeLimi
       }),
     ),
   );
-  for (const i of items) await evaluateListingAlerts(i.listingId);
+  // Evaluate alerts in parallel chunks of 10 so large bulk imports don't stall sequentially.
+  for (let i = 0; i < items.length; i += 10) {
+    await Promise.allSettled(items.slice(i, i + 10).map((item) => evaluateListingAlerts(item.listingId)));
+  }
   res.json({ updated: items.length });
 });
 

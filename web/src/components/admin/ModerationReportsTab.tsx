@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ExternalLink } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
 
 interface ReportRow {
@@ -9,6 +10,7 @@ interface ReportRow {
   details: string | null;
   status: string;
   priority: string;
+  evidenceUrls?: string[];
   targetSnapshot: Record<string, unknown> | null;
   createdAt: string;
   reporter?: { displayName: string } | null;
@@ -22,6 +24,23 @@ const ACTION_FOR_TARGET: Record<ReportRow['targetType'], { action: string; label
   REVIEW: { action: 'HIDE_REVIEW', label: 'Hide review' },
   MESSAGE: { action: 'DELETE_MESSAGE', label: 'Delete message' },
 };
+
+function formatSnapshot(snapshot: Record<string, unknown> | null): { label: string; value: string }[] {
+  if (!snapshot) return [];
+  const entries: { label: string; value: string }[] = [];
+  for (const [k, v] of Object.entries(snapshot)) {
+    if (v == null || v === '') continue;
+    if (typeof v === 'object' && !Array.isArray(v)) {
+      const nested = Object.values(v as Record<string, unknown>)
+        .filter((x) => x != null && x !== '')
+        .join(' · ');
+      if (nested) entries.push({ label: k, value: nested });
+    } else {
+      entries.push({ label: k, value: String(v) });
+    }
+  }
+  return entries;
+}
 
 interface ModerationReportsTabProps {
   onToast: (msg: string) => void;
@@ -73,10 +92,11 @@ export function ModerationReportsTab({ onToast }: ModerationReportsTabProps) {
           {reports.data.data.map((r) => {
             const act = ACTION_FOR_TARGET[r.targetType];
             const open = r.status === 'OPEN' || r.status === 'IN_REVIEW';
+            const snap = formatSnapshot(r.targetSnapshot);
             return (
-              <div key={r.id} className="space-y-2 p-4">
+              <div key={r.id} className="space-y-3 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded bg-zinc-900 px-2 py-0.5 text-[10px] font-bold text-white">{r.targetType}</span>
                       <span className="text-sm font-semibold text-zinc-900">{r.reason.replace(/_/g, ' ')}</span>
@@ -84,8 +104,8 @@ export function ModerationReportsTab({ onToast }: ModerationReportsTabProps) {
                         <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">HIGH</span>
                       )}
                     </div>
-                    {r.details && <p className="mt-1 text-xs text-zinc-600">{r.details}</p>}
-                    <div className="mt-1 text-[11px] text-zinc-400">
+                    {r.details && <p className="text-xs text-zinc-600">Reporter note: {r.details}</p>}
+                    <div className="text-[11px] text-zinc-400">
                       Reported by {r.reporter?.displayName ?? 'User'} · {new Date(r.createdAt).toLocaleDateString()}
                     </div>
                   </div>
@@ -111,6 +131,38 @@ export function ModerationReportsTab({ onToast }: ModerationReportsTabProps) {
                     </div>
                   )}
                 </div>
+
+                {/* Reported item preview so moderators can inspect before taking action */}
+                {snap.length > 0 && (
+                  <div className="rounded-lg border border-zinc-200/80 bg-zinc-50 px-3 py-2 text-xs">
+                    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-zinc-400">Reported content</div>
+                    <dl className="grid gap-1 sm:grid-cols-2">
+                      {snap.map((item) => (
+                        <div key={item.label} className="min-w-0">
+                          <span className="font-medium text-zinc-500">{item.label}: </span>
+                          <span className="break-words text-zinc-900">{item.value}</span>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                )}
+
+                {!!r.evidenceUrls?.length && (
+                  <div className="flex flex-wrap gap-2">
+                    {r.evidenceUrls.map((url, idx) => (
+                      <a
+                        key={url}
+                        href={url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-teal-700 hover:bg-teal-50"
+                      >
+                        Evidence #{idx + 1}
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    ))}
+                  </div>
+                )}
               </div>
             );
           })}

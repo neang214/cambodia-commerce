@@ -16,7 +16,11 @@ const promotionSchema = z
     title: z.string().trim().min(1).max(180),
     titleKm: z.string().max(180).nullable().optional(),
     description: z.string().max(2000).nullable().optional(),
-    bannerUrl: z.url().nullable().optional(),
+    bannerUrl: z
+      .url()
+      .refine((u) => u.startsWith('https://'), 'bannerUrl must start with https://')
+      .nullable()
+      .optional(),
     type: z.enum(['PERCENTAGE', 'FIXED_USD', 'FIXED_KHR', 'BUNDLE']),
     percentOff: z.number().positive().max(100).multipleOf(0.01).optional(),
     amountOffUsd: money.optional(),

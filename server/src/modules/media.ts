@@ -100,7 +100,12 @@ async function uploadToCloudinary(buffer: Buffer, kind: { ext: string; mime: str
   };
 }
 
-function cloudinaryPrivateDownloadUrl(resourceType: string, publicId: string, format: string): string {
+function cloudinaryPrivateDownloadUrl(
+  resourceType: string,
+  publicId: string,
+  format: string,
+  deliveryType: 'authenticated' | 'upload' = 'authenticated',
+): string {
   const cfg = env.cloudinary!;
   const now = Math.floor(Date.now() / 1000);
   const signParams: Record<string, string> = {
@@ -108,7 +113,7 @@ function cloudinaryPrivateDownloadUrl(resourceType: string, publicId: string, fo
     format,
     public_id: publicId,
     timestamp: String(now),
-    type: 'authenticated',
+    type: deliveryType,
   };
   const signature = cloudinarySignature(signParams, cfg.apiSecret);
   const qs = new URLSearchParams({ ...signParams, api_key: cfg.apiKey, signature });
@@ -257,7 +262,28 @@ mediaRouter.get('/media/:id/file', async (req, res) => {
   if (cloudAuth) {
     if (!env.cloudinary) throw notFound('File');
     const [, resourceType, publicId, format] = cloudAuth;
-    const downloadUrl = cloudinaryPrivateDownloadUrl(resourceType!, publicId!, format!);
+    const downloadUrl = cloudinaryPrivateDownloadUrl(resourceType!, publicId!, format!, 'authenticated');
+    const upstream = await fetch(downloadUrl, { signal: AbortSignal.timeout(15_000) });
+    if (!upstream.ok) throw notFound('File');
+    const bytes = Buffer.from(await upstream.arrayBuffer());
+    res.type(media.mimeType).send(bytes);
+    return;
+  }
+
+  // Backward compatibility for private Cloudinary files uploaded before authenticated delivery was enabled.
+  const legacyCloud = /^cloudinary:(?!auth:|pub:)(.+)$/.exec(media.storageKey);
+  if (legacyCloud) {
+    if (!env.cloudinary) throw notFound('File');
+    const ext =
+      media.mimeType === 'application/pdf'
+        ? 'pdf'
+        : media.mimeType === 'image/png'
+          ? 'png'
+          : media.mimeType === 'image/webp'
+            ? 'webp'
+            : 'jpg';
+    const resourceType = ext === 'pdf' ? 'raw' : 'image';
+    const downloadUrl = cloudinaryPrivateDownloadUrl(resourceType, legacyCloud[1]!, ext, 'upload');
     const upstream = await fetch(downloadUrl, { signal: AbortSignal.timeout(15_000) });
     if (!upstream.ok) throw notFound('File');
     const bytes = Buffer.from(await upstream.arrayBuffer());

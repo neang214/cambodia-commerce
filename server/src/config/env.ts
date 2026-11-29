@@ -37,9 +37,10 @@ if (!parsed.success) {
   process.exit(1);
 }
 const e = parsed.data;
-const requireOtp = e.NODE_ENV === 'production' ? true : (e.REQUIRE_OTP ?? true);
-if (e.NODE_ENV === 'production' && !e.OTP_WEBHOOK_URL) {
-  console.error('OTP_WEBHOOK_URL is required in production (it delivers SMS/email codes).');
+// Default false for easier testing; set REQUIRE_OTP=true with OTP_WEBHOOK_URL when ready for live SMS/email.
+const requireOtp = e.REQUIRE_OTP ?? false;
+if (e.NODE_ENV === 'production' && requireOtp && !e.OTP_WEBHOOK_URL) {
+  console.error('OTP_WEBHOOK_URL is required in production when REQUIRE_OTP=true (it delivers SMS/email codes).');
   process.exit(1);
 }
 if (e.NODE_ENV === 'production' && [e.JWT_ACCESS_SECRET, e.OTP_SECRET].some((s) => s.startsWith('change-me'))) {
@@ -50,12 +51,29 @@ if (e.NODE_ENV === 'production' && [e.JWT_ACCESS_SECRET, e.OTP_SECRET].some((s) 
 if (e.NODE_ENV === 'production' && !(e.CLOUDINARY_CLOUD_NAME && e.CLOUDINARY_API_KEY && e.CLOUDINARY_API_SECRET)) {
   console.warn('Cloudinary is not configured: uploads are stored on local disk and are lost if the disk is not persistent.');
 }
+
+/**
+ * Supports exact origins and safe subdomain wildcards like `https://*.vercel.app`.
+ * Bare `*` is ignored because credentialed CORS must never allow arbitrary origins.
+ */
+export function parseCorsOrigin(raw: string): string | RegExp | null {
+  const cleaned = raw.trim().replace(/\/+$/, '');
+  if (!cleaned || cleaned === '*') return null;
+  if (cleaned.includes('*')) {
+    const escaped = cleaned.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]+');
+    return new RegExp(`^${escaped}$`);
+  }
+  return cleaned;
+}
+
 const rawCorsOrigins = e.CORS_ORIGINS.split(',')
   .map((s) => s.trim().replace(/\/+$/, ''))
   .filter(Boolean);
+const corsOrigins = rawCorsOrigins.map(parseCorsOrigin).filter((o): o is string | RegExp => o !== null);
 
 const apiHost = new URL(e.PUBLIC_BASE_URL).hostname;
 const hasCrossSiteOrigin = rawCorsOrigins.some((origin) => {
+  if (origin.includes('*')) return true;
   try {
     return new URL(origin).hostname !== apiHost;
   } catch {
@@ -77,7 +95,7 @@ export const env = {
   isTest: e.NODE_ENV === 'test',
   cookieSecure,
   uploadDir: path.resolve(e.UPLOAD_DIR),
-  corsOrigins: rawCorsOrigins,
+  corsOrigins,
   cloudinary:
     e.CLOUDINARY_CLOUD_NAME && e.CLOUDINARY_API_KEY && e.CLOUDINARY_API_SECRET
       ? {

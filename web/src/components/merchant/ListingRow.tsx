@@ -1,4 +1,4 @@
-import { CheckCircle2, Tag } from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff, Tag } from 'lucide-react';
 import { formatKhr, formatUsd, stockLabel } from '../../lib/format';
 import type { EditingPrice } from '../../hooks/useMerchantCenter';
 import type { Currency, ManagedListing, StockStatus } from '../../types/api';
@@ -10,6 +10,7 @@ interface ListingRowProps {
   onSavePrice: (input: { id: string; currency: Currency; price: number }) => void;
   onConfirmPrice: (id: string) => void;
   onStockChange: (input: { id: string; stockStatus: StockStatus }) => void;
+  onToggleActive?: (input: { id: string; isActive: boolean }) => void;
 }
 
 export function ListingRow({
@@ -19,6 +20,7 @@ export function ListingRow({
   onSavePrice,
   onConfirmPrice,
   onStockChange,
+  onToggleActive,
 }: ListingRowProps) {
   const badge = stockLabel(l.stockStatus);
   const isEditing = editingPrice?.id === l.id;
@@ -117,6 +119,21 @@ export function ListingRow({
               <option value="OUT_OF_STOCK">Out of stock</option>
               <option value="PREORDER">Preorder</option>
             </select>
+            {onToggleActive && (
+              <button
+                type="button"
+                onClick={() => onToggleActive({ id: l.id, isActive: !l.isActive })}
+                title={l.isActive ? 'Hide listing from buyers' : 'Restore listing'}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-medium ${
+                  l.isActive
+                    ? 'border-zinc-200 text-zinc-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700'
+                    : 'border-teal-200 bg-teal-50 text-teal-700 hover:bg-teal-100'
+                }`}
+              >
+                {l.isActive ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                {l.isActive ? 'Hide' : 'Show'}
+              </button>
+            )}
           </>
         )}
       </div>

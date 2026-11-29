@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Clock, Flag, MapPin, MessageCircle, Percent, Phone, Send, ShieldCheck, Star, Store, Tag } from 'lucide-react';
+import { Clock, Flag, MapPin, MessageCircle, Percent, Phone, Reply, Send, ShieldCheck, Star, Store, Tag, Trash2 } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { formatMinuteOfDay, stockLabel } from '../lib/format';
@@ -23,6 +23,8 @@ export function BranchPage() {
   const [reviewErr, setReviewErr] = useState('');
   const [chatErr, setChatErr] = useState('');
   const [reportOpen, setReportOpen] = useState(false);
+  const [replyingId, setReplyingId] = useState<string | null>(null);
+  const [replyDraft, setReplyDraft] = useState('');
 
   const branch = useQuery({
     queryKey: ['branch', idOrSlug],
@@ -73,6 +75,25 @@ export function BranchPage() {
     onError: (err) => setReviewErr(err instanceof ApiError ? err.message : 'Could not post review'),
   });
 
+  const deleteReview = useMutation({
+    mutationFn: (reviewId: string) => api(`/reviews/${reviewId}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['branch', branchId, 'reviews'] });
+      queryClient.invalidateQueries({ queryKey: ['branch', idOrSlug] });
+    },
+  });
+
+  const replyToReview = useMutation({
+    mutationFn: ({ reviewId, reply }: { reviewId: string; reply: string }) =>
+      api(`/reviews/${reviewId}/reply`, { method: 'PUT', body: { reply } }),
+    onSuccess: () => {
+      setReplyingId(null);
+      setReplyDraft('');
+      queryClient.invalidateQueries({ queryKey: ['branch', branchId, 'reviews'] });
+    },
+    onError: (err) => setReviewErr(err instanceof ApiError ? err.message : 'Could not send reply'),
+  });
+
   const startChat = async () => {
     if (!branch.data) return;
     if (!user) {
@@ -94,6 +115,15 @@ export function BranchPage() {
   }
 
   const b = branch.data;
+  const canReplyReviews = Boolean(
+    user?.memberships.some(
+      (m) =>
+        m.merchantId === b.merchantId &&
+        m.status === 'ACTIVE' &&
+        m.permissions.includes('REPLY_REVIEWS') &&
+        (m.allBranches || m.branchAccess.some((ba) => ba.branchId === b.id)),
+    ),
+  );
 
   const onPostReview = (e: FormEvent) => {
     e.preventDefault();
@@ -311,16 +341,66 @@ export function BranchPage() {
                 <div key={rev.id} className="rounded-xl border border-zinc-200/90 bg-white p-4">
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate text-sm font-semibold text-zinc-900">{rev.author.displayName}</span>
-                    <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-amber-600">
-                      <Star className="h-3.5 w-3.5 fill-amber-400" />
-                      {rev.rating}.0
-                    </span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-amber-600">
+                        <Star className="h-3.5 w-3.5 fill-amber-400" />
+                        {rev.rating}.0
+                      </span>
+                      {user?.id === rev.author.id && (
+                        <button
+                          type="button"
+                          onClick={() => deleteReview.mutate(rev.id)}
+                          aria-label="Delete my review"
+                          className="rounded p-1 text-zinc-400 hover:bg-rose-50 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                   {rev.title && <div className="mt-1 text-sm font-medium text-zinc-900">{rev.title}</div>}
                   {rev.body && <p className="mt-1 text-xs leading-relaxed text-zinc-500">{rev.body}</p>}
                   {rev.merchantReply && (
-                    <div className="mt-3 rounded-md bg-zinc-50 p-3 text-xs text-zinc-700">
+                    <div className="mt-3 rounded-lg bg-zinc-50 p-3 text-xs text-zinc-700">
                       <span className="font-semibold text-zinc-900">Shop reply:</span> {rev.merchantReply}
+                    </div>
+                  )}
+                  {canReplyReviews && replyingId !== rev.id && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReplyingId(rev.id);
+                        setReplyDraft(rev.merchantReply ?? '');
+                      }}
+                      className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline"
+                    >
+                      <Reply className="h-3 w-3" />
+                      {rev.merchantReply ? 'Edit reply' : 'Reply as shop'}
+                    </button>
+                  )}
+                  {canReplyReviews && replyingId === rev.id && (
+                    <div className="mt-2.5 flex gap-2">
+                      <input
+                        value={replyDraft}
+                        onChange={(e) => setReplyDraft(e.target.value)}
+                        placeholder="Write your shop reply…"
+                        className="min-w-0 flex-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={!replyDraft.trim() || replyToReview.isPending}
+                        onClick={() => replyToReview.mutate({ reviewId: rev.id, reply: replyDraft.trim() })}
+                        className="rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+                      >
+                        Send
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setReplyingId(null)}
+                        className="rounded-lg px-2 py-1.5 text-xs text-zinc-500 hover:bg-zinc-100"
+                      >
+                        Cancel
+                      </button>
                     </div>
                   )}
                 </div>

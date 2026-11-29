@@ -3,6 +3,7 @@
  * The exchange rate, zone codes, shops and prices are placeholders, not real data.
  */
 import 'dotenv/config';
+import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { PrismaClient, type Currency, type StockStatus, type VerificationTier, type ZoneType } from '@prisma/client';
 
@@ -16,17 +17,20 @@ async function main() {
   if (ADMIN_PHONE && ADMIN_PASSWORD) {
     if (!/^\+[1-9]\d{6,14}$/.test(ADMIN_PHONE)) throw new Error('ADMIN_PHONE must look like +85512345678');
     if (ADMIN_PASSWORD.length < 8) throw new Error('ADMIN_PASSWORD needs 8 characters or more');
-    await prisma.user.upsert({
-      where: { phone: ADMIN_PHONE },
-      create: {
-        phone: ADMIN_PHONE,
-        displayName: 'Admin',
-        role: 'ADMIN',
-        phoneVerifiedAt: new Date(),
-        passwordHash: await bcrypt.hash(ADMIN_PASSWORD, 12),
-      },
-      update: { role: 'ADMIN' },
-    });
+    const existingAdmin = await prisma.user.findUnique({ where: { phone: ADMIN_PHONE } });
+    if (!existingAdmin) {
+      await prisma.user.create({
+        data: {
+          phone: ADMIN_PHONE,
+          displayName: 'Admin',
+          role: 'ADMIN',
+          phoneVerifiedAt: new Date(),
+          passwordHash: await bcrypt.hash(ADMIN_PASSWORD, 12),
+        },
+      });
+    } else if (existingAdmin.role !== 'ADMIN') {
+      throw new Error(`Refusing to promote existing non-admin account ${ADMIN_PHONE} to ADMIN`);
+    }
   }
 
   // 1. Exchange rate
@@ -133,8 +137,9 @@ async function main() {
     brandIds[slug] = b.id;
   }
 
-  // 5. Demo users (password for all demo accounts: password123)
-  const demoPass = await bcrypt.hash('password123', 10);
+  // 5. Demo users (set DEMO_PASSWORD in .env, or a fresh random dev password is generated)
+  const demoPasswordPlain = process.env.DEMO_PASSWORD || randomBytes(9).toString('base64url');
+  const demoPass = await bcrypt.hash(demoPasswordPlain, 10);
   const upsertUser = (phone: string, displayName: string, role: 'BUYER' | 'MERCHANT') =>
     prisma.user.upsert({
       where: { phone },
@@ -733,7 +738,7 @@ async function main() {
   console.log(
     `Seed complete: 3 provinces, 6 districts, ${Object.keys(catIds).length} categories, ${brands.length} brands, ${Object.keys(branchBySlug).length} branches, ${catalog.length} products, ${Object.keys(listingByKey).length} listings.`,
   );
-  console.log('Demo accounts (password: password123):');
+  console.log(`Demo accounts (password: ${demoPasswordPlain}):`);
   console.log('  Merchant: +85512000001, +85512000002, +85512000003');
   console.log('  Buyer:    +85512000004, +85512000005');
 }

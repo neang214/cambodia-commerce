@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { Home, MapPin, MessageCircle, Settings, Store, User as UserIcon } from 'lucide-react';
+import { Home, MapPin, MessageCircle, Settings, ShoppingBasket, Store, User as UserIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useCompareBasket } from '../context/CompareBasketContext';
 import { t } from '../lib/i18n';
 import { NotificationBell } from './NotificationBell';
 import type { Currency } from '../types/api';
@@ -9,6 +10,7 @@ const CURRENCIES: Currency[] = ['USD', 'KHR'];
 
 export function Layout() {
   const { user, loading, locale, currency, setCurrency } = useAuth();
+  const { items: basketItems } = useCompareBasket();
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
     `inline-flex items-center rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors ${
@@ -48,7 +50,7 @@ export function Layout() {
 
             <nav className="hidden items-center gap-1 md:flex">
               <NavLink to="/" end className={navClass}>
-                Catalog
+                {t(locale, 'catalog')}
               </NavLink>
               <NavLink to="/nearby" className={navClass}>
                 {t(locale, 'nearby')}
@@ -61,7 +63,7 @@ export function Layout() {
               </NavLink>
               {(user?.role === 'ADMIN' || user?.role === 'MODERATOR') && (
                 <NavLink to="/admin" className={navClass}>
-                  Admin
+                  {t(locale, 'admin')}
                 </NavLink>
               )}
             </nav>
@@ -82,6 +84,20 @@ export function Layout() {
                 </button>
               ))}
             </div>
+
+            <Link
+              to="/compare"
+              className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900"
+              aria-label={t(locale, 'compare')}
+              title={t(locale, 'compare')}
+            >
+              <ShoppingBasket className="h-3.5 w-3.5" />
+              {basketItems.length > 0 && (
+                <span className="tabular absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-teal-700 px-1 text-[10px] font-semibold text-white">
+                  {basketItems.length}
+                </span>
+              )}
+            </Link>
 
             <NotificationBell />
 

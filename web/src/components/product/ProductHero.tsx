@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Check, Tag } from 'lucide-react';
-import { localizedName } from '../../lib/i18n';
+import { Check, ShoppingBasket, Tag } from 'lucide-react';
+import { useCompareBasket } from '../../context/CompareBasketContext';
+import { localizedName, t } from '../../lib/i18n';
 import { PriceHistoryChart } from '../PriceHistoryChart';
 import { BestPriceCallout } from './BestPriceCallout';
 import type { Locale, PriceSnapshot, ProductDetail, ProductOffer } from '../../types/api';
@@ -29,6 +30,8 @@ export function ProductHero({
   onStartChat,
 }: ProductHeroProps) {
   const [selectedIdx, setSelectedIdx] = useState(0);
+  const { add, remove, has } = useCompareBasket();
+  const inBasket = has(p.id);
   const images = p.media.map((m) => m.media.url).filter(Boolean);
   const activeImage = images[selectedIdx] ?? images[0];
 
@@ -67,10 +70,28 @@ export function ProductHero({
             {p.brand && <span>/ {p.brand.name}</span>}
             {p.sizeLabel && <span>/ {p.sizeLabel}</span>}
           </div>
-          <h1 className="mt-1.5 text-xl font-bold tracking-tight leading-tight text-zinc-900 sm:text-3xl">
-            {localizedName(locale, p.nameEn, p.nameKm)}
-          </h1>
-          {p.nameKm && locale !== 'KM' && <p className="mt-1 text-sm text-zinc-500">{p.nameKm}</p>}
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="mt-1.5 text-xl font-bold tracking-tight leading-tight text-zinc-900 sm:text-3xl">
+                {localizedName(locale, p.nameEn, p.nameKm)}
+              </h1>
+              {p.nameKm && locale !== 'KM' && <p className="mt-1 text-sm text-zinc-500">{p.nameKm}</p>}
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                inBasket ? remove(p.id) : add({ id: p.id, slug: p.slug, nameEn: p.nameEn, nameKm: p.nameKm, imageUrl: images[0] ?? null })
+              }
+              className={`mt-1 inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                inBasket
+                  ? 'border-teal-700 bg-teal-50 text-teal-700'
+                  : 'border-zinc-200 bg-white text-zinc-700 hover:border-teal-600 hover:text-teal-700'
+              }`}
+            >
+              <ShoppingBasket className="h-3.5 w-3.5" />
+              {inBasket ? t(locale, 'inBasket') : t(locale, 'addToBasket')}
+            </button>
+          </div>
         </div>
 
         {p.description && <p className="text-sm leading-relaxed text-zinc-500">{p.description}</p>}

@@ -29,10 +29,14 @@ export function MerchantPage() {
     );
   }
 
+  // Brand-new sellers with 0 businesses immediately see the create-business form (including on phones).
+  const hasNoBusiness = m.merchants.isSuccess && (m.merchants.data?.data.length ?? 0) === 0;
+  const activeTab = hasNoBusiness ? 'new' : m.tab;
+
   return (
     <div className="min-w-0 space-y-5">
       <MerchantHeader
-        tab={m.tab}
+        tab={activeTab}
         onTabChange={m.changeTab}
         merchants={m.merchants.data?.data}
         activeMerchantId={m.activeMerchantId}
@@ -47,7 +51,7 @@ export function MerchantPage() {
       )}
       {m.error && <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">{m.error}</div>}
 
-      {m.tab === 'new' && (
+      {activeTab === 'new' && (
         <NewBusinessForm
           businessName={m.businessName}
           onBusinessNameChange={m.setBusinessName}
@@ -58,9 +62,9 @@ export function MerchantPage() {
         />
       )}
 
-      {m.tab === 'insights' && m.activeMerchantId && m.insights.data && <InsightsPanel insights={m.insights.data} />}
+      {activeTab === 'insights' && m.activeMerchantId && m.insights.data && <InsightsPanel insights={m.insights.data} />}
 
-      {m.tab === 'listings' && m.activeMerchantId && (
+      {activeTab === 'listings' && m.activeMerchantId && (
         <BranchListingsPanel
           branches={m.branches.data?.data}
           activeBranchId={m.activeBranchId}
@@ -71,21 +75,22 @@ export function MerchantPage() {
           onSavePrice={(input) => m.updatePrice.mutate(input)}
           onConfirmPrice={(id) => m.confirmPrice.mutate(id)}
           onStockChange={(input) => m.updateStock.mutate(input)}
+          onToggleActive={(input) => m.toggleListingActive.mutate(input)}
           onToast={m.showToast}
         />
       )}
 
-      {m.tab === 'branches' && m.activeMerchantId && (
+      {activeTab === 'branches' && m.activeMerchantId && (
         <BranchesPanel merchantId={m.activeMerchantId} branches={m.branches.data?.data} onToast={m.showToast} />
       )}
 
-      {m.tab === 'promotions' && m.activeMerchantId && (
+      {activeTab === 'promotions' && m.activeMerchantId && (
         <PromotionsPanel merchantId={m.activeMerchantId} listings={m.listings.data?.data} onToast={m.showToast} />
       )}
 
-      {m.tab === 'team' && m.activeMerchantId && <TeamPanel merchantId={m.activeMerchantId} onToast={m.showToast} />}
+      {activeTab === 'team' && m.activeMerchantId && <TeamPanel merchantId={m.activeMerchantId} onToast={m.showToast} />}
 
-      {m.tab === 'verification' && m.activeMerchantId && (
+      {activeTab === 'verification' && m.activeMerchantId && (
         <VerificationPanel merchantId={m.activeMerchantId} branches={m.branches.data?.data} onToast={m.showToast} />
       )}
     </div>

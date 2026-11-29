@@ -54,8 +54,10 @@ docker-compose.yml    PostgreSQL 16 + PostGIS (and optional Redis under --profil
 
 ## Security & scaling notes
 
-- **Browser auth**: Web clients send `X-Client: web` and keep access tokens in memory only; refresh tokens are stored in an `httpOnly` cookie scoped to `/api/v1/auth` with single-use rotation and reuse detection. Native clients omit `X-Client: web` and receive the refresh token in JSON.
+- **Auth**: Access (15m) and single-use rotating refresh tokens (30d) are persisted in `localStorage` with cross-tab `storage` sync and `navigator.locks` rotation (plus an optional `httpOnly` cookie for same-origin deployments). `REQUIRE_OTP` defaults to `false` for frictionless testing; set `REQUIRE_OTP=true` and `OTP_WEBHOOK_URL` before launching to real public users.
+- **CORS**: `CORS_ORIGINS` supports comma-separated exact origins and subdomain wildcards (e.g. `https://*.vercel.app`); bare `*` is ignored for credentialed requests.
 - **Horizontal scaling**: Set `REDIS_URL` to share Express rate limits, chat/socket throttles, and Socket.IO pub/sub across API instances. Background jobs coordinate via PostgreSQL transaction advisory locks (`pg_try_advisory_xact_lock`).
-- **Media storage**: Configure `CLOUDINARY_*` in production so uploads do not depend on local disk.
+- **Media storage**: Configure `CLOUDINARY_*` in production so uploads do not depend on local disk. Private verification and chat files use authenticated Cloudinary delivery.
+- **Deployment**: A multi-stage production container is included at `server/Dockerfile`.
 
 See [server/README.md](server/README.md), [server/API.md](server/API.md), and [web/README.md](web/README.md) for details.
