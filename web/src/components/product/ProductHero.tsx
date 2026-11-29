@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Check, ShoppingBasket, Tag } from 'lucide-react';
+import { Check, Heart, ShoppingBasket, Tag } from 'lucide-react';
 import { useCompareBasket } from '../../context/CompareBasketContext';
+import { useFavorites } from '../../context/FavoritesContext';
 import { localizedName, t } from '../../lib/i18n';
 import { PriceHistoryChart } from '../PriceHistoryChart';
 import { BestPriceCallout } from './BestPriceCallout';
@@ -31,7 +32,9 @@ export function ProductHero({
 }: ProductHeroProps) {
   const [selectedIdx, setSelectedIdx] = useState(0);
   const { add, remove, has } = useCompareBasket();
+  const { isProductSaved, toggleProduct } = useFavorites();
   const inBasket = has(p.id);
+  const saved = isProductSaved(p.id);
   const images = p.media.map((m) => m.media.url).filter(Boolean);
   const activeImage = images[selectedIdx] ?? images[0];
 
@@ -77,20 +80,33 @@ export function ProductHero({
               </h1>
               {p.nameKm && locale !== 'KM' && <p className="mt-1 text-sm text-zinc-500">{p.nameKm}</p>}
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                inBasket ? remove(p.id) : add({ id: p.id, slug: p.slug, nameEn: p.nameEn, nameKm: p.nameKm, imageUrl: images[0] ?? null })
-              }
-              className={`mt-1 inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                inBasket
-                  ? 'border-teal-700 bg-teal-50 text-teal-700'
-                  : 'border-zinc-200 bg-white text-zinc-700 hover:border-teal-600 hover:text-teal-700'
-              }`}
-            >
-              <ShoppingBasket className="h-3.5 w-3.5" />
-              {inBasket ? t(locale, 'inBasket') : t(locale, 'addToBasket')}
-            </button>
+            <div className="mt-1 flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => toggleProduct({ id: p.id, slug: p.slug, nameEn: p.nameEn, nameKm: p.nameKm, imageUrl: images[0] ?? null })}
+                aria-label={saved ? 'Unsave product' : 'Save product'}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  saved ? 'border-rose-200 bg-rose-50 text-rose-600' : 'border-zinc-200 bg-white text-zinc-600 hover:border-rose-300'
+                }`}
+              >
+                <Heart className={`h-3.5 w-3.5 ${saved ? 'fill-rose-500 text-rose-500' : ''}`} />
+                {saved ? 'Saved' : 'Save'}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  inBasket ? remove(p.id) : add({ id: p.id, slug: p.slug, nameEn: p.nameEn, nameKm: p.nameKm, imageUrl: images[0] ?? null })
+                }
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  inBasket
+                    ? 'border-teal-700 bg-teal-50 text-teal-700'
+                    : 'border-zinc-200 bg-white text-zinc-700 hover:border-teal-600 hover:text-teal-700'
+                }`}
+              >
+                <ShoppingBasket className="h-3.5 w-3.5" />
+                {inBasket ? t(locale, 'inBasket') : t(locale, 'addToBasket')}
+              </button>
+            </div>
           </div>
         </div>
 

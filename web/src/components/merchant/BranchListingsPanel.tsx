@@ -1,6 +1,7 @@
 import { Package, RefreshCw } from 'lucide-react';
 import { ListingRow } from './ListingRow';
 import { AddListingPanel } from './AddListingPanel';
+import { BulkPricePanel } from './BulkPricePanel';
 import type { EditingPrice } from '../../hooks/useMerchantCenter';
 import type { Currency, ManagedListing, MerchantBranch, StockStatus } from '../../types/api';
 
@@ -56,7 +57,14 @@ export function BranchListingsPanel({
         </div>
       </div>
 
-      {activeBranchId && <AddListingPanel branchId={activeBranchId} onSuccess={onToast} />}
+      {activeBranchId && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <AddListingPanel branchId={activeBranchId} onSuccess={onToast} />
+            {!!listings?.length && <BulkPricePanel branchId={activeBranchId} listings={listings} onSuccess={onToast} />}
+          </div>
+        </div>
+      )}
 
       {!listings?.length ? (
         <p className="text-xs text-zinc-500">No listings found for this branch yet.</p>

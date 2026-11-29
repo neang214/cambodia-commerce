@@ -223,6 +223,17 @@ export interface ChatRoom {
   branch?: { id: string; name: string; nameKm: string | null; slug: string; merchant: { logoUrl: string | null } };
 }
 
+export interface ChatListingSnapshot {
+  productId: string;
+  nameEn: string;
+  nameKm: string | null;
+  branchName: string;
+  imageUrl: string | null;
+  priceUsd: string;
+  priceKhr: number;
+  originalCurrency: Currency;
+}
+
 export interface ChatMessage {
   id: string;
   roomId: string;
@@ -230,11 +241,20 @@ export interface ChatMessage {
   senderSide: 'BUYER' | 'MERCHANT' | 'SYSTEM';
   type: 'TEXT' | 'IMAGE' | 'RECEIPT' | 'LISTING_CARD' | 'SYSTEM';
   body: string | null;
+  listingId?: string | null;
+  listingSnapshot?: ChatListingSnapshot | null;
+  replyTo?: {
+    id: string;
+    body: string | null;
+    senderSide: 'BUYER' | 'MERCHANT' | 'SYSTEM';
+    type: string;
+    deletedAt: string | null;
+  } | null;
   createdAt: string;
   editedAt: string | null;
   deletedAt: string | null;
   readAt: string | null;
-  attachments?: { mediaId: string; kind: string }[];
+  attachments?: { mediaId: string; kind: string; media?: { mimeType: string } }[];
   reactions: { userId: string; emoji: string }[];
 }
 

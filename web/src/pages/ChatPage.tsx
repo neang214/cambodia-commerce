@@ -1,35 +1,77 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, ArrowLeft, ImagePlus, MessageCircle, Send, Store } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Check,
+  FileText,
+  ImagePlus,
+  MessageCircle,
+  Pencil,
+  Receipt,
+  Reply,
+  Send,
+  Store,
+  Tag,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { api, ApiError, uploadMedia } from '../lib/api';
 import { getSocket } from '../lib/socket';
 import { useAuth } from '../context/AuthContext';
+import { formatPrimaryPrice } from '../lib/format';
 import { localizedName } from '../lib/i18n';
-import type { ChatMessage, ChatRoom, MerchantAccount, MerchantBranch } from '../types/api';
+import type { BranchListingItem, ChatMessage, ChatRoom, MerchantAccount, MerchantBranch } from '../types/api';
 
-function ChatAttachmentImage({ mediaId }: { mediaId: string }) {
+const QUICK_REACTIONS = ['👍', '❤️', '🙏', '🔥'];
+
+function ChatAttachment({ mediaId, mimeType, kind }: { mediaId: string; mimeType?: string; kind: string }) {
   const signed = useQuery({
     queryKey: ['media', 'signed', mediaId],
     queryFn: () => api<{ url: string }>(`/media/${mediaId}/url`),
     staleTime: 4 * 60_000,
   });
   if (!signed.data?.url) return <div className="h-32 w-44 animate-pulse rounded-lg bg-black/10" />;
+  const isPdf = mimeType === 'application/pdf';
+  if (isPdf) {
+    return (
+      <a
+        href={signed.data.url}
+        target="_blank"
+        rel="noreferrer"
+        className="inline-flex items-center gap-2 rounded-lg border border-black/10 bg-white/90 px-3 py-2 text-xs font-medium text-zinc-800 hover:bg-white"
+      >
+        <FileText className="h-4 w-4 text-teal-700" />
+        Open {kind === 'RECEIPT' ? 'receipt PDF' : 'document'}
+      </a>
+    );
+  }
   return (
-    <a href={signed.data.url} target="_blank" rel="noreferrer">
-      <img src={signed.data.url} alt="Attachment" className="max-h-56 rounded-lg object-cover" />
+    <a href={signed.data.url} target="_blank" rel="noreferrer" className="block">
+      {kind === 'RECEIPT' && (
+        <span className="mb-1 inline-flex items-center gap-1 rounded bg-black/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide">
+          <Receipt className="h-2.5 w-2.5" />
+          Receipt
+        </span>
+      )}
+      <img src={signed.data.url} alt={kind === 'RECEIPT' ? 'Receipt' : 'Attachment'} className="max-h-56 rounded-lg object-cover" />
     </a>
   );
 }
 
 export function ChatPage() {
-  const { user, loading, locale } = useAuth();
+  const { user, loading, locale, currency } = useAuth();
   const [params, setParams] = useSearchParams();
   const activeRoomId = params.get('roomId') ?? '';
   const selectedBranchId = params.get('branchId') ?? '';
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState('');
+  const [showProductPicker, setShowProductPicker] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
   const queryClient = useQueryClient();
 
@@ -60,24 +102,34 @@ export function ChatPage() {
         query: { limit: 50, branchId: selectedBranchId || undefined },
       }),
     enabled: Boolean(user),
+    refetchInterval: 30_000,
+  });
+
+  const activeRoom = rooms.data?.data.find((r) => r.id === activeRoomId);
+
+  const branchListings = useQuery({
+    queryKey: ['branches', activeRoom?.branchId, 'listings', 'chat-picker'],
+    queryFn: () => api<{ data: BranchListingItem[] }>(`/branches/${activeRoom!.branchId}/listings`, { auth: false, query: { limit: 20 } }),
+    enabled: showProductPicker && Boolean(activeRoom?.branchId),
+    staleTime: 60_000,
   });
 
   const messages = useQuery({
     queryKey: ['chat', 'messages', activeRoomId],
-    queryFn: () => api<{ data: ChatMessage[] }>(`/chat/rooms/${activeRoomId}/messages`, { query: { limit: 50 } }),
+    queryFn: () => api<{ data: ChatMessage[] }>(`/chat/rooms/${activeRoomId}/messages`, { query: { limit: 60 } }),
     enabled: Boolean(user && activeRoomId),
   });
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !activeRoomId) return;
     const socket = getSocket();
     if (!socket) return;
 
     const onNew = (msg: ChatMessage) => {
-      queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] });
       if (msg.roomId === activeRoomId) {
         queryClient.invalidateQueries({ queryKey: ['chat', 'messages', activeRoomId] });
       }
+      queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] });
     };
 
     const onRoom = () => {
@@ -110,6 +162,37 @@ export function ChatPage() {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [orderedMessages.length, activeRoomId]);
 
+  const toggleReaction = useMutation({
+    mutationFn: ({ messageId, emoji, active }: { messageId: string; emoji: string; active: boolean }) =>
+      api(`/chat/messages/${messageId}/reactions`, {
+        method: active ? 'DELETE' : 'PUT',
+        body: { emoji },
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['chat', 'messages', activeRoomId] });
+    },
+  });
+
+  const editMessage = useMutation({
+    mutationFn: ({ messageId, body }: { messageId: string; body: string }) =>
+      api(`/chat/messages/${messageId}`, { method: 'PATCH', body: { body } }),
+    onSuccess: () => {
+      setEditingMsgId(null);
+      setEditDraft('');
+      void queryClient.invalidateQueries({ queryKey: ['chat', 'messages', activeRoomId] });
+    },
+    onError: (err) => setSendError(err instanceof ApiError ? err.message : 'Could not edit message'),
+  });
+
+  const deleteMessage = useMutation({
+    mutationFn: (messageId: string) => api(`/chat/messages/${messageId}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['chat', 'messages', activeRoomId] });
+      void queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] });
+    },
+    onError: (err) => setSendError(err instanceof ApiError ? err.message : 'Could not delete message'),
+  });
+
   if (loading) {
     return <div className="h-64 animate-pulse rounded-md bg-zinc-200/70" />;
   }
@@ -126,18 +209,23 @@ export function ChatPage() {
     );
   }
 
-  const send = async (e: FormEvent) => {
-    e.preventDefault();
-    const body = draft.trim();
-    if (!body || !activeRoomId || sending) return;
+  const dispatchMessage = async (payload: {
+    type: 'TEXT' | 'IMAGE' | 'RECEIPT' | 'LISTING_CARD';
+    body?: string;
+    mediaIds?: string[];
+    listingId?: string;
+    replyToId?: string;
+  }) => {
+    if (!activeRoomId || sending) return;
     setSending(true);
     setSendError('');
-    const payload = { roomId: activeRoomId, clientMessageId: crypto.randomUUID(), type: 'TEXT' as const, body };
+    const clientMessageId = crypto.randomUUID();
+    const wire = { roomId: activeRoomId, clientMessageId, ...payload };
     try {
       const socket = getSocket();
       if (socket?.connected) {
         await new Promise<void>((resolve, reject) => {
-          socket.emit('message:send', payload, (reply: { ok: boolean; error?: { message: string } }) => {
+          socket.emit('message:send', wire, (reply: { ok: boolean; error?: { message: string } }) => {
             if (reply?.ok) resolve();
             else reject(new Error(reply?.error?.message ?? 'Failed to send message'));
           });
@@ -145,12 +233,13 @@ export function ChatPage() {
       } else {
         await api(`/chat/rooms/${activeRoomId}/messages`, {
           method: 'POST',
-          body: { clientMessageId: payload.clientMessageId, type: 'TEXT', body },
+          body: { clientMessageId, ...payload },
         });
       }
-      setDraft('');
-      queryClient.invalidateQueries({ queryKey: ['chat', 'messages', activeRoomId] });
-      queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] });
+      setReplyTo(null);
+      setShowProductPicker(false);
+      void queryClient.invalidateQueries({ queryKey: ['chat', 'messages', activeRoomId] });
+      void queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] });
     } catch (err) {
       setSendError(err instanceof ApiError || err instanceof Error ? err.message : 'Failed to send message');
     } finally {
@@ -158,7 +247,19 @@ export function ChatPage() {
     }
   };
 
-  const onPickPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
+  const sendText = async (e: FormEvent) => {
+    e.preventDefault();
+    const body = draft.trim();
+    if (!body) return;
+    await dispatchMessage({
+      type: 'TEXT',
+      body,
+      ...(replyTo ? { replyToId: replyTo.id } : {}),
+    });
+    setDraft('');
+  };
+
+  const onPickAttachment = (kind: 'IMAGE' | 'RECEIPT') => async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || !activeRoomId || sending) return;
@@ -166,46 +267,32 @@ export function ChatPage() {
     setSendError('');
     try {
       const media = await uploadMedia(file, 'PRIVATE');
-      const payload = {
-        roomId: activeRoomId,
-        clientMessageId: crypto.randomUUID(),
-        type: 'IMAGE' as const,
+      setSending(false);
+      await dispatchMessage({
+        type: kind,
         mediaIds: [media.id],
-      };
-      const socket = getSocket();
-      if (socket?.connected) {
-        await new Promise<void>((resolve, reject) => {
-          socket.emit('message:send', payload, (reply: { ok: boolean; error?: { message: string } }) => {
-            if (reply?.ok) resolve();
-            else reject(new Error(reply?.error?.message ?? 'Failed to send photo'));
-          });
-        });
-      } else {
-        await api(`/chat/rooms/${activeRoomId}/messages`, {
-          method: 'POST',
-          body: { clientMessageId: payload.clientMessageId, type: 'IMAGE', mediaIds: payload.mediaIds },
-        });
-      }
-      queryClient.invalidateQueries({ queryKey: ['chat', 'messages', activeRoomId] });
-      queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] });
+        ...(replyTo ? { replyToId: replyTo.id } : {}),
+      });
     } catch (err) {
-      setSendError(err instanceof ApiError || err instanceof Error ? err.message : 'Could not send photo');
-    } finally {
+      setSendError(err instanceof ApiError || err instanceof Error ? err.message : 'Could not upload file');
       setSending(false);
     }
   };
 
-  const activeRoom = rooms.data?.data.find((r) => r.id === activeRoomId);
   const branches = shopBranches.data ?? [];
 
   const switchInbox = (branchId: string) => {
     setSendError('');
+    setReplyTo(null);
+    setShowProductPicker(false);
     if (branchId) setParams({ branchId });
     else setParams({});
   };
 
   const selectRoom = (roomId: string) => {
     setSendError('');
+    setReplyTo(null);
+    setShowProductPicker(false);
     if (selectedBranchId) setParams({ branchId: selectedBranchId, roomId });
     else setParams({ roomId });
   };
@@ -217,7 +304,6 @@ export function ChatPage() {
 
   return (
     <div className="space-y-3">
-      {/* Buyer vs Shop Inbox switcher (shown when user has merchant branches) */}
       {branches.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-zinc-200/90 bg-white px-4 py-2.5 text-xs">
           <span className="inline-flex items-center gap-1.5 font-semibold text-zinc-500">
@@ -251,7 +337,7 @@ export function ChatPage() {
         </div>
       )}
 
-      <div className="grid h-[calc(100dvh-13rem)] min-h-[360px] overflow-hidden rounded-xl border border-zinc-200/90 bg-white md:h-[70vh] md:grid-cols-3">
+      <div className="grid h-[calc(100dvh-13rem)] min-h-[380px] overflow-hidden rounded-xl border border-zinc-200/90 bg-white md:h-[72vh] md:grid-cols-3">
         <aside className={`min-h-0 overflow-y-auto border-zinc-200 md:border-r ${activeRoomId ? 'hidden md:block' : 'block'}`}>
           <div className="sticky top-0 border-b border-zinc-100 bg-white px-4 py-3 text-sm font-semibold text-zinc-900">
             {isShopInbox ? 'Shop Customer Messages' : 'Conversations'}
@@ -298,7 +384,7 @@ export function ChatPage() {
           )}
         </aside>
 
-        <section className={`flex min-h-0 flex-col md:col-span-2 ${activeRoomId ? 'flex' : 'hidden md:flex'}`}>
+        <section className={`relative flex min-h-0 flex-col md:col-span-2 ${activeRoomId ? 'flex' : 'hidden md:flex'}`}>
           {!activeRoomId ? (
             <div className="flex flex-1 items-center justify-center text-sm text-zinc-400">Select a conversation</div>
           ) : (
@@ -317,33 +403,220 @@ export function ChatPage() {
                 </span>
               </div>
 
-              <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-4">
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
                 {orderedMessages.map((m) => {
                   const mine = isShopInbox ? m.senderSide === 'MERCHANT' : m.senderId === user.id;
+                  const reactionCounts = Object.entries(
+                    m.reactions.reduce<Record<string, { count: number; mine: boolean }>>((acc, r) => {
+                      const entry = acc[r.emoji] ?? { count: 0, mine: false };
+                      entry.count += 1;
+                      if (r.userId === user.id) entry.mine = true;
+                      acc[r.emoji] = entry;
+                      return acc;
+                    }, {}),
+                  );
+
                   return (
-                    <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+                    <div key={m.id} className={`group flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
                       <div
-                        className={`max-w-[78%] break-words rounded-md px-4 py-2 text-sm ${
+                        className={`max-w-[82%] break-words rounded-lg px-3.5 py-2 text-sm ${
                           mine ? 'bg-teal-700 text-white' : 'bg-zinc-100 text-zinc-900'
                         }`}
                       >
+                        {m.replyTo && (
+                          <div
+                            className={`mb-1.5 rounded border-l-2 px-2 py-1 text-[11px] ${
+                              mine ? 'border-teal-200 bg-teal-800/60 text-teal-100' : 'border-zinc-400 bg-white/70 text-zinc-600'
+                            }`}
+                          >
+                            {m.replyTo.deletedAt ? 'Deleted message' : (m.replyTo.body ?? `[${m.replyTo.type}]`)}
+                          </div>
+                        )}
+
                         {m.deletedAt ? (
                           <span className="italic opacity-70">Message deleted</span>
+                        ) : editingMsgId === m.id ? (
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              value={editDraft}
+                              onChange={(e) => setEditDraft(e.target.value)}
+                              className="rounded border border-teal-200 bg-white px-2 py-1 text-xs text-zinc-900"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => editDraft.trim() && editMessage.mutate({ messageId: m.id, body: editDraft.trim() })}
+                              className="rounded bg-white/20 p-1 hover:bg-white/30"
+                              aria-label="Save edit"
+                            >
+                              <Check className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingMsgId(null)}
+                              className="rounded bg-white/20 p-1 hover:bg-white/30"
+                              aria-label="Cancel edit"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         ) : (
                           <div className="space-y-1.5">
+                            {m.listingSnapshot && (
+                              <Link
+                                to={`/products/${m.listingSnapshot.productId}`}
+                                className="flex items-center gap-2.5 rounded-lg border border-black/10 bg-white p-2 text-zinc-900 transition hover:bg-zinc-50"
+                              >
+                                {m.listingSnapshot.imageUrl && (
+                                  <img
+                                    src={m.listingSnapshot.imageUrl}
+                                    alt={m.listingSnapshot.nameEn}
+                                    className="h-11 w-11 shrink-0 rounded object-cover"
+                                  />
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <div className="truncate text-xs font-bold">
+                                    {localizedName(locale, m.listingSnapshot.nameEn, m.listingSnapshot.nameKm)}
+                                  </div>
+                                  <div className="truncate text-[11px] text-zinc-500">{m.listingSnapshot.branchName}</div>
+                                  <div className="tabular text-xs font-bold text-teal-700">
+                                    {formatPrimaryPrice(m.listingSnapshot.priceUsd, m.listingSnapshot.priceKhr, currency).primary}
+                                  </div>
+                                </div>
+                              </Link>
+                            )}
                             {m.attachments?.map((att) => (
-                              <ChatAttachmentImage key={att.mediaId} mediaId={att.mediaId} />
+                              <ChatAttachment key={att.mediaId} mediaId={att.mediaId} mimeType={att.media?.mimeType} kind={att.kind} />
                             ))}
                             {m.body && <div>{m.body}</div>}
-                            {!m.body && !m.attachments?.length && <span>[{m.type}]</span>}
+                            {!m.body && !m.attachments?.length && !m.listingSnapshot && <span>[{m.type}]</span>}
+                            {m.editedAt && <div className="text-[10px] opacity-70">(edited)</div>}
                           </div>
                         )}
                       </div>
+
+                      {!m.deletedAt && (
+                        <div className="mt-1 flex flex-wrap items-center gap-1">
+                          {reactionCounts.map(([emoji, info]) => (
+                            <button
+                              key={emoji}
+                              type="button"
+                              onClick={() => toggleReaction.mutate({ messageId: m.id, emoji, active: info.mine })}
+                              className={`inline-flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 text-[11px] ${
+                                info.mine ? 'border-teal-500 bg-teal-50 text-teal-800' : 'border-zinc-200 bg-white text-zinc-600'
+                              }`}
+                            >
+                              <span>{emoji}</span>
+                              {info.count > 1 && <span className="tabular font-semibold">{info.count}</span>}
+                            </button>
+                          ))}
+
+                          <div className="flex items-center gap-0.5 opacity-60 transition group-hover:opacity-100">
+                            {QUICK_REACTIONS.map((emoji) => {
+                              const already = m.reactions.some((r) => r.userId === user.id && r.emoji === emoji);
+                              return (
+                                <button
+                                  key={emoji}
+                                  type="button"
+                                  onClick={() => toggleReaction.mutate({ messageId: m.id, emoji, active: already })}
+                                  className="rounded px-1 text-[11px] hover:bg-zinc-100"
+                                  title={`React ${emoji}`}
+                                >
+                                  {emoji}
+                                </button>
+                              );
+                            })}
+                            <button
+                              type="button"
+                              onClick={() => setReplyTo(m)}
+                              className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                              title="Reply"
+                            >
+                              <Reply className="h-3 w-3" />
+                            </button>
+                            {mine && m.type === 'TEXT' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingMsgId(m.id);
+                                  setEditDraft(m.body ?? '');
+                                }}
+                                className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                                title="Edit message"
+                              >
+                                <Pencil className="h-3 w-3" />
+                              </button>
+                            )}
+                            {mine && (
+                              <button
+                                type="button"
+                                onClick={() => deleteMessage.mutate(m.id)}
+                                className="rounded p-1 text-zinc-400 hover:bg-rose-50 hover:text-rose-600"
+                                title="Delete message"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
                 <div ref={endRef} />
               </div>
+
+              {showProductPicker && activeRoom && (
+                <div className="max-h-52 shrink-0 overflow-y-auto border-t border-zinc-200 bg-zinc-50 p-3">
+                  <div className="mb-2 flex items-center justify-between text-xs font-semibold text-zinc-700">
+                    <span>Share a product from this shop</span>
+                    <button type="button" onClick={() => setShowProductPicker(false)} className="text-zinc-400 hover:text-zinc-700">
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  {branchListings.isLoading ? (
+                    <div className="text-xs text-zinc-500">Loading catalog…</div>
+                  ) : !branchListings.data?.data.length ? (
+                    <div className="text-xs text-zinc-500">No active listings found for this shop.</div>
+                  ) : (
+                    <div className="grid gap-1.5 sm:grid-cols-2">
+                      {branchListings.data.data.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          disabled={sending}
+                          onClick={() => void dispatchMessage({ type: 'LISTING_CARD', listingId: item.id })}
+                          className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-white p-2 text-left hover:border-teal-600"
+                        >
+                          {item.product.media[0]?.media.url ? (
+                            <img src={item.product.media[0].media.url} alt="" className="h-8 w-8 shrink-0 rounded object-cover" />
+                          ) : (
+                            <Tag className="h-4 w-4 shrink-0 text-zinc-400" />
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-xs font-medium text-zinc-900">
+                              {localizedName(locale, item.product.nameEn, item.product.nameKm)}
+                            </div>
+                            <div className="tabular text-[11px] font-semibold text-teal-700">
+                              {formatPrimaryPrice(item.finalPriceUsd, item.finalPriceKhr, currency).primary}
+                            </div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {replyTo && (
+                <div className="flex shrink-0 items-center justify-between gap-2 border-t border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs text-zinc-600">
+                  <span className="truncate">
+                    Replying to: <strong>{replyTo.body ?? `[${replyTo.type}]`}</strong>
+                  </span>
+                  <button type="button" onClick={() => setReplyTo(null)} className="text-zinc-400 hover:text-zinc-700">
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
 
               {sendError && (
                 <div className="flex shrink-0 items-center gap-2 border-t border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
@@ -352,7 +625,7 @@ export function ChatPage() {
                 </div>
               )}
 
-              <form onSubmit={send} className="flex shrink-0 items-center gap-2 border-t border-zinc-200 bg-white p-3">
+              <form onSubmit={sendText} className="flex shrink-0 items-center gap-1.5 border-t border-zinc-200 bg-white p-3">
                 <label
                   className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 hover:bg-zinc-50 hover:text-teal-700"
                   title="Send photo"
@@ -362,20 +635,45 @@ export function ChatPage() {
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
                     disabled={sending}
-                    onChange={onPickPhoto}
+                    onChange={onPickAttachment('IMAGE')}
                     className="hidden"
                   />
                 </label>
+                <label
+                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 hover:bg-zinc-50 hover:text-teal-700"
+                  title="Send receipt (image or PDF)"
+                >
+                  <Receipt className="h-4 w-4" />
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,application/pdf"
+                    disabled={sending}
+                    onChange={onPickAttachment('RECEIPT')}
+                    className="hidden"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowProductPicker((v) => !v)}
+                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
+                    showProductPicker
+                      ? 'border-teal-700 bg-teal-50 text-teal-700'
+                      : 'border-zinc-200 text-zinc-500 hover:bg-zinc-50 hover:text-teal-700'
+                  }`}
+                  title="Share product listing"
+                >
+                  <Tag className="h-4 w-4" />
+                </button>
                 <input
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder="Write a message…"
-                  className="min-w-0 flex-1 rounded-md border border-zinc-200 px-3.5 py-2 text-sm focus:border-teal-700 focus:outline-none"
+                  className="min-w-0 flex-1 rounded-md border border-zinc-200 px-3 py-2 text-sm focus:border-teal-700 focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={sending || !draft.trim()}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-teal-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
                 >
                   <Send className="h-4 w-4" />
                   Send

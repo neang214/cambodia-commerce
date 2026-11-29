@@ -3,6 +3,7 @@ import { useProductPage } from '../hooks/useProductPage';
 import { ProductHero } from '../components/product/ProductHero';
 import { OffersSection } from '../components/product/OffersSection';
 import { SimilarProducts } from '../components/product/SimilarProducts';
+import { AlertModal } from '../components/product/AlertModal';
 
 export function ProductPage() {
   const [searchParams] = useSearchParams();
@@ -13,6 +14,9 @@ export function ProductPage() {
     availableOnly,
     setAvailableOnly,
     alertSaved,
+    alertModalOpen,
+    setAlertModalOpen,
+    notifyAlertSaved,
     votedIds,
     product,
     offers,
@@ -70,6 +74,17 @@ export function ProductPage() {
 
       {/* Similar competing products in the same category */}
       <SimilarProducts categoryId={product.data.category.id} currentProductId={product.data.id} locale={locale} />
+
+      {alertModalOpen && (
+        <AlertModal
+          productId={product.data.id}
+          productName={product.data.nameEn}
+          currentPriceUsd={cheapest ? Number(cheapest.finalPriceUsd) : undefined}
+          currentPriceKhr={cheapest ? cheapest.finalPriceKhr : undefined}
+          onClose={() => setAlertModalOpen(false)}
+          onSuccess={notifyAlertSaved}
+        />
+      )}
     </div>
   );
 }

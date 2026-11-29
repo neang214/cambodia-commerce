@@ -1,9 +1,25 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Clock, Flag, MapPin, MessageCircle, Percent, Phone, Reply, Send, ShieldCheck, Star, Store, Tag, Trash2 } from 'lucide-react';
+import {
+  Clock,
+  Flag,
+  Heart,
+  MapPin,
+  MessageCircle,
+  Percent,
+  Phone,
+  Reply,
+  Send,
+  ShieldCheck,
+  Star,
+  Store,
+  Tag,
+  Trash2,
+} from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
+import { useFavorites } from '../context/FavoritesContext';
 import { formatMinuteOfDay, stockLabel } from '../lib/format';
 import { localizedName, t } from '../lib/i18n';
 import { PriceTag } from '../components/PriceTag';
@@ -17,6 +33,7 @@ export function BranchPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { locale, user } = useAuth();
+  const { isBranchSaved, toggleBranch } = useFavorites();
   const [rating, setRating] = useState(5);
   const [reviewTitle, setReviewTitle] = useState('');
   const [reviewBody, setReviewBody] = useState('');
@@ -201,6 +218,15 @@ export function BranchPage() {
               >
                 <MessageCircle className="h-4 w-4" />
                 {t(locale, 'startChat')}
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleBranch({ id: b.id, slug: b.slug, name: b.name, nameKm: b.nameKm })}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                aria-label="Save shop"
+                title="Save shop"
+              >
+                <Heart className={`h-4 w-4 ${isBranchSaved(b.id) ? 'fill-rose-500 text-rose-500' : ''}`} />
               </button>
               <button
                 type="button"

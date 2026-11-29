@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { Check, Flag, History, PackageCheck, ShieldAlert, ShieldCheck, Sliders, Users } from 'lucide-react';
+import { Building2, Check, Flag, History, PackageCheck, ShieldAlert, ShieldCheck, Sliders, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ModerationProductsTab } from '../components/admin/ModerationProductsTab';
+import { ModerationMerchantsTab } from '../components/admin/ModerationMerchantsTab';
 import { ModerationVerificationsTab } from '../components/admin/ModerationVerificationsTab';
 import { ModerationReportsTab } from '../components/admin/ModerationReportsTab';
 import { AdminUsersTab } from '../components/admin/AdminUsersTab';
 import { AdminCatalogFxTab } from '../components/admin/AdminCatalogFxTab';
 import { AdminAuditTab } from '../components/admin/AdminAuditTab';
 
-type AdminTab = 'products' | 'verifications' | 'reports' | 'users' | 'catalog' | 'audit';
+type AdminTab = 'products' | 'merchants' | 'verifications' | 'reports' | 'users' | 'catalog' | 'audit';
 
 export function AdminPage() {
   const { user, loading } = useAuth();
@@ -37,6 +38,7 @@ export function AdminPage() {
 
   const tabs: { key: AdminTab; label: string; icon: typeof PackageCheck; adminOnly?: boolean }[] = [
     { key: 'products', label: 'Pending Products', icon: PackageCheck },
+    { key: 'merchants', label: 'Merchants', icon: Building2 },
     { key: 'verifications', label: 'Verifications', icon: ShieldCheck },
     { key: 'reports', label: 'Reports', icon: Flag },
     { key: 'users', label: 'Users', icon: Users, adminOnly: true },
@@ -79,6 +81,7 @@ export function AdminPage() {
       </div>
 
       {tab === 'products' && <ModerationProductsTab onToast={showToast} />}
+      {tab === 'merchants' && <ModerationMerchantsTab onToast={showToast} />}
       {tab === 'verifications' && <ModerationVerificationsTab onToast={showToast} />}
       {tab === 'reports' && <ModerationReportsTab onToast={showToast} />}
       {tab === 'users' && isAdmin && <AdminUsersTab currentUserId={user.id} onToast={showToast} />}

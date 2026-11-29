@@ -12,9 +12,11 @@ interface PromotionRow {
   percentOff: string | null;
   amountOffUsd: string | null;
   amountOffKhr: number | null;
+  bundlePriceUsd: string | null;
+  bundlePriceKhr: number | null;
   startsAt: string;
   endsAt: string;
-  items: { listingId: string }[];
+  items: { listingId: string; quantity?: number; freeQuantity?: number }[];
 }
 
 interface PromotionsPanelProps {
@@ -27,8 +29,10 @@ export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPan
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [title, setTitle] = useState('');
-  const [type, setType] = useState<'PERCENTAGE' | 'FIXED_USD' | 'FIXED_KHR'>('PERCENTAGE');
+  const [type, setType] = useState<'PERCENTAGE' | 'FIXED_USD' | 'FIXED_KHR' | 'BUNDLE'>('PERCENTAGE');
   const [value, setValue] = useState('');
+  const [bundleQty, setBundleQty] = useState('2');
+  const [bundleFreeQty, setBundleFreeQty] = useState('1');
   const [days, setDays] = useState('7');
   const [selectedListings, setSelectedListings] = useState<string[]>([]);
   const [error, setError] = useState('');
@@ -52,9 +56,14 @@ export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPan
           ...(type === 'PERCENTAGE' ? { percentOff: amount } : {}),
           ...(type === 'FIXED_USD' ? { amountOffUsd: amount } : {}),
           ...(type === 'FIXED_KHR' ? { amountOffKhr: Math.round(amount) } : {}),
+          ...(type === 'BUNDLE' && amount > 0 ? { bundlePriceUsd: amount } : {}),
           startsAt: now.toISOString(),
           endsAt: end.toISOString(),
-          items: selectedListings.map((listingId) => ({ listingId })),
+          items: selectedListings.map((listingId) => ({
+            listingId,
+            quantity: type === 'BUNDLE' ? Math.max(1, Number(bundleQty) || 1) : 1,
+            freeQuantity: type === 'BUNDLE' ? Math.max(0, Number(bundleFreeQty) || 0) : 0,
+          })),
         },
       });
     },
@@ -84,8 +93,8 @@ export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPan
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !Number(value) || !selectedListings.length) {
-      setError('Enter a title, discount amount, and pick at least one listing.');
+    if (!title.trim() || !selectedListings.length || (type !== 'BUNDLE' && !Number(value))) {
+      setError('Enter a title, discount/bundle details, and pick at least one listing.');
       return;
     }
     createPromo.mutate();
@@ -97,9 +106,9 @@ export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPan
         <div>
           <h2 className="flex items-center gap-2 text-base font-bold text-zinc-900">
             <Percent className="h-4 w-4 text-teal-700" />
-            Promotions &amp; Discounts
+            Promotions &amp; Bundles
           </h2>
-          <p className="text-xs text-zinc-500">Create percentage or fixed discounts and publish them live.</p>
+          <p className="text-xs text-zinc-500">Create percentage, fixed discounts, or Buy X Get Y bundle offers.</p>
         </div>
         <button
           type="button"
@@ -121,28 +130,64 @@ export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPan
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Title (e.g. Weekend Sale)"
+              placeholder="Title (e.g. Buy 2 Get 1 Free)"
               className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs sm:col-span-2"
             />
             <select
               value={type}
-              onChange={(e) => setType(e.target.value as 'PERCENTAGE' | 'FIXED_USD' | 'FIXED_KHR')}
+              onChange={(e) => setType(e.target.value as 'PERCENTAGE' | 'FIXED_USD' | 'FIXED_KHR' | 'BUNDLE')}
               className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs"
             >
               <option value="PERCENTAGE">% off</option>
               <option value="FIXED_USD">$ USD off</option>
               <option value="FIXED_KHR">៛ KHR off</option>
+              <option value="BUNDLE">Bundle (Buy X Get Y)</option>
             </select>
             <input
               type="number"
               step="any"
-              required
+              required={type !== 'BUNDLE'}
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              placeholder={type === 'PERCENTAGE' ? 'e.g. 15' : type === 'FIXED_USD' ? 'e.g. 2.00' : 'e.g. 4000'}
+              placeholder={
+                type === 'PERCENTAGE'
+                  ? 'e.g. 15'
+                  : type === 'FIXED_USD'
+                    ? 'e.g. 2.00'
+                    : type === 'FIXED_KHR'
+                      ? 'e.g. 4000'
+                      : 'Bundle $ (opt.)'
+              }
               className="tabular rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs"
             />
           </div>
+
+          {type === 'BUNDLE' && (
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <label className="flex items-center gap-1.5 text-zinc-700">
+                Buy qty:
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={bundleQty}
+                  onChange={(e) => setBundleQty(e.target.value)}
+                  className="tabular w-16 rounded-lg border border-zinc-200 bg-white px-2 py-1"
+                />
+              </label>
+              <label className="flex items-center gap-1.5 text-zinc-700">
+                Free qty:
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={bundleFreeQty}
+                  onChange={(e) => setBundleFreeQty(e.target.value)}
+                  className="tabular w-16 rounded-lg border border-zinc-200 bg-white px-2 py-1"
+                />
+              </label>
+            </div>
+          )}
 
           <div className="flex items-center gap-2 text-xs">
             <span className="text-zinc-600">Duration (days):</span>
@@ -200,11 +245,13 @@ export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPan
                   <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-semibold text-zinc-700">{p.status}</span>
                 </div>
                 <div className="tabular mt-0.5 text-xs text-zinc-500">
-                  {p.percentOff
-                    ? `${p.percentOff}% off`
-                    : p.amountOffUsd
-                      ? `$${p.amountOffUsd} off`
-                      : `${p.amountOffKhr?.toLocaleString()} ៛ off`}{' '}
+                  {p.type === 'BUNDLE'
+                    ? `Bundle (Buy ${p.items[0]?.quantity ?? 1} + ${p.items[0]?.freeQuantity ?? 0} free)`
+                    : p.percentOff
+                      ? `${p.percentOff}% off`
+                      : p.amountOffUsd
+                        ? `$${p.amountOffUsd} off`
+                        : `${p.amountOffKhr?.toLocaleString()} ៛ off`}{' '}
                   · {p.items.length} item(s) · Ends {new Date(p.endsAt).toLocaleDateString()}
                 </div>
               </div>

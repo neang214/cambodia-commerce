@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Clock, Compass, ExternalLink, MapPin, Pencil, Plus, ShieldCheck } from 'lucide-react';
+import { Clock, Compass, ExternalLink, Image as ImageIcon, MapPin, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
+import { ImagePicker } from '../ImagePicker';
 import { LocationPickerMap } from './LocationPickerMap';
 import type { MerchantBranch } from '../../types/api';
 
@@ -59,6 +60,17 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
   // Opening hours state
   const [hoursBranchId, setHoursBranchId] = useState<string | null>(null);
   const [week, setWeek] = useState<DayHours[]>(defaultWeek);
+
+  // Special holiday hours state
+  const [specialDate, setSpecialDate] = useState('');
+  const [specialClosed, setSpecialClosed] = useState(true);
+  const [specialOpen, setSpecialOpen] = useState('09:00');
+  const [specialClose, setSpecialClose] = useState('17:00');
+  const [specialNote, setSpecialNote] = useState('');
+
+  // Branch photos gallery state
+  const [mediaBranchId, setMediaBranchId] = useState<string | null>(null);
+  const [gallery, setGallery] = useState<{ id: string; url: string }[]>([]);
 
   const provinces = useQuery({
     queryKey: ['zones', 'PROVINCE'],
@@ -154,6 +166,41 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
       onToast('Opening hours saved');
     },
     onError: (err) => setError(err instanceof ApiError ? err.message : 'Could not save opening hours'),
+  });
+
+  const saveSpecialHours = useMutation({
+    mutationFn: (branchId: string) =>
+      api(`/branches/${branchId}/special-hours`, {
+        method: 'PUT',
+        body: {
+          date: specialDate,
+          isClosed: specialClosed,
+          ...(specialClosed ? {} : { openMinute: toMinutes(specialOpen), closeMinute: toMinutes(specialClose) }),
+          note: specialNote.trim() || null,
+        },
+      }),
+    onSuccess: () => {
+      setSpecialDate('');
+      setSpecialNote('');
+      setError('');
+      onToast('Special holiday hours saved');
+    },
+    onError: (err) => setError(err instanceof ApiError ? err.message : 'Could not save special hours'),
+  });
+
+  const saveMedia = useMutation({
+    mutationFn: (branchId: string) =>
+      api(`/branches/${branchId}/media`, {
+        method: 'PUT',
+        body: { mediaIds: gallery.map((g) => g.id) },
+      }),
+    onSuccess: () => {
+      setMediaBranchId(null);
+      setGallery([]);
+      setError('');
+      onToast('Branch photo gallery updated');
+    },
+    onError: (err) => setError(err instanceof ApiError ? err.message : 'Could not save branch photos'),
   });
 
   const updateStatus = useMutation({
@@ -342,6 +389,7 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                     onClick={() => {
                       setHoursBranchId(hoursBranchId === b.id ? null : b.id);
                       setEditingBranch(null);
+                      setMediaBranchId(null);
                       setWeek(defaultWeek());
                     }}
                     className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
@@ -352,8 +400,22 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                   <button
                     type="button"
                     onClick={() => {
+                      setMediaBranchId(mediaBranchId === b.id ? null : b.id);
+                      setHoursBranchId(null);
+                      setEditingBranch(null);
+                      setGallery([]);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                  >
+                    <ImageIcon className="h-3 w-3" />
+                    Photos
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
                       setEditingBranch(editingBranch?.id === b.id ? null : b);
                       setHoursBranchId(null);
+                      setMediaBranchId(null);
                       setEditName(b.name);
                       setEditAddress(b.addressLine);
                       setEditPhone('');
@@ -478,6 +540,109 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                       className="rounded-lg px-2.5 py-1.5 text-xs text-zinc-500 hover:bg-zinc-200/70"
                     >
                       Cancel
+                    </button>
+                  </div>
+
+                  <div className="border-t border-zinc-200 pt-2.5">
+                    <div className="mb-2 text-xs font-semibold text-zinc-800">Special holiday / exception hours</div>
+                    <div className="grid gap-2 sm:grid-cols-4">
+                      <input
+                        type="date"
+                        value={specialDate}
+                        onChange={(e) => setSpecialDate(e.target.value)}
+                        className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs"
+                      />
+                      <label className="flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700">
+                        <input type="checkbox" checked={specialClosed} onChange={(e) => setSpecialClosed(e.target.checked)} />
+                        Closed all day
+                      </label>
+                      {!specialClosed && (
+                        <div className="flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs">
+                          <input
+                            type="time"
+                            value={specialOpen}
+                            onChange={(e) => setSpecialOpen(e.target.value)}
+                            className="w-20 text-xs"
+                          />
+                          <span>–</span>
+                          <input
+                            type="time"
+                            value={specialClose}
+                            onChange={(e) => setSpecialClose(e.target.value)}
+                            className="w-20 text-xs"
+                          />
+                        </div>
+                      )}
+                      <input
+                        value={specialNote}
+                        onChange={(e) => setSpecialNote(e.target.value)}
+                        placeholder="Note (e.g. Khmer New Year)"
+                        className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!specialDate || saveSpecialHours.isPending}
+                      onClick={() => saveSpecialHours.mutate(b.id)}
+                      className="mt-2 rounded-lg border border-teal-700 px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-50 disabled:opacity-50"
+                    >
+                      {saveSpecialHours.isPending ? 'Saving…' : 'Set special date'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {mediaBranchId === b.id && (
+                <div className="space-y-3 rounded-lg border border-zinc-200 bg-zinc-50 p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-zinc-800">
+                      Storefront photo gallery ({gallery.length}/5 — first image is cover)
+                    </span>
+                    <button type="button" onClick={() => setMediaBranchId(null)} className="text-xs text-zinc-500 hover:text-zinc-900">
+                      Close
+                    </button>
+                  </div>
+                  {gallery.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {gallery.map((img, i) => (
+                        <div key={img.id} className="relative h-16 w-16 overflow-hidden rounded-lg border border-zinc-200 bg-white">
+                          <img src={img.url} alt="" className="h-full w-full object-cover" />
+                          {i === 0 && (
+                            <span className="absolute bottom-0.5 left-0.5 rounded bg-zinc-900/80 px-1 text-[9px] font-semibold text-white">
+                              Cover
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setGallery((prev) => prev.filter((item) => item.id !== img.id))}
+                            className="absolute right-0.5 top-0.5 rounded bg-white/90 p-0.5 text-red-600 hover:bg-white"
+                            aria-label="Remove photo"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {gallery.length < 5 && (
+                    <ImagePicker
+                      value={null}
+                      label="Add storefront photo"
+                      onChange={(m) => {
+                        if (m && !gallery.some((g) => g.id === m.id)) {
+                          setGallery((prev) => [...prev, m]);
+                        }
+                      }}
+                    />
+                  )}
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={saveMedia.isPending}
+                      onClick={() => saveMedia.mutate(b.id)}
+                      className="rounded-lg bg-teal-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+                    >
+                      {saveMedia.isPending ? 'Saving…' : 'Save gallery'}
                     </button>
                   </div>
                 </div>

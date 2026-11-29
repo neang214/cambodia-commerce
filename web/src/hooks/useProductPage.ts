@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import type { ChatRoom, PriceSnapshot, ProductDetail, ProductOffer } from '../types/api';
@@ -11,11 +11,11 @@ export type VoteType = 'VERIFIED' | 'OUTDATED';
 export function useProductPage() {
   const { idOrSlug } = useParams();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const { locale, user } = useAuth();
   const [sort, setSort] = useState<OfferSort>('price');
   const [availableOnly, setAvailableOnly] = useState(false);
   const [alertSaved, setAlertSaved] = useState('');
+  const [alertModalOpen, setAlertModalOpen] = useState(false);
   const [votedIds, setVotedIds] = useState<Record<string, string>>({});
 
   const product = useQuery({
@@ -42,16 +42,6 @@ export function useProductPage() {
     enabled: Boolean(cheapestListingId),
   });
 
-  const createAlert = useMutation({
-    mutationFn: (type: 'PRICE_DROP' | 'RESTOCK') => api('/me/alerts', { method: 'POST', body: { productId: product.data!.id, type } }),
-    onSuccess: (_data, type) => {
-      void queryClient.invalidateQueries({ queryKey: ['me', 'alerts'] });
-      setAlertSaved(type === 'PRICE_DROP' ? 'Price-drop alert active' : 'Restock alert active');
-      setTimeout(() => setAlertSaved(''), 3000);
-    },
-    onError: (err) => setAlertSaved(err instanceof ApiError ? err.message : 'Could not set alert'),
-  });
-
   const votePrice = useMutation({
     mutationFn: ({ listingId, type }: { listingId: string; type: VoteType }) =>
       api(`/listings/${listingId}/votes`, { method: 'POST', body: { type } }),
@@ -76,7 +66,12 @@ export function useProductPage() {
 
   const trackPriceDrop = () => {
     if (!user) return navigate('/auth');
-    createAlert.mutate('PRICE_DROP');
+    setAlertModalOpen(true);
+  };
+
+  const notifyAlertSaved = (msg: string) => {
+    setAlertSaved(msg);
+    setTimeout(() => setAlertSaved(''), 3500);
   };
 
   const vote = (listingId: string, type: VoteType) => {
@@ -91,6 +86,9 @@ export function useProductPage() {
     availableOnly,
     setAvailableOnly,
     alertSaved,
+    alertModalOpen,
+    setAlertModalOpen,
+    notifyAlertSaved,
     votedIds,
     product,
     offers,
