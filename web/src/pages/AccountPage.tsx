@@ -27,7 +27,7 @@ export function AccountPage() {
         <p className="mt-1 text-sm text-[var(--text-secondary)]">Manage your profile, security, saved places, and price alerts</p>
         <Link
           to="/auth"
-          className="mt-5 inline-flex h-9 items-center rounded-lg bg-[#0F766E] px-5 text-sm font-medium text-white hover:bg-[#0D5E57]"
+          className="mt-5 inline-flex h-9 items-center rounded-lg bg-[#1A73E8] px-5 text-sm font-medium text-white hover:bg-[#1558D6]"
         >
           Sign in or register
         </Link>
@@ -56,7 +56,7 @@ export function AccountPage() {
                 className="h-14 w-14 shrink-0 rounded-full border border-[var(--border-hairline)] object-cover"
               />
             ) : (
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#0F766E] text-base font-medium text-white">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#1A73E8] text-base font-medium text-white">
                 {initials || 'U'}
               </div>
             )}
@@ -212,7 +212,7 @@ export function AccountPage() {
                           <button
                             type="button"
                             onClick={() => void api(`/staff-invites/${m.id}/accept`, { method: 'POST', body: {} }).then(a.refreshUser)}
-                            className="h-8 rounded-lg bg-[#0F766E] px-3 text-xs font-medium text-white hover:bg-[#0D5E57]"
+                            className="h-8 rounded-lg bg-[#1A73E8] px-3 text-xs font-medium text-white hover:bg-[#1558D6]"
                           >
                             Accept
                           </button>

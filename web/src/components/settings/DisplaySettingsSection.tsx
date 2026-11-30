@@ -135,7 +135,7 @@ export function DisplaySettingsSection() {
           aria-checked={showSecondaryCurrency}
           onClick={() => setShowSecondaryCurrency(!showSecondaryCurrency)}
           className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-            showSecondaryCurrency ? 'bg-[#0F766E]' : 'bg-zinc-400/50 dark:bg-zinc-700'
+            showSecondaryCurrency ? 'bg-[#1A73E8]' : 'bg-zinc-400/50 dark:bg-zinc-700'
           }`}
         >
           <span

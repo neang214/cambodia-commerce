@@ -62,7 +62,7 @@ function MerchantBranchesDrawer({ merchantId, onToast }: { merchantId: string; o
               onClick={() => patchBranch.mutate({ id: b.id, status: b.status === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED' })}
               className={`h-8 rounded-md px-2.5 text-xs font-medium ${
                 b.status === 'SUSPENDED'
-                  ? 'bg-[#0F766E] text-white hover:bg-[#0D5E57]'
+                  ? 'bg-[#1A73E8] text-white hover:bg-[#1558D6]'
                   : 'border border-rose-500/40 text-rose-600 hover:bg-rose-500/10 dark:text-rose-400'
               }`}
             >
@@ -185,7 +185,7 @@ export function ModerationMerchantsTab({ onToast }: { onToast: (msg: string) => 
                         type="button"
                         disabled={updateMerchant.isPending}
                         onClick={() => updateMerchant.mutate({ id: m.id, status: 'ACTIVE' })}
-                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#0F766E] px-3 text-xs font-medium text-white hover:bg-[#0D5E57]"
+                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1A73E8] px-3 text-xs font-medium text-white hover:bg-[#1558D6]"
                       >
                         <Check className="h-3.5 w-3.5" strokeWidth={1.5} />
                         Approve

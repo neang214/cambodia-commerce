@@ -59,7 +59,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', resolvedTheme === 'dark');
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', resolvedTheme === 'dark' ? '#121211' : '#f7f5f0');
+    if (meta) meta.setAttribute('content', resolvedTheme === 'dark' ? '#0c0d10' : '#f6f8fc');
   }, [resolvedTheme]);
 
   const update = useCallback((patch: Partial<PrefsState>) => {

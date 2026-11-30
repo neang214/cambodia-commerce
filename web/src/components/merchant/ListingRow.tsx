@@ -73,7 +73,7 @@ export function ListingRow({
               onChange={(e) => onEditingPriceChange({ ...editingPrice, value: e.target.value })}
               className="tabular h-8 w-24 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-2 text-xs text-[var(--text-primary)]"
             />
-            <button type="submit" className="h-8 rounded-lg bg-[#0F766E] px-3 text-xs font-medium text-white hover:bg-[#0D5E57]">
+            <button type="submit" className="h-8 rounded-lg bg-[#1A73E8] px-3 text-xs font-medium text-white hover:bg-[#1558D6]">
               Save
             </button>
             <button

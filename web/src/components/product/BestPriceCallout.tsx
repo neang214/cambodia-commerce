@@ -46,7 +46,7 @@ export function BestPriceCallout({ locale, cheapest, offerCount, savingsUsd, onT
         <button
           type="button"
           onClick={onTrackPriceDrop}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-raised)]"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-raised)]"
         >
           <Bell className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
           Price alert
@@ -54,7 +54,7 @@ export function BestPriceCallout({ locale, cheapest, offerCount, savingsUsd, onT
         <button
           type="button"
           onClick={() => onStartChat(cheapest.branch.id)}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0F766E] px-4 text-xs font-medium text-white transition-colors hover:bg-[#0D5E57]"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#1A73E8] px-4 text-xs font-medium text-white transition-colors hover:bg-[#1558D6]"
         >
           <MessageCircle className="h-4 w-4" strokeWidth={1.5} />
           {t(locale, 'startChat')}

@@ -10,7 +10,7 @@ interface ShopMapProps {
 
 const pinIcon = L.divIcon({
   className: '',
-  html: `<div style="width:28px;height:28px;border-radius:9999px;background:#0F766E;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;">●</div>`,
+  html: `<div style="width:28px;height:28px;border-radius:9999px;background:#1A73E8;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;">●</div>`,
   iconSize: [28, 28],
   iconAnchor: [14, 14],
 });
@@ -64,8 +64,8 @@ export function ShopMap({ center, branches, onSelectBranch }: ShopMapProps) {
         `<div style="font-family:'Plus Jakarta Sans',sans-serif;min-width:160px">
           <div style="font-weight:600;font-size:13px">${safeName}</div>
           <div style="font-size:12px;opacity:0.75;margin-top:2px">${safeAddr}</div>
-          <div style="font-size:12px;color:${b.isOpenNow ? '#14b8a6' : 'inherit'};opacity:${b.isOpenNow ? 1 : 0.65};margin-top:4px;font-weight:500">${status}</div>
-          <button data-slug="${b.slug}" style="margin-top:8px;width:100%;padding:6px 8px;border:none;border-radius:8px;background:#0F766E;color:#fff;font-size:12px;font-weight:500;cursor:pointer">View shop</button>
+          <div style="font-size:12px;color:${b.isOpenNow ? '#4c8df6' : 'inherit'};opacity:${b.isOpenNow ? 1 : 0.65};margin-top:4px;font-weight:500">${status}</div>
+          <button data-slug="${b.slug}" style="margin-top:8px;width:100%;padding:7px 10px;border:none;border-radius:9999px;background:#1A73E8;color:#fff;font-size:12px;font-weight:500;cursor:pointer">View shop</button>
         </div>`,
       );
       marker.on('popupopen', (ev) => {

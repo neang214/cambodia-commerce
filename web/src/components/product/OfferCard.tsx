@@ -51,7 +51,7 @@ export function OfferCard({ offer, isBest, locale, productImageUrl, productName,
 
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            {isBest && <span className="tabular rounded-md bg-[#0F766E] px-2 py-0.5 text-xs font-medium text-white">Lowest</span>}
+            {isBest && <span className="tabular rounded-md bg-[#1A73E8] px-2 py-0.5 text-xs font-medium text-white">Lowest</span>}
             <Link
               to={`/branches/${offer.branch.slug}`}
               className="min-w-0 truncate text-[15px] font-medium text-[var(--text-primary)] hover:text-[var(--accent-ink)]"

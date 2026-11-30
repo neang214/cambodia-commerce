@@ -116,7 +116,7 @@ export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPan
             setShowForm((v) => !v);
             setError('');
           }}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0F766E] px-3.5 text-xs font-medium text-white hover:bg-[#0D5E57]"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1A73E8] px-3.5 text-xs font-medium text-white hover:bg-[#1558D6]"
         >
           <Plus className="h-4 w-4" strokeWidth={1.5} />
           {showForm ? 'Close' : 'New promotion'}
@@ -208,7 +208,7 @@ export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPan
                       type="checkbox"
                       checked={selectedListings.includes(l.id)}
                       onChange={() => toggleListing(l.id)}
-                      className="accent-[#0F766E]"
+                      className="accent-[#1A73E8]"
                     />
                     <span className="truncate text-[var(--text-primary)]">{l.product.nameEn}</span>
                   </label>
@@ -260,7 +260,7 @@ export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPan
                   <button
                     type="button"
                     onClick={() => transition.mutate({ id: p.id, action: 'publish' })}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#0F766E] px-2.5 text-xs font-medium text-white hover:bg-[#0D5E57]"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1A73E8] px-2.5 text-xs font-medium text-white hover:bg-[#1558D6]"
                   >
                     <Play className="h-3.5 w-3.5" strokeWidth={1.5} />
                     Publish

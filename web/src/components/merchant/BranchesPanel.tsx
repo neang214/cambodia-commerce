@@ -247,7 +247,7 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
             setShowForm((v) => !v);
             setError('');
           }}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0F766E] px-3.5 text-xs font-medium text-white hover:bg-[#0D5E57]"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1A73E8] px-3.5 text-xs font-medium text-white hover:bg-[#1558D6]"
         >
           <Plus className="h-4 w-4" strokeWidth={1.5} />
           {showForm ? 'Close form' : 'Add branch'}
@@ -335,7 +335,7 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                 type="checkbox"
                 checked={deliveryEnabled}
                 onChange={(e) => setDeliveryEnabled(e.target.checked)}
-                className="accent-[#0F766E]"
+                className="accent-[#1A73E8]"
               />
               Delivery
             </label>
@@ -344,7 +344,7 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                 type="checkbox"
                 checked={pickupEnabled}
                 onChange={(e) => setPickupEnabled(e.target.checked)}
-                className="accent-[#0F766E]"
+                className="accent-[#1A73E8]"
               />
               Pickup
             </label>
@@ -512,7 +512,7 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                             type="checkbox"
                             checked={day.enabled}
                             onChange={(e) => setWeek((prev) => prev.map((d, i) => (i === idx ? { ...d, enabled: e.target.checked } : d)))}
-                            className="accent-[#0F766E]"
+                            className="accent-[#1A73E8]"
                           />
                           {DAY_NAMES[day.dayOfWeek]}
                         </label>
@@ -543,7 +543,7 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                       type="button"
                       disabled={saveHours.isPending}
                       onClick={() => saveHours.mutate(b.id)}
-                      className="h-8 rounded-lg bg-[#0F766E] px-3.5 text-xs font-medium text-white hover:bg-[#0D5E57]"
+                      className="h-8 rounded-lg bg-[#1A73E8] px-3.5 text-xs font-medium text-white hover:bg-[#1558D6]"
                     >
                       {saveHours.isPending ? 'Saving…' : 'Save hours'}
                     </button>
@@ -570,7 +570,7 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                           type="checkbox"
                           checked={specialClosed}
                           onChange={(e) => setSpecialClosed(e.target.checked)}
-                          className="accent-[#0F766E]"
+                          className="accent-[#1A73E8]"
                         />
                         Closed all day
                       </label>
@@ -665,7 +665,7 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                       type="button"
                       disabled={saveMedia.isPending}
                       onClick={() => saveMedia.mutate(b.id)}
-                      className="h-8 rounded-lg bg-[#0F766E] px-3.5 text-xs font-medium text-white hover:bg-[#0D5E57] disabled:opacity-50"
+                      className="h-8 rounded-lg bg-[#1A73E8] px-3.5 text-xs font-medium text-white hover:bg-[#1558D6] disabled:opacity-50"
                     >
                       {saveMedia.isPending ? 'Saving…' : 'Save gallery'}
                     </button>

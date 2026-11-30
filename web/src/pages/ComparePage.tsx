@@ -99,7 +99,7 @@ export function ComparePage() {
           <p className="mt-3 text-sm text-[var(--text-muted)]">Add products from the catalog to compare total prices across shops</p>
           <Link
             to="/"
-            className="mt-4 inline-flex h-9 items-center rounded-lg bg-[#0F766E] px-5 text-xs font-medium text-white hover:bg-[#0D5E57]"
+            className="mt-4 inline-flex h-9 items-center rounded-lg bg-[#1A73E8] px-5 text-xs font-medium text-white hover:bg-[#1558D6]"
           >
             Browse catalog
           </Link>

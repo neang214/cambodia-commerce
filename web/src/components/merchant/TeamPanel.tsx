@@ -123,7 +123,7 @@ export function TeamPanel({ merchantId, onToast }: TeamPanelProps) {
               key={p}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2 py-1 text-xs text-[var(--text-secondary)]"
             >
-              <input type="checkbox" checked={perms.includes(p)} onChange={() => togglePerm(p)} className="accent-[#0F766E]" />
+              <input type="checkbox" checked={perms.includes(p)} onChange={() => togglePerm(p)} className="accent-[#1A73E8]" />
               {p.replace(/_/g, ' ').toLowerCase()}
             </label>
           ))}

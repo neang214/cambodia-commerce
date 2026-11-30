@@ -113,7 +113,7 @@ export function BulkPricePanel({ branchId, listings, onSuccess }: BulkPricePanel
         <button
           type="submit"
           disabled={submit.isPending || !changedItems.length}
-          className="h-9 rounded-lg bg-[#0F766E] px-4 text-xs font-medium text-white hover:bg-[#0D5E57] disabled:opacity-50"
+          className="h-9 rounded-lg bg-[#1A73E8] px-4 text-xs font-medium text-white hover:bg-[#1558D6] disabled:opacity-50"
         >
           {submit.isPending ? 'Saving…' : `Save ${changedItems.length} price(s)`}
         </button>

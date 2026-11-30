@@ -220,7 +220,7 @@ export function BranchPage() {
               <button
                 type="button"
                 onClick={() => void startChat()}
-                className="inline-flex h-9 flex-1 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-4 text-xs font-medium text-white hover:bg-[#0D5E57] sm:flex-none"
+                className="inline-flex h-9 flex-1 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#1A73E8] px-4 text-xs font-medium text-white hover:bg-[#1558D6] sm:flex-none"
               >
                 <MessageCircle className="h-4 w-4" strokeWidth={1.5} />
                 {t(locale, 'startChat')}
@@ -427,7 +427,7 @@ export function BranchPage() {
                         type="button"
                         disabled={!replyDraft.trim() || replyToReview.isPending}
                         onClick={() => replyToReview.mutate({ reviewId: rev.id, reply: replyDraft.trim() })}
-                        className="h-8 rounded-lg bg-[#0F766E] px-3 text-xs font-medium text-white hover:bg-[#0D5E57] disabled:opacity-50"
+                        className="h-8 rounded-lg bg-[#1A73E8] px-3 text-xs font-medium text-white hover:bg-[#1558D6] disabled:opacity-50"
                       >
                         Send
                       </button>

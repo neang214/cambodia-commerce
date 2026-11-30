@@ -39,7 +39,7 @@ export function ProductHero({
   const activeImage = images[selectedIdx] ?? images[0];
 
   return (
-    <div className="grid gap-6 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 sm:p-6 md:grid-cols-12">
+    <div className="grid gap-6 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 sm:p-6 md:grid-cols-12">
       <div className="space-y-3 md:col-span-4">
         <div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)]">
           {activeImage ? (

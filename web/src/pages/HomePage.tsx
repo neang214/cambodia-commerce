@@ -204,14 +204,14 @@ export function HomePage() {
             <div className="flex items-center gap-2">
               <div className="relative min-w-0 flex-1">
                 <Search
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                  className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
                   strokeWidth={1.5}
                 />
                 <input
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder={t(locale, 'searchPlaceholder')}
-                  className="h-10 w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] pl-9 pr-16 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--accent)] focus:outline-none"
+                  className="h-11 w-full min-w-0 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] pl-10 pr-16 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors focus:border-[var(--accent)] focus:outline-none dark:shadow-none"
                 />
                 {input && (
                   <button
@@ -220,7 +220,7 @@ export function HomePage() {
                       setInput('');
                       updateParams((next) => next.delete('q'));
                     }}
-                    className="absolute right-8 top-1/2 -translate-y-1/2 rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+                    className="absolute right-9 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
                     aria-label="Clear search"
                   >
                     <X className="h-4 w-4" strokeWidth={1.5} />
@@ -229,7 +229,7 @@ export function HomePage() {
                 <button
                   type="button"
                   onClick={() => setBarcodeOpen(true)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--accent-ink)]"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--accent-ink)]"
                   aria-label="Lookup barcode"
                   title="Lookup by barcode"
                 >
@@ -238,7 +238,7 @@ export function HomePage() {
               </div>
               <button
                 type="submit"
-                className="inline-flex h-10 shrink-0 items-center rounded-lg bg-[#0F766E] px-4 text-sm font-medium text-white transition-colors hover:bg-[#0D5E57]"
+                className="inline-flex h-11 shrink-0 items-center rounded-full bg-[#1A73E8] px-5 text-sm font-medium text-white transition-colors hover:bg-[#1558D6]"
               >
                 {t(locale, 'search')}
               </button>
@@ -255,7 +255,7 @@ export function HomePage() {
                       setInput(item.query);
                       updateParams((next) => next.set('q', item.query));
                     }}
-                    className="max-w-36 truncate rounded-md border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2 py-1 font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+                    className="max-w-36 truncate rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 py-1 font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
                   >
                     {item.query}
                   </button>
@@ -266,7 +266,7 @@ export function HomePage() {
         </div>
 
         {/* Product-World Moment: Live USD / KHR Market Ledger */}
-        <div className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] lg:col-span-5">
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-card)] lg:col-span-5">
           <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-4 py-3 text-xs">
             <span className="flex items-center gap-2 font-medium text-[var(--text-primary)]">
               <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
@@ -335,9 +335,9 @@ export function HomePage() {
                   next.delete('attrs');
                 })
               }
-              className={`h-8 shrink-0 rounded-lg px-3 text-xs font-medium transition-colors ${
+              className={`h-8 shrink-0 rounded-full px-3.5 text-xs font-medium transition-colors ${
                 !categoryId
-                  ? 'bg-[var(--text-primary)] text-[var(--bg-card)]'
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'
                   : 'border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -353,9 +353,9 @@ export function HomePage() {
                     next.delete('attrs');
                   })
                 }
-                className={`h-8 shrink-0 rounded-lg px-3 text-xs font-medium transition-colors ${
+                className={`h-8 shrink-0 rounded-full px-3.5 text-xs font-medium transition-colors ${
                   categoryId === cat.id
-                    ? 'bg-[#0F766E] text-white'
+                    ? 'bg-[#1A73E8] text-white'
                     : 'border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -454,7 +454,7 @@ export function HomePage() {
                     type="checkbox"
                     checked={parsedAttrs[attr.key] === true}
                     onChange={(e) => setAttrFilter(attr.key, e.target.checked ? true : undefined)}
-                    className="accent-[#0F766E]"
+                    className="accent-[#1A73E8]"
                   />
                   {attr.labelEn}
                 </label>
@@ -471,7 +471,7 @@ export function HomePage() {
                     else next.delete('available');
                   })
                 }
-                className="accent-[#0F766E]"
+                className="accent-[#1A73E8]"
               />
               In stock at shops
             </label>
@@ -522,13 +522,13 @@ export function HomePage() {
                 return (
                   <div
                     key={p.id}
-                    className="group relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] transition-colors hover:border-[var(--text-muted)]/40"
+                    className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-card)] transition-colors hover:border-[var(--accent)]/40"
                   >
                     <button
                       type="button"
                       onClick={() => toggleProduct({ id: p.id, slug: p.slug, nameEn: p.nameEn, nameKm: p.nameKm, imageUrl: p.imageUrl })}
                       aria-label={saved ? 'Remove from saved' : 'Save product'}
-                      className="absolute right-2.5 top-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)]/90 text-[var(--text-muted)] transition-colors hover:text-rose-500"
+                      className="absolute right-2.5 top-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)]/90 text-[var(--text-muted)] transition-colors hover:text-rose-500"
                     >
                       <Heart className={`h-4 w-4 ${saved ? 'fill-rose-500 text-rose-500' : ''}`} strokeWidth={1.5} />
                     </button>

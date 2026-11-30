@@ -34,7 +34,7 @@ export function MerchantHeader({ tab, onTabChange, merchants, activeMerchantId, 
           <button
             type="button"
             onClick={() => onTabChange('new')}
-            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#0F766E] px-3 text-xs font-medium text-white hover:bg-[#0D5E57] sm:hidden"
+            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#1A73E8] px-3 text-xs font-medium text-white hover:bg-[#1558D6] sm:hidden"
           >
             <Plus className="h-4 w-4" strokeWidth={1.5} />
             Business

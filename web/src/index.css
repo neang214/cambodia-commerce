@@ -8,35 +8,36 @@
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
+/* Google Material 3 + Samsung One UI Theme Tokens */
 :root {
   color-scheme: light;
-  --bg-canvas: #f7f5f0;
-  --bg-card: #fdfcf9;
-  --bg-raised: #efece5;
-  --border-hairline: rgba(26, 24, 21, 0.1);
-  --text-primary: #1a1815;
-  --text-secondary: #58534b;
-  --text-muted: #787268;
-  --accent: #0f766e;
-  --accent-hover: #0d5e57;
-  --accent-ink: #0f766e;
-  --accent-soft: rgba(15, 118, 110, 0.09);
+  --bg-canvas: #f6f8fc;
+  --bg-card: #ffffff;
+  --bg-raised: #edf2fa;
+  --border-hairline: rgba(31, 31, 31, 0.08);
+  --text-primary: #1f1f1f;
+  --text-secondary: #444746;
+  --text-muted: #747775;
+  --accent: #1a73e8;
+  --accent-hover: #1558d6;
+  --accent-ink: #1a73e8;
+  --accent-soft: #e8f0fe;
   --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html.dark {
   color-scheme: dark;
-  --bg-canvas: #121211;
-  --bg-card: #191918;
-  --bg-raised: #242321;
-  --border-hairline: rgba(236, 234, 228, 0.11);
-  --text-primary: #eceae4;
-  --text-secondary: #a6a197;
-  --text-muted: #7e7970;
-  --accent: #14b8a6;
-  --accent-hover: #2dd4bf;
-  --accent-ink: #2dd4bf;
-  --accent-soft: rgba(20, 184, 166, 0.14);
+  --bg-canvas: #0c0d10;
+  --bg-card: #17191d;
+  --bg-raised: #22252b;
+  --border-hairline: rgba(227, 229, 232, 0.1);
+  --text-primary: #e3e5e8;
+  --text-secondary: #b6bac2;
+  --text-muted: #858a94;
+  --accent: #4c8df6;
+  --accent-hover: #6ba3ff;
+  --accent-ink: #8ab4f8;
+  --accent-soft: rgba(138, 180, 248, 0.16);
 }
 
 @layer base {
@@ -78,18 +79,18 @@ html.dark {
 
 /* Dark theme adjustments for Leaflet map tiles & popups */
 html.dark .leaflet-tile-pane {
-  filter: brightness(0.82) invert(1) contrast(0.92) hue-rotate(180deg) saturate(0.75);
+  filter: brightness(0.84) invert(1) contrast(0.92) hue-rotate(190deg) saturate(0.8);
 }
 
 html.dark .leaflet-popup-content-wrapper,
 html.dark .leaflet-popup-tip {
-  background-color: #191918;
-  color: #eceae4;
-  border: 1px solid rgba(236, 234, 228, 0.12);
+  background-color: #17191d;
+  color: #e3e5e8;
+  border: 1px solid rgba(227, 229, 232, 0.12);
 }
 
 html.dark .leaflet-control-zoom a {
-  background-color: #191918;
-  color: #eceae4;
-  border-color: rgba(236, 234, 228, 0.14);
+  background-color: #17191d;
+  color: #e3e5e8;
+  border-color: rgba(227, 229, 232, 0.14);
 }

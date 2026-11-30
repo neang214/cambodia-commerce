@@ -204,7 +204,7 @@ export function ChatPage() {
         <p className="mt-3 text-sm text-[var(--text-muted)]">Sign in to view and send messages with shops</p>
         <Link
           to="/auth"
-          className="mt-4 inline-flex h-9 items-center rounded-lg bg-[#0F766E] px-5 text-sm font-medium text-white hover:bg-[#0D5E57]"
+          className="mt-4 inline-flex h-9 items-center rounded-lg bg-[#1A73E8] px-5 text-sm font-medium text-white hover:bg-[#1558D6]"
         >
           Sign in
         </Link>
@@ -385,7 +385,7 @@ export function ChatPage() {
                     <div className="truncate text-xs text-[var(--text-muted)]">{room.lastMessagePreview ?? 'No messages yet'}</div>
                   </div>
                   {unread > 0 && (
-                    <span className="tabular shrink-0 rounded-md bg-[#0F766E] px-2 py-0.5 text-xs font-medium text-white">{unread}</span>
+                    <span className="tabular shrink-0 rounded-md bg-[#1A73E8] px-2 py-0.5 text-xs font-medium text-white">{unread}</span>
                   )}
                 </button>
               );
@@ -430,7 +430,7 @@ export function ChatPage() {
                       <div
                         className={`max-w-[82%] break-words rounded-lg px-3.5 py-2 text-sm ${
                           mine
-                            ? 'bg-[#0F766E] text-white'
+                            ? 'bg-[#1A73E8] text-white'
                             : 'border border-[var(--border-hairline)] bg-[var(--bg-raised)] text-[var(--text-primary)]'
                         }`}
                       >
@@ -699,7 +699,7 @@ export function ChatPage() {
                 <button
                   type="submit"
                   disabled={sending || !draft.trim()}
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[#0F766E] px-4 text-sm font-medium text-white hover:bg-[#0D5E57] disabled:opacity-50"
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[#1A73E8] px-4 text-sm font-medium text-white hover:bg-[#1558D6] disabled:opacity-50"
                 >
                   <Send className="h-4 w-4" strokeWidth={1.5} />
                   Send

@@ -48,7 +48,7 @@ export function OffersSection({
               type="checkbox"
               checked={availableOnly}
               onChange={(e) => onAvailableOnlyChange(e.target.checked)}
-              className="accent-[#0F766E]"
+              className="accent-[#1A73E8]"
             />
             In stock only
           </label>

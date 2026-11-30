@@ -78,7 +78,7 @@ export function NearbyPage() {
             type="button"
             disabled={locating}
             onClick={locateMe}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0F766E] px-3 font-medium text-white transition-colors hover:bg-[#0D5E57] disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1A73E8] px-3 font-medium text-white transition-colors hover:bg-[#1558D6] disabled:opacity-50"
           >
             <Compass className="h-4 w-4" strokeWidth={1.5} />
             {locating ? 'Locating…' : 'Use my location'}
@@ -97,11 +97,11 @@ export function NearbyPage() {
           </select>
 
           <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-[var(--text-primary)]">
-            <input type="checkbox" checked={openNow} onChange={(e) => setOpenNow(e.target.checked)} className="accent-[#0F766E]" />
+            <input type="checkbox" checked={openNow} onChange={(e) => setOpenNow(e.target.checked)} className="accent-[#1A73E8]" />
             {t(locale, 'openNow')}
           </label>
           <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-[var(--text-primary)]">
-            <input type="checkbox" checked={delivery} onChange={(e) => setDelivery(e.target.checked)} className="accent-[#0F766E]" />
+            <input type="checkbox" checked={delivery} onChange={(e) => setDelivery(e.target.checked)} className="accent-[#1A73E8]" />
             Delivery
           </label>
 

@@ -4,8 +4,8 @@
   "description": "Compare live prices in USD and KHR from verified local shops across Cambodia.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f8f9fa",
-  "theme_color": "#0f766e",
+  "background_color": "#f6f8fc",
+  "theme_color": "#1a73e8",
   "icons": [
     {
       "src": "/icon.svg",

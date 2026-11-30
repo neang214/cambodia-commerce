@@ -198,7 +198,7 @@ export function AlertModal({ productId, productName, currentPriceUsd, currentPri
             <button
               type="submit"
               disabled={submit.isPending}
-              className="h-9 rounded-lg bg-[#0F766E] px-4 font-medium text-white hover:bg-[#0D5E57] disabled:opacity-50"
+              className="h-9 rounded-lg bg-[#1A73E8] px-4 font-medium text-white hover:bg-[#1558D6] disabled:opacity-50"
             >
               {submit.isPending ? 'Saving…' : 'Activate alert'}
             </button>

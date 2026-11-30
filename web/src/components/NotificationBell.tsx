@@ -107,7 +107,7 @@ export function NotificationBell() {
         aria-label="Notifications"
         aria-expanded={open}
         aria-haspopup="dialog"
-        className={`relative inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
+        className={`relative inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors ${
           open
             ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
             : 'border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]'
@@ -115,7 +115,7 @@ export function NotificationBell() {
       >
         <Bell className="h-4 w-4" strokeWidth={1.5} />
         {unread > 0 && (
-          <span className="tabular absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-md bg-[#0F766E] px-1 text-[11px] font-medium text-white">
+          <span className="tabular absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#1A73E8] px-1 text-[11px] font-medium text-white">
             {unread > 9 ? '9+' : unread}
           </span>
         )}

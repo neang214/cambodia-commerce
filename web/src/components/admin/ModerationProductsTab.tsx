@@ -126,7 +126,7 @@ export function ModerationProductsTab({ onToast }: ModerationProductsTabProps) {
                     type="button"
                     disabled={decide.isPending}
                     onClick={() => decide.mutate({ id: p.id, decision: 'APPROVE' })}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#0F766E] px-3 text-xs font-medium text-white hover:bg-[#0D5E57]"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1A73E8] px-3 text-xs font-medium text-white hover:bg-[#1558D6]"
                   >
                     <Check className="h-3.5 w-3.5" strokeWidth={1.5} />
                     Approve

@@ -15,10 +15,10 @@ export function Layout() {
   const { resolvedTheme, setTheme } = usePreferences();
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex h-8 items-center rounded-lg px-3 text-[13px] font-medium transition-colors ${
+    `inline-flex h-8 items-center rounded-full px-3.5 text-[13px] font-medium transition-colors ${
       isActive
-        ? 'bg-[var(--bg-raised)] text-[var(--text-primary)]'
-        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-raised)]/60 hover:text-[var(--text-primary)]'
+        ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'
+        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]'
     }`;
 
   const mobileNavClass = ({ isActive }: { isActive: boolean }) =>
@@ -38,7 +38,7 @@ export function Layout() {
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-6">
             <Link to="/" className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0F766E] text-white">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1A73E8] text-white">
                 <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                   <path
                     d="M3.5 14L7.5 8L11 11.5L16.5 5.5"
@@ -74,15 +74,15 @@ export function Layout() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <div className="flex h-8 items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] p-0.5 text-xs font-medium">
+            <div className="flex h-8 items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-raised)] p-0.5 text-xs font-medium">
               {CURRENCIES.map((c) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => setCurrency(c)}
-                  className={`tabular h-full rounded-md px-2 transition-colors ${
+                  className={`tabular h-full rounded-full px-2.5 transition-colors ${
                     currency === c
-                      ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
+                      ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -96,20 +96,20 @@ export function Layout() {
               onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
               aria-label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={resolvedTheme === 'dark' ? 'Light mode' : 'Dark mode'}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
             >
               {resolvedTheme === 'dark' ? <Sun className="h-4 w-4" strokeWidth={1.5} /> : <Moon className="h-4 w-4" strokeWidth={1.5} />}
             </button>
 
             <Link
               to="/compare"
-              className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+              className="relative inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
               aria-label={t(locale, 'compare')}
               title={t(locale, 'compare')}
             >
               <ShoppingBasket className="h-4 w-4" strokeWidth={1.5} />
               {basketItems.length > 0 && (
-                <span className="tabular absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-md bg-[#0F766E] px-1 text-[11px] font-medium text-white">
+                <span className="tabular absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#1A73E8] px-1 text-[11px] font-medium text-white">
                   {basketItems.length}
                 </span>
               )}
@@ -119,7 +119,7 @@ export function Layout() {
 
             <Link
               to="/settings"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
               aria-label="Settings"
               title="Settings"
             >
@@ -129,13 +129,13 @@ export function Layout() {
             {user ? (
               <Link
                 to="/account"
-                className="hidden h-8 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] pl-1.5 pr-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-raised)] md:inline-flex"
+                className="hidden h-8 items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] pl-1.5 pr-3 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-raised)] md:inline-flex"
                 aria-label="Account"
               >
                 {user.avatarUrl ? (
                   <img src={user.avatarUrl} alt={user.displayName} className="h-5 w-5 rounded-full object-cover" />
                 ) : (
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0F766E] text-[11px] font-medium text-white">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1A73E8] text-[11px] font-medium text-white">
                     {initials || 'U'}
                   </span>
                 )}
@@ -145,7 +145,7 @@ export function Layout() {
               !loading && (
                 <Link
                   to="/auth"
-                  className="inline-flex h-8 items-center rounded-lg bg-[var(--text-primary)] px-3.5 text-xs font-medium text-[var(--bg-card)] transition-opacity hover:opacity-90"
+                  className="inline-flex h-8 items-center rounded-full bg-[#1A73E8] px-4 text-xs font-medium text-white transition-colors hover:bg-[#1558D6]"
                 >
                   {t(locale, 'signIn')}
                 </Link>

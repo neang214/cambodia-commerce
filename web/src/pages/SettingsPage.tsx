@@ -124,7 +124,7 @@ export function SettingsPage() {
                 className={`inline-flex h-9 items-center gap-2 rounded-lg px-4 text-xs font-medium transition-colors ${
                   pushToken
                     ? 'border border-[var(--border-hairline)] bg-[var(--bg-raised)] text-[var(--text-primary)]'
-                    : 'bg-[#0F766E] text-white hover:bg-[#0D5E57]'
+                    : 'bg-[#1A73E8] text-white hover:bg-[#1558D6]'
                 }`}
               >
                 {pushToken ? (
