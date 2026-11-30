@@ -405,11 +405,13 @@ model User {
   reportsAgainst         ModerationReport[]    @relation("ReportedUser")
   auditLogs              AuditLog[]
 
-  chatRooms    ChatRoom[]
-  messages     Message[]
-  reactions    MessageReaction[]
-  searchLogs   SearchLog[]
-  listingViews ListingView[]
+  chatRooms     ChatRoom[]
+  messages      Message[]
+  reactions     MessageReaction[]
+  searchLogs    SearchLog[]
+  listingViews  ListingView[]
+  savedProducts SavedProduct[]
+  savedBranches SavedBranch[]
 
   @@index([role, status])
   @@index([createdAt])
@@ -651,6 +653,7 @@ model ShopBranch {
   chatRooms     ChatRoom[]
   verifications VerificationRequest[]
   reports       ModerationReport[]
+  savedByUsers  SavedBranch[]
 
   @@unique([id, merchantId])
   @@index([location], map: "shop_branches_location_gist", type: Gist)
@@ -832,6 +835,7 @@ model Product {
   reviews       Review[]
   verifications VerificationRequest[]
   reports       ModerationReport[]
+  savedByUsers  SavedProduct[]
 
   @@index([categoryId, status])
   @@index([brandId])
@@ -857,6 +861,32 @@ model ProductMedia {
   @@index([productId, sortOrder])
   @@index([mediaId])
   @@map("product_media")
+}
+
+model SavedProduct {
+  userId    String   @db.Uuid
+  productId String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([userId, productId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("saved_products")
+}
+
+model SavedBranch {
+  userId    String   @db.Uuid
+  branchId  String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch ShopBranch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@id([userId, branchId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("saved_branches")
 }
 
 // ─────────────────────── Pricing & Promotions ────────────────────

@@ -37,8 +37,8 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <PreferencesProvider>
         <CompareBasketProvider>
-          <FavoritesProvider>
-            <AuthProvider>
+          <AuthProvider>
+            <FavoritesProvider>
               <BrowserRouter>
                 <Suspense fallback={<PageFallback />}>
                   <Routes>
@@ -82,8 +82,8 @@ export function App() {
                   </Routes>
                 </Suspense>
               </BrowserRouter>
-            </AuthProvider>
-          </FavoritesProvider>
+            </FavoritesProvider>
+          </AuthProvider>
         </CompareBasketProvider>
       </PreferencesProvider>
     </QueryClientProvider>

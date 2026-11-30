@@ -5,9 +5,21 @@ import { api, ApiError } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import type { Currency, ManagedListing, MerchantAccount, MerchantBranch, MerchantInsights, StockStatus } from '../types/api';
 
-export type MerchantTab = 'insights' | 'listings' | 'branches' | 'promotions' | 'team' | 'verification' | 'settings' | 'new';
+export type MerchantTab =
+  'insights' | 'listings' | 'branches' | 'promotions' | 'reviews' | 'submissions' | 'team' | 'verification' | 'settings' | 'new';
 
-const VALID_TABS = new Set<MerchantTab>(['insights', 'listings', 'branches', 'promotions', 'team', 'verification', 'settings', 'new']);
+const VALID_TABS = new Set<MerchantTab>([
+  'insights',
+  'listings',
+  'branches',
+  'promotions',
+  'reviews',
+  'submissions',
+  'team',
+  'verification',
+  'settings',
+  'new',
+]);
 
 export function parseMerchantTab(section: string | undefined): MerchantTab {
   return section && VALID_TABS.has(section as MerchantTab) ? (section as MerchantTab) : 'insights';

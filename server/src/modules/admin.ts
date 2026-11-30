@@ -10,6 +10,40 @@ import { publicUser } from './auth';
 
 export const adminRouter = Router();
 
+adminRouter.get('/moderation/overview', requireModerator, async (req, res) => {
+  const [pendingProducts, pendingMerchants, pendingVerifications, openReports, pendingPriceVotes] = await Promise.all([
+    prisma.product.count({ where: { status: 'PENDING_REVIEW', deletedAt: null } }),
+    prisma.merchantAccount.count({ where: { status: 'PENDING', deletedAt: null } }),
+    prisma.verificationRequest.count({ where: { status: { in: ['PENDING', 'IN_REVIEW'] } } }),
+    prisma.moderationReport.count({ where: { status: { in: ['OPEN', 'IN_REVIEW'] } } }),
+    prisma.priceVote.count({ where: { status: 'PENDING', type: { not: 'VERIFIED' } } }),
+  ]);
+
+  if (req.user!.role !== 'ADMIN') {
+    res.json({ pendingProducts, pendingMerchants, pendingVerifications, openReports, pendingPriceVotes });
+    return;
+  }
+
+  const [totalUsers, activeMerchants, activeBranches, activeListings] = await Promise.all([
+    prisma.user.count({ where: { status: { not: 'DELETED' } } }),
+    prisma.merchantAccount.count({ where: { status: 'ACTIVE', deletedAt: null } }),
+    prisma.shopBranch.count({ where: { status: 'ACTIVE', deletedAt: null } }),
+    prisma.branchListing.count({ where: { isActive: true } }),
+  ]);
+
+  res.json({
+    pendingProducts,
+    pendingMerchants,
+    pendingVerifications,
+    openReports,
+    pendingPriceVotes,
+    totalUsers,
+    activeMerchants,
+    activeBranches,
+    activeListings,
+  });
+});
+
 adminRouter.get('/admin/users', requireAdmin, async (req, res) => {
   const q = parse(
     z.object({

@@ -4,7 +4,7 @@ import type { AuthenticityBadge } from '@prisma/client';
 import { badRequest, conflict, forbidden, notFound, tooMany } from '../lib/errors';
 import { cursorArgs, idParam, newestFirst, pageResult, pageShape, parse } from '../lib/http';
 import { latSchema, lngSchema } from '../lib/geo';
-import { assertBranch, branchUserIds, getMembership, publicBranchWhere, publicListingWhere } from '../lib/access';
+import { assertBranch, assertMerchant, branchUserIds, getMembership, publicBranchWhere, publicListingWhere } from '../lib/access';
 import { prisma } from '../lib/prisma';
 import { notify } from '../lib/notify';
 import { audit } from '../lib/audit';
@@ -114,6 +114,42 @@ const publicReview = {
   author: { select: { id: true, displayName: true, avatarUrl: true } },
   media: { where: { isReceipt: false }, orderBy: { sortOrder: 'asc' as const }, select: { media: { select: { url: true } } } },
 };
+
+trustRouter.get('/merchants/:id/reviews', requireAuth, async (req, res) => {
+  const merchantId = idParam(req);
+  const m = await assertMerchant(req.user!.id, merchantId, 'REPLY_REVIEWS');
+  const q = parse(
+    z.object({
+      ...pageShape,
+      filter: z.enum(['all', 'unreplied']).default('all'),
+      branchId: z.uuid().optional(),
+    }),
+    req.query,
+  );
+  if (q.branchId && !m.isOwner && !m.allBranches && !m.branchIds.includes(q.branchId)) {
+    throw forbidden('No access to this branch');
+  }
+  const branchWhere = q.branchId
+    ? { branchId: q.branchId }
+    : m.isOwner || m.allBranches
+      ? { branch: { merchantId, deletedAt: null } }
+      : { branchId: { in: m.branchIds } };
+
+  const rows = await prisma.review.findMany({
+    where: {
+      status: 'PUBLISHED',
+      ...branchWhere,
+      ...(q.filter === 'unreplied' ? { merchantReply: null } : {}),
+    },
+    select: {
+      ...publicReview,
+      branch: { select: { id: true, name: true, nameKm: true, slug: true } },
+    },
+    orderBy: newestFirst,
+    ...cursorArgs(q),
+  });
+  res.json(pageResult(rows, q.limit));
+});
 
 trustRouter.get('/branches/:id/reviews', async (req, res) => {
   const branchId = idParam(req);

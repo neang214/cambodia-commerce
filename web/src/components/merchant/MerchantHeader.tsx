@@ -15,6 +15,8 @@ const TABS = [
   ['listings', 'Prices & Stock'],
   ['branches', 'Branches'],
   ['promotions', 'Promotions'],
+  ['reviews', 'Reviews'],
+  ['submissions', 'Products'],
   ['team', 'Team'],
   ['verification', 'Verify'],
   ['settings', 'Profile'],

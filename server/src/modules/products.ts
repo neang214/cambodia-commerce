@@ -7,6 +7,7 @@ import { idParam, newestFirst, parse, uniqueSlug } from '../lib/http';
 import { latSchema, likePattern, lngSchema, point } from '../lib/geo';
 import { activePromotionWhere, effectivePrice } from '../lib/money';
 import { prisma } from '../lib/prisma';
+import { assertMerchant } from '../lib/access';
 import { audit } from '../lib/audit';
 import { logger } from '../lib/logger';
 import { optionalAuth, requireAuth, requireModerator, type AuthUser } from '../middleware/auth';
@@ -243,6 +244,8 @@ productsRouter.get('/products/:id/prices', async (req, res) => {
           verificationTier: true,
           deliveryEnabled: true,
           pickupEnabled: true,
+          deliveryFeeUsd: true,
+          deliveryFeeKhr: true,
           merchant: { select: { businessName: true, logoUrl: true } },
         },
       },
@@ -404,6 +407,24 @@ productsRouter.put('/products/:id/media', requireAuth, async (req, res) => {
     }),
   ]);
   res.status(204).end();
+});
+
+// Merchant submitted products (track pending / active / rejected catalog additions)
+productsRouter.get('/merchants/:id/products', requireAuth, async (req, res) => {
+  const merchantId = idParam(req);
+  await assertMerchant(req.user!.id, merchantId, 'MANAGE_LISTINGS');
+  const [merchant, staff] = await Promise.all([
+    prisma.merchantAccount.findUnique({ where: { id: merchantId }, select: { ownerId: true } }),
+    prisma.merchantStaff.findMany({ where: { merchantId, status: 'ACTIVE' }, select: { userId: true } }),
+  ]);
+  const creatorIds = [...new Set([...(merchant ? [merchant.ownerId] : []), ...staff.map((s) => s.userId)])];
+  const data = await prisma.product.findMany({
+    where: { deletedAt: null, createdById: { in: creatorIds } },
+    include: productInclude,
+    orderBy: newestFirst,
+    take: 100,
+  });
+  res.json({ data });
 });
 
 // Moderation

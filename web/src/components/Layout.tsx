@@ -5,6 +5,7 @@ import { useCompareBasket } from '../context/CompareBasketContext';
 import { t } from '../lib/i18n';
 import { isModOrAdmin, isSellerUser } from '../lib/roles';
 import { desktopNavClass, mobileNavClass } from '../lib/nav';
+import { useUnreadChat } from '../hooks/useUnreadChat';
 import { NotificationBell } from './NotificationBell';
 import { AccountHeaderControl, BrandMarkLink, ThemeToggleButton } from './ShellControls';
 import type { Currency } from '../types/api';
@@ -15,6 +16,7 @@ const CURRENCIES: Currency[] = ['USD', 'KHR'];
 export function Layout() {
   const { user, locale, currency, setCurrency } = useAuth();
   const { items: basketItems } = useCompareBasket();
+  const chatUnread = useUnreadChat();
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
@@ -34,7 +36,12 @@ export function Layout() {
                 {t(locale, 'compare')}
               </NavLink>
               <NavLink to="/chat" className={desktopNavClass}>
-                {t(locale, 'chat')}
+                <span>{t(locale, 'chat')}</span>
+                {chatUnread > 0 && (
+                  <span className="tabular ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#1A73E8] px-1 text-[10px] font-semibold text-white">
+                    {chatUnread}
+                  </span>
+                )}
               </NavLink>
             </nav>
           </div>
@@ -156,7 +163,14 @@ export function Layout() {
           <span className="truncate">{t(locale, 'compare')}</span>
         </NavLink>
         <NavLink to="/chat" className={mobileNavClass}>
-          <MessageCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+          <span className="relative">
+            <MessageCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+            {chatUnread > 0 && (
+              <span className="tabular absolute -right-2 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[#1A73E8] px-1 text-[9px] font-semibold text-white">
+                {chatUnread}
+              </span>
+            )}
+          </span>
           <span className="truncate">{t(locale, 'chat')}</span>
         </NavLink>
         <NavLink to={user ? '/account' : '/settings'} className={mobileNavClass}>

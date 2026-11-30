@@ -667,6 +667,23 @@ test('analytics', async () => {
   assert.equal(insights.unmetSearches[0].query, 'sunscreen');
   await call(200, 'GET', `/merchants/${ids.merchant}/insights?branchId=${ids.branch}`, { token: owner.token });
   await call(403, 'GET', `/merchants/${ids.merchant}/insights`, { token: rival.token });
+
+  await call(204, 'PUT', `/me/favorites/products/${ids.product}`, { token: buyer.token, body: {} });
+  await call(204, 'PUT', `/me/favorites/branches/${ids.branch}`, { token: buyer.token, body: {} });
+  const favs = await call(200, 'GET', '/me/favorites', { token: buyer.token });
+  assert.equal(favs.products[0].id, ids.product);
+  assert.equal(favs.branches[0].id, ids.branch);
+  await call(204, 'DELETE', `/me/favorites/products/${ids.product}`, { token: buyer.token });
+
+  const merchantReviews = await call(200, 'GET', `/merchants/${ids.merchant}/reviews`, { token: owner.token });
+  assert.ok(Array.isArray(merchantReviews.data));
+  const submitted = await call(200, 'GET', `/merchants/${ids.merchant}/products`, { token: owner.token });
+  assert.ok(Array.isArray(submitted.data));
+
+  const modOverview = await call(200, 'GET', '/moderation/overview', { token: mod.token });
+  assert.equal('totalUsers' in modOverview, false);
+  const adminOverview = await call(200, 'GET', '/moderation/overview', { token: admin.token });
+  assert.ok(adminOverview.totalUsers >= 1);
 });
 
 test('product merge, account deletion, business closure and audit', async () => {

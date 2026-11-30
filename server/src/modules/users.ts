@@ -220,3 +220,129 @@ usersRouter.delete('/me/devices', requireAuth, async (req, res) => {
   await prisma.deviceToken.updateMany({ where: { token, userId: req.user!.id }, data: { revokedAt: new Date() } });
   res.status(204).end();
 });
+
+// Favorites (cloud-synced saved products & shops)
+usersRouter.get('/me/favorites', requireAuth, async (req, res) => {
+  const userId = req.user!.id;
+  const [savedProducts, savedBranches] = await Promise.all([
+    prisma.savedProduct.findMany({
+      where: { userId, product: { status: 'ACTIVE', deletedAt: null } },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      include: {
+        product: {
+          select: {
+            id: true,
+            slug: true,
+            nameEn: true,
+            nameKm: true,
+            media: { orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }], take: 1, include: { media: { select: { url: true } } } },
+          },
+        },
+      },
+    }),
+    prisma.savedBranch.findMany({
+      where: { userId, branch: { status: 'ACTIVE', deletedAt: null, merchant: { status: 'ACTIVE', deletedAt: null } } },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      include: {
+        branch: { select: { id: true, slug: true, name: true, nameKm: true } },
+      },
+    }),
+  ]);
+  res.json({
+    products: savedProducts.map((sp) => ({
+      id: sp.product.id,
+      slug: sp.product.slug,
+      nameEn: sp.product.nameEn,
+      nameKm: sp.product.nameKm,
+      imageUrl: sp.product.media[0]?.media.url ?? null,
+    })),
+    branches: savedBranches.map((sb) => sb.branch),
+  });
+});
+
+usersRouter.put('/me/favorites/products/:id', requireAuth, async (req, res) => {
+  const productId = idParam(req);
+  const userId = req.user!.id;
+  if (!(await prisma.product.findFirst({ where: { id: productId, status: 'ACTIVE', deletedAt: null }, select: { id: true } }))) {
+    throw notFound('Product');
+  }
+  if ((await prisma.savedProduct.count({ where: { userId } })) >= 100) {
+    throw badRequest('You can save up to 100 products');
+  }
+  await prisma.savedProduct.upsert({
+    where: { userId_productId: { userId, productId } },
+    create: { userId, productId },
+    update: {},
+  });
+  res.status(204).end();
+});
+
+usersRouter.delete('/me/favorites/products/:id', requireAuth, async (req, res) => {
+  await prisma.savedProduct.deleteMany({ where: { userId: req.user!.id, productId: idParam(req) } });
+  res.status(204).end();
+});
+
+usersRouter.put('/me/favorites/branches/:id', requireAuth, async (req, res) => {
+  const branchId = idParam(req);
+  const userId = req.user!.id;
+  if (
+    !(await prisma.shopBranch.findFirst({
+      where: { id: branchId, status: 'ACTIVE', deletedAt: null, merchant: { status: 'ACTIVE', deletedAt: null } },
+      select: { id: true },
+    }))
+  ) {
+    throw notFound('Branch');
+  }
+  if ((await prisma.savedBranch.count({ where: { userId } })) >= 100) {
+    throw badRequest('You can save up to 100 shops');
+  }
+  await prisma.savedBranch.upsert({
+    where: { userId_branchId: { userId, branchId } },
+    create: { userId, branchId },
+    update: {},
+  });
+  res.status(204).end();
+});
+
+usersRouter.delete('/me/favorites/branches/:id', requireAuth, async (req, res) => {
+  await prisma.savedBranch.deleteMany({ where: { userId: req.user!.id, branchId: idParam(req) } });
+  res.status(204).end();
+});
+
+usersRouter.post('/me/favorites/sync', requireAuth, async (req, res) => {
+  const body = parse(
+    z.object({
+      productIds: z.array(z.uuid()).max(100).default([]),
+      branchIds: z.array(z.uuid()).max(100).default([]),
+    }),
+    req.body,
+  );
+  const userId = req.user!.id;
+  if (body.productIds.length) {
+    const validProducts = await prisma.product.findMany({
+      where: { id: { in: body.productIds }, status: 'ACTIVE', deletedAt: null },
+      select: { id: true },
+    });
+    if (validProducts.length) {
+      await prisma.savedProduct.createMany({
+        data: validProducts.map((p) => ({ userId, productId: p.id })),
+        skipDuplicates: true,
+      });
+    }
+  }
+  if (body.branchIds.length) {
+    const validBranches = await prisma.shopBranch.findMany({
+      where: { id: { in: body.branchIds }, status: 'ACTIVE', deletedAt: null, merchant: { status: 'ACTIVE', deletedAt: null } },
+      select: { id: true },
+    });
+    if (validBranches.length) {
+      await prisma.savedBranch.createMany({
+        data: validBranches.map((b) => ({ userId, branchId: b.id })),
+        skipDuplicates: true,
+      });
+    }
+  }
+  res.status(204).end();
+});

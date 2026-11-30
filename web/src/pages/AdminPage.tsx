@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Building2, Check, Flag, History, PackageCheck, Scale, ShieldAlert, ShieldCheck, Sliders, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useModerationOverview } from '../hooks/useModerationOverview';
 import { ModerationProductsTab } from '../components/admin/ModerationProductsTab';
 import { ModerationMerchantsTab } from '../components/admin/ModerationMerchantsTab';
 import { ModerationVerificationsTab } from '../components/admin/ModerationVerificationsTab';
@@ -28,6 +29,7 @@ export function AdminPage() {
   const { section } = useParams();
   const navigate = useNavigate();
   const { user, loading } = useAuth();
+  const overview = useModerationOverview();
   const [toast, setToast] = useState('');
 
   const showToast = (msg: string) => {
@@ -92,6 +94,48 @@ export function AdminPage() {
           Review submissions, verify businesses, resolve reports, and manage live exchange rates
         </p>
       </div>
+
+      {overview.data && (
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+            {(
+              [
+                { key: 'products', label: 'Pending products', count: overview.data.pendingProducts },
+                { key: 'merchants', label: 'Pending merchants', count: overview.data.pendingMerchants },
+                { key: 'verifications', label: 'Verifications', count: overview.data.pendingVerifications },
+                { key: 'price-votes', label: 'Price disputes', count: overview.data.pendingPriceVotes },
+                { key: 'reports', label: 'Open reports', count: overview.data.openReports },
+              ] as const
+            ).map((q) => (
+              <button
+                key={q.key}
+                type="button"
+                onClick={() => selectTab(q.key)}
+                className={`rounded-xl border p-3 text-left transition-colors ${
+                  tab === q.key
+                    ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                    : 'border-[var(--border-hairline)] bg-[var(--bg-card)] hover:bg-[var(--bg-raised)]/50'
+                }`}
+              >
+                <div className="truncate text-[11px] font-medium text-[var(--text-muted)]">{q.label}</div>
+                <div className="tabular mt-0.5 text-lg font-semibold text-[var(--text-primary)]">{q.count}</div>
+              </button>
+            ))}
+          </div>
+
+          {isAdmin && overview.data.totalUsers != null && (
+            <div className="flex flex-wrap gap-3 text-xs text-[var(--text-muted)]">
+              <span className="tabular">Users: {overview.data.totalUsers}</span>
+              <span>·</span>
+              <span className="tabular">Active merchants: {overview.data.activeMerchants}</span>
+              <span>·</span>
+              <span className="tabular">Active branches: {overview.data.activeBranches}</span>
+              <span>·</span>
+              <span className="tabular">Active listings: {overview.data.activeListings}</span>
+            </div>
+          )}
+        </div>
+      )}
 
       {toast && (
         <div className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--text-primary)] px-3.5 py-2 text-xs font-medium text-[var(--bg-card)]">

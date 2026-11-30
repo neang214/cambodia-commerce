@@ -10,6 +10,8 @@ import { PromotionsPanel } from '../components/merchant/PromotionsPanel';
 import { TeamPanel } from '../components/merchant/TeamPanel';
 import { VerificationPanel } from '../components/merchant/VerificationPanel';
 import { BusinessSettingsPanel } from '../components/merchant/BusinessSettingsPanel';
+import { MerchantReviewsPanel } from '../components/merchant/MerchantReviewsPanel';
+import { SubmittedProductsPanel } from '../components/merchant/SubmittedProductsPanel';
 
 export function MerchantPage() {
   const { section } = useParams();
@@ -102,6 +104,12 @@ export function MerchantPage() {
 
       {activeTab === 'promotions' && m.activeMerchantId && (
         <PromotionsPanel merchantId={m.activeMerchantId} listings={m.listings.data?.data} onToast={m.showToast} />
+      )}
+
+      {activeTab === 'reviews' && m.activeMerchantId && <MerchantReviewsPanel merchantId={m.activeMerchantId} onToast={m.showToast} />}
+
+      {activeTab === 'submissions' && m.activeMerchantId && (
+        <SubmittedProductsPanel merchantId={m.activeMerchantId} onToast={m.showToast} />
       )}
 
       {activeTab === 'team' && m.activeMerchantId && <TeamPanel merchantId={m.activeMerchantId} onToast={m.showToast} />}

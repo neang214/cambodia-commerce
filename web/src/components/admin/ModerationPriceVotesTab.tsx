@@ -6,11 +6,11 @@ import { formatUsd } from '../../lib/format';
 
 interface PriceVoteRow {
   id: string;
-  type: 'VERIFIED' | 'OUTDATED' | 'WRONG_PRICE' | 'OUT_OF_STOCK';
+  type: 'VERIFIED' | 'OUTDATED' | 'WRONG_ITEM';
   status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
-  reportedPriceUsd: string | null;
+  seenPriceUsd: string | null;
   note: string | null;
-  photoMediaId?: string | null;
+  imageUrl?: string | null;
   createdAt: string;
   user: { id: string; displayName: string };
   listing: {
@@ -46,13 +46,8 @@ export function ModerationPriceVotesTab({ onToast }: ModerationPriceVotesTabProp
     onError: (err) => setError(err instanceof ApiError ? err.message : 'Could not review price vote'),
   });
 
-  const openPhoto = async (mediaId: string) => {
-    try {
-      const { url } = await api<{ url: string }>(`/media/${mediaId}/url`);
-      window.open(url, '_blank', 'noopener,noreferrer');
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not open proof photo');
-    }
+  const openPhoto = (url: string) => {
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -90,7 +85,7 @@ export function ModerationPriceVotesTab({ onToast }: ModerationPriceVotesTabProp
                 </div>
                 <div className="tabular text-xs text-[var(--text-secondary)]">
                   Listed price: {formatUsd(v.listing.priceUsd)}
-                  {v.reportedPriceUsd ? ` · Reported: ${formatUsd(v.reportedPriceUsd)}` : ''}
+                  {v.seenPriceUsd ? ` · Reported: ${formatUsd(v.seenPriceUsd)}` : ''}
                 </div>
                 {v.note && <p className="text-xs text-[var(--text-secondary)]">&ldquo;{v.note}&rdquo;</p>}
                 <div className="text-xs text-[var(--text-muted)]">
@@ -99,10 +94,10 @@ export function ModerationPriceVotesTab({ onToast }: ModerationPriceVotesTabProp
               </div>
 
               <div className="flex shrink-0 flex-wrap items-center gap-2">
-                {v.photoMediaId && (
+                {v.imageUrl && (
                   <button
                     type="button"
-                    onClick={() => void openPhoto(v.photoMediaId!)}
+                    onClick={() => openPhoto(v.imageUrl!)}
                     className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-hairline)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
                   >
                     Photo

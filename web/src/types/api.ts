@@ -104,6 +104,8 @@ export interface ProductOffer {
     verificationTier: VerificationTier;
     deliveryEnabled: boolean;
     pickupEnabled: boolean;
+    deliveryFeeUsd?: string | null;
+    deliveryFeeKhr?: number | null;
     merchant?: { businessName: string; logoUrl: string | null };
   };
   distanceM: number | null;

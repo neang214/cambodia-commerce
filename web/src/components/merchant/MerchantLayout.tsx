@@ -4,7 +4,9 @@ import {
   BarChart3,
   MapPin,
   MessageCircle,
+  MessageSquare,
   Package,
+  PackageCheck,
   Percent,
   PlusCircle,
   Settings,
@@ -13,6 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useUnreadChat } from '../../hooks/useUnreadChat';
 import { mobileNavClass, sidebarNavClass } from '../../lib/nav';
 import { NotificationBell } from '../NotificationBell';
 import { AccountHeaderControl, BrandMarkLink, ThemeToggleButton } from '../ShellControls';
@@ -22,6 +25,8 @@ const STUDIO_NAV = [
   { to: '/merchant/listings', label: 'Prices & Stock', icon: Package },
   { to: '/merchant/branches', label: 'Branches', icon: MapPin },
   { to: '/merchant/promotions', label: 'Promotions', icon: Percent },
+  { to: '/merchant/reviews', label: 'Reviews', icon: MessageSquare },
+  { to: '/merchant/submissions', label: 'Submitted Products', icon: PackageCheck },
   { to: '/merchant/team', label: 'Team', icon: Users },
   { to: '/merchant/verification', label: 'Verify', icon: ShieldCheck },
   { to: '/merchant/settings', label: 'Business Profile', icon: Settings },
@@ -31,6 +36,7 @@ const STUDIO_NAV = [
 /** Dedicated Seller Studio workspace shell isolating merchant workflows from buyer shopping chrome. */
 export function MerchantLayout() {
   const { user } = useAuth();
+  const chatUnread = useUnreadChat();
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
@@ -49,11 +55,16 @@ export function MerchantLayout() {
 
             <Link
               to="/chat"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--accent-ink)]"
+              className="relative inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--accent-ink)]"
               aria-label="Customer messages"
               title="Customer messages"
             >
               <MessageCircle className="h-4 w-4" strokeWidth={1.5} />
+              {chatUnread > 0 && (
+                <span className="tabular absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#1A73E8] px-1 text-[10px] font-semibold text-white">
+                  {chatUnread}
+                </span>
+              )}
             </Link>
 
             <ThemeToggleButton />
@@ -91,7 +102,10 @@ export function MerchantLayout() {
                 className="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
               >
                 <MessageCircle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                <span className="truncate">Customer Chat</span>
+                <span className="min-w-0 flex-1 truncate">Customer Chat</span>
+                {chatUnread > 0 && (
+                  <span className="tabular rounded-full bg-[#1A73E8] px-1.5 py-0.5 text-[10px] font-semibold text-white">{chatUnread}</span>
+                )}
               </Link>
               <Link
                 to="/"
