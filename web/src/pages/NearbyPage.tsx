@@ -147,11 +147,11 @@ export function NearbyPage() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className={`min-w-0 lg:col-span-7 ${view === 'map' ? 'block' : 'hidden lg:block'}`}>
+        <div className={`min-w-0 lg:col-span-7 xl:col-span-8 ${view === 'map' ? 'block' : 'hidden lg:block'}`}>
           <ShopMap center={coords} branches={list} onSelectBranch={onSelectBranch} />
         </div>
 
-        <div className={`min-w-0 lg:col-span-5 ${view === 'list' ? 'block' : 'hidden lg:block'}`}>
+        <div className={`min-w-0 lg:col-span-5 xl:col-span-4 ${view === 'list' ? 'block' : 'hidden lg:block'}`}>
           {nearby.isLoading ? (
             <div className="space-y-3">
               {Array.from({ length: 4 }).map((_, i) => (
@@ -163,7 +163,7 @@ export function NearbyPage() {
               No shops found within {formatDistance(radiusM)}. Try widening the radius
             </div>
           ) : (
-            <div className="divide-y divide-[var(--border-hairline)] overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] lg:max-h-[460px] lg:overflow-y-auto">
+            <div className="divide-y divide-[var(--border-hairline)] overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] lg:max-h-[calc(100vh-13.5rem)] lg:overflow-y-auto">
               {list.map((branch) => (
                 <Link
                   key={branch.id}

@@ -29,16 +29,27 @@ export function ShopMap({ center, branches, onSelectBranch }: ShopMapProps) {
   const initialCenterRef = useRef(center);
 
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
+    const el = containerRef.current;
+    if (!el || mapRef.current) return;
     const { lat, lng } = initialCenterRef.current;
-    const map = L.map(containerRef.current, { zoomControl: true }).setView([lat, lng], 13);
+    const map = L.map(el, { zoomControl: true }).setView([lat, lng], 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19,
     }).addTo(map);
     markersRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => {
+        map.invalidateSize({ animate: false });
+      });
+      observer.observe(el);
+    }
+
     return () => {
+      observer?.disconnect();
       map.remove();
       mapRef.current = null;
       markersRef.current = null;
@@ -75,5 +86,10 @@ export function ShopMap({ center, branches, onSelectBranch }: ShopMapProps) {
     }
   }, [center, branches, onSelectBranch]);
 
-  return <div ref={containerRef} className="z-0 h-[360px] w-full rounded-xl border border-[var(--border-hairline)] sm:h-[460px]" />;
+  return (
+    <div
+      ref={containerRef}
+      className="z-0 h-[360px] w-full rounded-xl border border-[var(--border-hairline)] sm:h-[460px] lg:h-[calc(100vh-13.5rem)] lg:min-h-[480px]"
+    />
+  );
 }

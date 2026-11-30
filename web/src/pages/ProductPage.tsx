@@ -32,11 +32,11 @@ export function ProductPage() {
   } = useProductPage();
 
   if (product.isLoading) {
-    return <div className="h-72 rounded-xl bg-[var(--bg-raised)]" />;
+    return <div className="mx-auto h-72 max-w-6xl rounded-xl bg-[var(--bg-raised)]" />;
   }
   if (!product.data) {
     return (
-      <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-8 text-sm text-[var(--text-muted)]">
+      <div className="mx-auto max-w-6xl rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-8 text-sm text-[var(--text-muted)]">
         Product not found
       </div>
     );
@@ -58,7 +58,7 @@ export function ProductPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-6xl space-y-6">
       <ProductHero
         product={product.data}
         locale={locale}
