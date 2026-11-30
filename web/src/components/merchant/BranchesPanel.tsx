@@ -5,7 +5,7 @@ import { Clock, Compass, ExternalLink, Image as ImageIcon, MapPin, Pencil, Plus,
 import { api, ApiError } from '../../lib/api';
 import { ImagePicker } from '../ImagePicker';
 import { LocationPickerMap } from './LocationPickerMap';
-import type { MerchantBranch } from '../../types/api';
+import type { BranchDetail, MerchantBranch } from '../../types/api';
 
 interface Zone {
   id: string;
@@ -29,6 +29,10 @@ const defaultWeek = (): DayHours[] =>
 function toMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(':').map(Number);
   return (h || 0) * 60 + (m || 0);
+}
+
+function toHHMM(min: number): string {
+  return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 }
 
 interface BranchesPanelProps {
@@ -56,6 +60,9 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
   const [editName, setEditName] = useState('');
   const [editAddress, setEditAddress] = useState('');
   const [editPhone, setEditPhone] = useState('');
+  const [editDelivery, setEditDelivery] = useState(true);
+  const [editPickup, setEditPickup] = useState(true);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   // Opening hours state
   const [hoursBranchId, setHoursBranchId] = useState<string | null>(null);
@@ -132,6 +139,14 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
     onError: (err) => setError(err instanceof ApiError ? err.message : 'Could not create branch'),
   });
 
+  const activeHoursBranch = branches?.find((b) => b.id === hoursBranchId);
+
+  const branchDetail = useQuery({
+    queryKey: ['branch', activeHoursBranch?.slug],
+    queryFn: () => api<BranchDetail>(`/branches/${activeHoursBranch!.slug}`),
+    enabled: Boolean(activeHoursBranch?.slug),
+  });
+
   const saveBranchEdit = useMutation({
     mutationFn: () =>
       api(`/branches/${editingBranch!.id}`, {
@@ -140,6 +155,8 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
           name: editName.trim() || undefined,
           addressLine: editAddress.trim() || undefined,
           phone: editPhone.trim() || null,
+          deliveryEnabled: editDelivery,
+          pickupEnabled: editPickup,
         },
       }),
     onSuccess: () => {
@@ -149,6 +166,17 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
       void queryClient.invalidateQueries({ queryKey: ['merchants', merchantId, 'branches'] });
     },
     onError: (err) => setError(err instanceof ApiError ? err.message : 'Could not update branch'),
+  });
+
+  const deleteBranch = useMutation({
+    mutationFn: (branchId: string) => api(`/branches/${branchId}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      setConfirmDeleteId(null);
+      setError('');
+      onToast('Branch removed');
+      void queryClient.invalidateQueries({ queryKey: ['merchants', merchantId, 'branches'] });
+    },
+    onError: (err) => setError(err instanceof ApiError ? err.message : 'Could not delete branch'),
   });
 
   const saveHours = useMutation({
@@ -184,8 +212,19 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
       setSpecialNote('');
       setError('');
       onToast('Special holiday hours saved');
+      void queryClient.invalidateQueries({ queryKey: ['branch', activeHoursBranch?.slug] });
     },
     onError: (err) => setError(err instanceof ApiError ? err.message : 'Could not save special hours'),
+  });
+
+  const deleteSpecialHours = useMutation({
+    mutationFn: ({ branchId, date }: { branchId: string; date: string }) =>
+      api(`/branches/${branchId}/special-hours/${date}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      onToast('Special date removed');
+      void queryClient.invalidateQueries({ queryKey: ['branch', activeHoursBranch?.slug] });
+    },
+    onError: (err) => setError(err instanceof ApiError ? err.message : 'Could not remove special date'),
   });
 
   const saveMedia = useMutation({
@@ -398,11 +437,25 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                 <div className="flex flex-wrap shrink-0 items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => {
-                      setHoursBranchId(hoursBranchId === b.id ? null : b.id);
+                    onClick={async () => {
+                      const opening = hoursBranchId !== b.id;
+                      setHoursBranchId(opening ? b.id : null);
                       setEditingBranch(null);
                       setMediaBranchId(null);
-                      setWeek(defaultWeek());
+                      if (!opening) return;
+                      try {
+                        const det = await api<BranchDetail>(`/branches/${b.slug}`);
+                        setWeek(
+                          [1, 2, 3, 4, 5, 6, 7].map((dayOfWeek) => {
+                            const found = det.hours.find((h) => h.dayOfWeek === dayOfWeek);
+                            return found
+                              ? { dayOfWeek, enabled: true, open: toHHMM(found.openMinute), close: toHHMM(found.closeMinute) }
+                              : { dayOfWeek, enabled: false, open: '08:00', close: '20:00' };
+                          }),
+                        );
+                      } catch {
+                        setWeek(defaultWeek());
+                      }
                     }}
                     className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-hairline)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
                   >
@@ -424,13 +477,25 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setEditingBranch(editingBranch?.id === b.id ? null : b);
+                    onClick={async () => {
+                      if (editingBranch?.id === b.id) {
+                        setEditingBranch(null);
+                        return;
+                      }
+                      setEditingBranch(b);
                       setHoursBranchId(null);
                       setMediaBranchId(null);
                       setEditName(b.name);
                       setEditAddress(b.addressLine);
                       setEditPhone('');
+                      try {
+                        const det = await api<BranchDetail>(`/branches/${b.slug}`);
+                        setEditPhone(det.phone ?? '');
+                        setEditDelivery(det.deliveryEnabled);
+                        setEditPickup(det.pickupEnabled);
+                      } catch {
+                        // fallback to basic fields
+                      }
                     }}
                     className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-hairline)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
                   >
@@ -453,8 +518,41 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                     View
                     <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
                   </Link>
+                  {b.status !== 'SUSPENDED' && (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(confirmDeleteId === b.id ? null : b.id)}
+                      aria-label={`Delete ${b.name}`}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-hairline)] text-[var(--text-muted)] hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-500"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </button>
+                  )}
                 </div>
               </div>
+
+              {confirmDeleteId === b.id && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs">
+                  <span className="text-[var(--text-primary)]">Permanently close and hide {b.name}?</span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={deleteBranch.isPending}
+                      onClick={() => deleteBranch.mutate(b.id)}
+                      className="h-7 rounded-md bg-rose-600 px-3 font-medium text-white hover:bg-rose-700"
+                    >
+                      Confirm delete
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(null)}
+                      className="h-7 rounded-md px-2 text-[var(--text-secondary)] hover:bg-[var(--bg-card)]"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {editingBranch?.id === b.id && (
                 <div className="space-y-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)]/60 p-3">
@@ -477,6 +575,26 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                       placeholder="Phone (optional)"
                       className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--text-primary)]"
                     />
+                  </div>
+                  <div className="flex flex-wrap gap-4 text-xs text-[var(--text-secondary)]">
+                    <label className="flex cursor-pointer items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={editDelivery}
+                        onChange={(e) => setEditDelivery(e.target.checked)}
+                        className="accent-[#1A73E8]"
+                      />
+                      Delivery offered
+                    </label>
+                    <label className="flex cursor-pointer items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={editPickup}
+                        onChange={(e) => setEditPickup(e.target.checked)}
+                        className="accent-[#1A73E8]"
+                      />
+                      In-store pickup
+                    </label>
                   </div>
                   <div className="flex gap-2">
                     <button
@@ -606,6 +724,33 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                     >
                       {saveSpecialHours.isPending ? 'Saving…' : 'Set special date'}
                     </button>
+
+                    {!!branchDetail.data?.specialHours?.length && (
+                      <ul className="mt-2.5 space-y-1.5">
+                        {branchDetail.data.specialHours.map((sp) => {
+                          const dateIso = sp.date.slice(0, 10);
+                          return (
+                            <li
+                              key={dateIso}
+                              className="flex items-center justify-between gap-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 py-1.5 text-xs"
+                            >
+                              <span className="tabular text-[var(--text-primary)]">
+                                {dateIso} · {sp.isClosed ? 'Closed' : `${toHHMM(sp.openMinute ?? 0)}–${toHHMM(sp.closeMinute ?? 0)}`}
+                                {sp.note ? ` (${sp.note})` : ''}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => deleteSpecialHours.mutate({ branchId: b.id, date: dateIso })}
+                                className="rounded p-1 text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-rose-500"
+                                aria-label={`Remove special hours for ${dateIso}`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
                   </div>
                 </div>
               )}

@@ -11,9 +11,16 @@ chatRouter.post('/chat/rooms', requireAuth, async (req, res) => {
   res.status(201).json(await chat.openRoom(req.user!.id, branchId));
 });
 
-/** Without branchId: my chats as a buyer. With branchId: the shop inbox. */
+/** Without branchId: my buyer chats (or unified via scope=all). With branchId: that shop inbox. */
 chatRouter.get('/chat/rooms', requireAuth, async (req, res) => {
-  const q = parse(z.object({ ...pageShape, branchId: z.uuid().optional() }), req.query);
+  const q = parse(
+    z.object({
+      ...pageShape,
+      branchId: z.uuid().optional(),
+      scope: z.enum(['buying', 'shop', 'all']).optional(),
+    }),
+    req.query,
+  );
   res.json(await chat.listRooms(req.user!.id, q));
 });
 

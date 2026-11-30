@@ -1,8 +1,19 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { RefreshCw } from 'lucide-react';
+import { Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
-import type { ExchangeRate } from '../../types/api';
+import type { CategoryNode, ExchangeRate } from '../../types/api';
+
+interface CategoryAttributeRow {
+  id: string;
+  key: string;
+  labelEn: string;
+  labelKm: string | null;
+  dataType: 'TEXT' | 'NUMBER' | 'BOOLEAN' | 'SELECT' | 'MULTI_SELECT' | 'DATE';
+  options: string[] | null;
+  isFilterable: boolean;
+  isComparable: boolean;
+}
 
 interface AdminCatalogFxTabProps {
   isAdmin: boolean;
@@ -15,12 +26,41 @@ export function AdminCatalogFxTab({ isAdmin, onToast }: AdminCatalogFxTabProps) 
   const [catEn, setCatEn] = useState('');
   const [catKm, setCatKm] = useState('');
   const [catSlug, setCatSlug] = useState('');
+  const [parentId, setParentId] = useState('');
   const [brandName, setBrandName] = useState('');
+
+  // Category edit + attribute editor state
+  const [selectedCatId, setSelectedCatId] = useState('');
+  const [editCatEn, setEditCatEn] = useState('');
+  const [editCatKm, setEditCatKm] = useState('');
+  const [editCatAuthCheck, setEditCatAuthCheck] = useState(false);
+
+  const [attrKey, setAttrKey] = useState('');
+  const [attrLabelEn, setAttrLabelEn] = useState('');
+  const [attrType, setAttrType] = useState<CategoryAttributeRow['dataType']>('TEXT');
+  const [attrOptions, setAttrOptions] = useState('');
+  const [attrFilterable, setAttrFilterable] = useState(true);
+  const [attrComparable, setAttrComparable] = useState(true);
   const [error, setError] = useState('');
 
   const fx = useQuery({
     queryKey: ['exchange-rate', 'current'],
     queryFn: () => api<ExchangeRate>('/exchange-rates/current', { auth: false }),
+  });
+
+  const categories = useQuery({
+    queryKey: ['categories'],
+    queryFn: () => api<{ data: CategoryNode[] }>('/categories', { auth: false }),
+  });
+
+  const flatCategories = (categories.data?.data ?? []).flatMap((c) => [c, ...(c.children ?? [])]);
+  const managedCat = flatCategories.find((c) => c.id === selectedCatId) ?? flatCategories[0];
+  const managedCatId = managedCat?.id ?? '';
+
+  const catAttributes = useQuery({
+    queryKey: ['category', managedCatId, 'attributes'],
+    queryFn: () => api<{ data: CategoryAttributeRow[] }>(`/categories/${managedCatId}/attributes`, { auth: false }),
+    enabled: Boolean(isAdmin && managedCatId),
   });
 
   const updateFx = useMutation({
@@ -42,17 +82,83 @@ export function AdminCatalogFxTab({ isAdmin, onToast }: AdminCatalogFxTabProps) 
     mutationFn: () =>
       api('/admin/categories', {
         method: 'POST',
-        body: { nameEn: catEn.trim(), nameKm: catKm.trim(), slug: catSlug.trim().toLowerCase() },
+        body: {
+          nameEn: catEn.trim(),
+          nameKm: catKm.trim(),
+          slug: catSlug.trim().toLowerCase(),
+          ...(parentId ? { parentId } : {}),
+        },
       }),
     onSuccess: () => {
       setCatEn('');
       setCatKm('');
       setCatSlug('');
+      setParentId('');
       setError('');
       onToast('Category created');
       void queryClient.invalidateQueries({ queryKey: ['categories'] });
     },
     onError: (err) => setError(err instanceof ApiError ? err.message : 'Could not create category'),
+  });
+
+  const patchCategory = useMutation({
+    mutationFn: () =>
+      api(`/admin/categories/${managedCatId}`, {
+        method: 'PATCH',
+        body: {
+          ...(editCatEn.trim() ? { nameEn: editCatEn.trim() } : {}),
+          ...(editCatKm.trim() ? { nameKm: editCatKm.trim() } : {}),
+          requiresAuthenticityCheck: editCatAuthCheck,
+        },
+      }),
+    onSuccess: () => {
+      setEditCatEn('');
+      setEditCatKm('');
+      setError('');
+      onToast('Category updated');
+      void queryClient.invalidateQueries({ queryKey: ['categories'] });
+    },
+    onError: (err) => setError(err instanceof ApiError ? err.message : 'Could not update category'),
+  });
+
+  const upsertAttribute = useMutation({
+    mutationFn: () => {
+      const options = attrType.endsWith('SELECT')
+        ? attrOptions
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : undefined;
+      return api(`/admin/categories/${managedCatId}/attributes`, {
+        method: 'PUT',
+        body: {
+          key: attrKey.trim(),
+          labelEn: attrLabelEn.trim(),
+          dataType: attrType,
+          ...(options?.length ? { options } : {}),
+          isFilterable: attrFilterable,
+          isComparable: attrComparable,
+        },
+      });
+    },
+    onSuccess: () => {
+      setAttrKey('');
+      setAttrLabelEn('');
+      setAttrOptions('');
+      setError('');
+      onToast('Attribute saved');
+      void queryClient.invalidateQueries({ queryKey: ['category', managedCatId, 'attributes'] });
+    },
+    onError: (err) => setError(err instanceof ApiError ? err.message : 'Could not save attribute'),
+  });
+
+  const deleteAttribute = useMutation({
+    mutationFn: (attributeId: string) => api(`/admin/attributes/${attributeId}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      onToast('Attribute deleted');
+      void queryClient.invalidateQueries({ queryKey: ['category', managedCatId, 'attributes'] });
+    },
+    onError: (err) => setError(err instanceof ApiError ? err.message : 'Could not delete attribute'),
   });
 
   const addBrand = useMutation({
@@ -61,6 +167,7 @@ export function AdminCatalogFxTab({ isAdmin, onToast }: AdminCatalogFxTabProps) 
       setBrandName('');
       setError('');
       onToast('Brand created');
+      void queryClient.invalidateQueries({ queryKey: ['brands'] });
     },
     onError: (err) => setError(err instanceof ApiError ? err.message : 'Could not create brand'),
   });
@@ -126,9 +233,22 @@ export function AdminCatalogFxTab({ isAdmin, onToast }: AdminCatalogFxTabProps) 
       )}
 
       {isAdmin && (
-        <section className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
-          <h2 className="text-sm font-medium text-[var(--text-primary)]">Add category</h2>
-          <form onSubmit={onCatSubmit} className="grid gap-2 sm:grid-cols-4">
+        <section className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
+          <h2 className="text-sm font-medium text-[var(--text-primary)]">Add category or subcategory</h2>
+          <form onSubmit={onCatSubmit} className="grid gap-2 sm:grid-cols-5">
+            <select
+              value={parentId}
+              onChange={(e) => setParentId(e.target.value)}
+              aria-label="Parent category"
+              className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 text-xs text-[var(--text-primary)]"
+            >
+              <option value="">Root category</option>
+              {(categories.data?.data ?? []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  Under: {c.nameEn}
+                </option>
+              ))}
+            </select>
             <input
               required
               value={catEn}
@@ -158,6 +278,158 @@ export function AdminCatalogFxTab({ isAdmin, onToast }: AdminCatalogFxTabProps) 
               Create category
             </button>
           </form>
+
+          {managedCat && (
+            <div className="space-y-4 border-t border-[var(--border-hairline)] pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-medium text-[var(--text-secondary)]">Edit category &amp; filter attributes</h3>
+                <select
+                  value={managedCatId}
+                  onChange={(e) => {
+                    setSelectedCatId(e.target.value);
+                    const picked = flatCategories.find((c) => c.id === e.target.value);
+                    setEditCatEn(picked?.nameEn ?? '');
+                    setEditCatKm(picked?.nameKm ?? '');
+                  }}
+                  aria-label="Category to configure"
+                  className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-2.5 text-xs font-medium text-[var(--text-primary)]"
+                >
+                  {flatCategories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.parentId ? `↳ ${c.nameEn}` : c.nameEn}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid gap-2 sm:grid-cols-4">
+                <input
+                  value={editCatEn}
+                  onChange={(e) => setEditCatEn(e.target.value)}
+                  placeholder={`Rename EN (${managedCat.nameEn})`}
+                  className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-2.5 text-xs text-[var(--text-primary)]"
+                />
+                <input
+                  value={editCatKm}
+                  onChange={(e) => setEditCatKm(e.target.value)}
+                  placeholder={`Rename KM (${managedCat.nameKm})`}
+                  className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-2.5 text-xs text-[var(--text-primary)]"
+                />
+                <label className="flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-2.5 text-xs text-[var(--text-secondary)]">
+                  <input
+                    type="checkbox"
+                    checked={editCatAuthCheck}
+                    onChange={(e) => setEditCatAuthCheck(e.target.checked)}
+                    className="accent-[#1A73E8]"
+                  />
+                  Authenticity check
+                </label>
+                <button
+                  type="button"
+                  disabled={patchCategory.isPending}
+                  onClick={() => patchCategory.mutate()}
+                  className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
+                >
+                  Save category
+                </button>
+              </div>
+
+              <div className="space-y-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)]/50 p-3">
+                <div className="text-xs font-medium text-[var(--text-primary)]">Attributes ({catAttributes.data?.data.length ?? 0})</div>
+                {!!catAttributes.data?.data.length && (
+                  <ul className="divide-y divide-[var(--border-hairline)] rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)]">
+                    {catAttributes.data.data.map((attr) => (
+                      <li key={attr.id} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                        <div className="min-w-0">
+                          <span className="font-medium text-[var(--text-primary)]">{attr.labelEn}</span>{' '}
+                          <span className="text-[var(--text-muted)]">
+                            ({attr.key} · {attr.dataType})
+                          </span>
+                          {attr.options?.length ? (
+                            <div className="truncate text-[11px] text-[var(--text-muted)]">Options: {attr.options.join(', ')}</div>
+                          ) : null}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => deleteAttribute.mutate(attr.id)}
+                          aria-label={`Delete ${attr.key}`}
+                          className="rounded p-1 text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-rose-500"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <div className="grid gap-2 sm:grid-cols-4">
+                  <input
+                    value={attrKey}
+                    onChange={(e) => setAttrKey(e.target.value)}
+                    placeholder="key (ramGb)"
+                    className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--text-primary)]"
+                  />
+                  <input
+                    value={attrLabelEn}
+                    onChange={(e) => setAttrLabelEn(e.target.value)}
+                    placeholder="Label (RAM Size)"
+                    className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--text-primary)]"
+                  />
+                  <select
+                    value={attrType}
+                    onChange={(e) => setAttrType(e.target.value as CategoryAttributeRow['dataType'])}
+                    className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--text-primary)]"
+                  >
+                    <option value="TEXT">Text</option>
+                    <option value="NUMBER">Number</option>
+                    <option value="BOOLEAN">Yes / No</option>
+                    <option value="SELECT">Select</option>
+                    <option value="MULTI_SELECT">Multi-select</option>
+                    <option value="DATE">Date</option>
+                  </select>
+                  <button
+                    type="button"
+                    disabled={!attrKey.trim() || !attrLabelEn.trim() || upsertAttribute.isPending}
+                    onClick={() => upsertAttribute.mutate()}
+                    className="inline-flex h-8 items-center justify-center gap-1 rounded-lg bg-[#1A73E8] px-3 text-xs font-medium text-white hover:bg-[#1558D6] disabled:opacity-50"
+                  >
+                    <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    Save attribute
+                  </button>
+                </div>
+
+                {attrType.endsWith('SELECT') && (
+                  <input
+                    value={attrOptions}
+                    onChange={(e) => setAttrOptions(e.target.value)}
+                    placeholder="Comma-separated options (8GB, 16GB, 32GB)"
+                    className="h-8 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--text-primary)]"
+                  />
+                )}
+
+                <div className="flex flex-wrap gap-3 text-xs text-[var(--text-secondary)]">
+                  <label className="flex items-center gap-1.5">
+                    <input
+                      type="checkbox"
+                      checked={attrFilterable}
+                      onChange={(e) => setAttrFilterable(e.target.checked)}
+                      className="accent-[#1A73E8]"
+                    />
+                    Filterable in search
+                  </label>
+                  <label className="flex items-center gap-1.5">
+                    <input
+                      type="checkbox"
+                      checked={attrComparable}
+                      onChange={(e) => setAttrComparable(e.target.checked)}
+                      className="accent-[#1A73E8]"
+                    />
+                    Comparable
+                  </label>
+                </div>
+              </div>
+            </div>
+          )}
         </section>
       )}
 

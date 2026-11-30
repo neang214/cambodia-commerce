@@ -80,6 +80,7 @@ export function useProductPage() {
   };
 
   return {
+    user,
     locale,
     sort,
     setSort,

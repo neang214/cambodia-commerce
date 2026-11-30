@@ -168,6 +168,7 @@ export interface BranchDetail {
     verificationTier: VerificationTier;
   };
   hours: { dayOfWeek: number; openMinute: number; closeMinute: number }[];
+  specialHours?: { date: string; isClosed: boolean; openMinute: number | null; closeMinute: number | null; note: string | null }[];
   media: { isCover: boolean; media: { url: string } }[];
 }
 
@@ -211,6 +212,7 @@ export interface ChatRoom {
   id: string;
   buyerId: string;
   branchId: string;
+  viewerSide?: 'BUYER' | 'MERCHANT';
   lastMessagePreview: string | null;
   lastMessageAt: string | null;
   buyerUnreadCount: number;

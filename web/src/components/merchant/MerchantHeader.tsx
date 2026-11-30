@@ -17,6 +17,7 @@ const TABS = [
   ['promotions', 'Promotions'],
   ['team', 'Team'],
   ['verification', 'Verify'],
+  ['settings', 'Profile'],
   ['new', '+ Business'],
 ] as const;
 
@@ -41,7 +42,7 @@ export function MerchantHeader({ tab, onTabChange, merchants, activeMerchantId, 
           </button>
         </div>
 
-        <div className="no-scrollbar flex max-w-full overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] p-0.5 text-xs font-medium">
+        <div className="no-scrollbar flex max-w-full overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] p-0.5 text-xs font-medium md:hidden">
           {TABS.map(([tKey, label]) => (
             <button
               key={tKey}

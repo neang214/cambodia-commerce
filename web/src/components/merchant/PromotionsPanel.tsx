@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pause, Percent, Play, Plus, XCircle } from 'lucide-react';
+import { Pause, Pencil, Percent, Play, Plus, XCircle } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
 import type { ManagedListing } from '../../types/api';
 
@@ -28,6 +28,7 @@ interface PromotionsPanelProps {
 export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPanelProps) {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [type, setType] = useState<'PERCENTAGE' | 'FIXED_USD' | 'FIXED_KHR' | 'BUNDLE'>('PERCENTAGE');
   const [value, setValue] = useState('');
@@ -43,40 +44,42 @@ export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPan
     enabled: Boolean(merchantId),
   });
 
-  const createPromo = useMutation({
+  const savePromo = useMutation({
     mutationFn: () => {
       const amount = Number(value);
       const now = new Date();
       const end = new Date(now.getTime() + Math.max(1, Number(days)) * 86_400_000);
-      return api(`/merchants/${merchantId}/promotions`, {
-        method: 'POST',
-        body: {
-          title: title.trim(),
-          type,
-          ...(type === 'PERCENTAGE' ? { percentOff: amount } : {}),
-          ...(type === 'FIXED_USD' ? { amountOffUsd: amount } : {}),
-          ...(type === 'FIXED_KHR' ? { amountOffKhr: Math.round(amount) } : {}),
-          ...(type === 'BUNDLE' && amount > 0 ? { bundlePriceUsd: amount } : {}),
-          startsAt: now.toISOString(),
-          endsAt: end.toISOString(),
-          items: selectedListings.map((listingId) => ({
-            listingId,
-            quantity: type === 'BUNDLE' ? Math.max(1, Number(bundleQty) || 1) : 1,
-            freeQuantity: type === 'BUNDLE' ? Math.max(0, Number(bundleFreeQty) || 0) : 0,
-          })),
-        },
-      });
+      const body = {
+        title: title.trim(),
+        type,
+        ...(type === 'PERCENTAGE' ? { percentOff: amount } : {}),
+        ...(type === 'FIXED_USD' ? { amountOffUsd: amount } : {}),
+        ...(type === 'FIXED_KHR' ? { amountOffKhr: Math.round(amount) } : {}),
+        ...(type === 'BUNDLE' && amount > 0 ? { bundlePriceUsd: amount } : {}),
+        startsAt: now.toISOString(),
+        endsAt: end.toISOString(),
+        items: selectedListings.map((listingId) => ({
+          listingId,
+          quantity: type === 'BUNDLE' ? Math.max(1, Number(bundleQty) || 1) : 1,
+          freeQuantity: type === 'BUNDLE' ? Math.max(0, Number(bundleFreeQty) || 0) : 0,
+        })),
+      };
+      return editingId
+        ? api(`/promotions/${editingId}`, { method: 'PUT', body })
+        : api(`/merchants/${merchantId}/promotions`, { method: 'POST', body });
     },
     onSuccess: () => {
+      const wasEdit = Boolean(editingId);
+      setEditingId(null);
       setTitle('');
       setValue('');
       setSelectedListings([]);
       setShowForm(false);
       setError('');
-      onToast('Promotion created (draft)');
+      onToast(wasEdit ? 'Promotion updated' : 'Promotion created (draft)');
       void queryClient.invalidateQueries({ queryKey: ['merchants', merchantId, 'promotions'] });
     },
-    onError: (err) => setError(err instanceof ApiError ? err.message : 'Could not create promotion'),
+    onError: (err) => setError(err instanceof ApiError ? err.message : 'Could not save promotion'),
   });
 
   const transition = useMutation({
@@ -97,7 +100,21 @@ export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPan
       setError('Enter a title, discount/bundle details, and pick at least one listing');
       return;
     }
-    createPromo.mutate();
+    savePromo.mutate();
+  };
+
+  const startEdit = (p: PromotionRow) => {
+    setEditingId(p.id);
+    setTitle(p.title);
+    setType(p.type);
+    setValue(p.percentOff ?? p.amountOffUsd ?? (p.amountOffKhr != null ? String(p.amountOffKhr) : (p.bundlePriceUsd ?? '')));
+    setBundleQty(String(p.items[0]?.quantity ?? 2));
+    setBundleFreeQty(String(p.items[0]?.freeQuantity ?? 1));
+    setSelectedListings(p.items.map((i) => i.listingId));
+    const diffDays = Math.max(1, Math.round((new Date(p.endsAt).getTime() - new Date(p.startsAt).getTime()) / 86_400_000));
+    setDays(String(diffDays));
+    setError('');
+    setShowForm(true);
   };
 
   return (
@@ -114,6 +131,7 @@ export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPan
           type="button"
           onClick={() => {
             setShowForm((v) => !v);
+            setEditingId(null);
             setError('');
           }}
           className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#1A73E8] px-3.5 text-xs font-medium text-white hover:bg-[#1558D6]"
@@ -220,10 +238,10 @@ export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPan
           {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
           <button
             type="submit"
-            disabled={createPromo.isPending}
+            disabled={savePromo.isPending}
             className="h-9 rounded-lg bg-[var(--text-primary)] px-4 text-xs font-medium text-[var(--bg-card)] hover:opacity-90 disabled:opacity-50"
           >
-            {createPromo.isPending ? 'Creating…' : 'Create draft'}
+            {savePromo.isPending ? 'Saving…' : editingId ? 'Save changes' : 'Create draft'}
           </button>
         </form>
       )}
@@ -257,14 +275,24 @@ export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPan
 
               <div className="flex shrink-0 items-center gap-2">
                 {(p.status === 'DRAFT' || p.status === 'PAUSED') && (
-                  <button
-                    type="button"
-                    onClick={() => transition.mutate({ id: p.id, action: 'publish' })}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1A73E8] px-2.5 text-xs font-medium text-white hover:bg-[#1558D6]"
-                  >
-                    <Play className="h-3.5 w-3.5" strokeWidth={1.5} />
-                    Publish
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => startEdit(p)}
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-hairline)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
+                    >
+                      <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => transition.mutate({ id: p.id, action: 'publish' })}
+                      className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1A73E8] px-2.5 text-xs font-medium text-white hover:bg-[#1558D6]"
+                    >
+                      <Play className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      Publish
+                    </button>
+                  </>
                 )}
                 {(p.status === 'ACTIVE' || p.status === 'SCHEDULED') && (
                   <button

@@ -8,21 +8,31 @@ import { usePreferences } from '../context/PreferencesContext';
 import { formatDistance } from '../lib/format';
 import { localizedName, t } from '../lib/i18n';
 import { ShopMap } from '../components/ShopMap';
-import type { NearbyBranch } from '../types/api';
+import type { NearbyBranch, SavedLocation } from '../types/api';
 
 const DEFAULT_COORDS = { lat: 11.5564, lng: 104.9282 };
 
 export function NearbyPage() {
-  const { locale } = useAuth();
+  const { locale, user } = useAuth();
   const { defaultRadiusM } = usePreferences();
   const navigate = useNavigate();
-  const [coords, setCoords] = useState(DEFAULT_COORDS);
+  const [manualCoords, setManualCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [radiusM, setRadiusM] = useState(defaultRadiusM);
   const [openNow, setOpenNow] = useState(false);
   const [delivery, setDelivery] = useState(false);
   const [view, setView] = useState<'map' | 'list'>('map');
   const [locating, setLocating] = useState(false);
   const [geoErr, setGeoErr] = useState('');
+
+  const savedLocations = useQuery({
+    queryKey: ['me', 'locations'],
+    queryFn: () => api<{ data: SavedLocation[] }>('/me/locations'),
+    enabled: Boolean(user),
+    staleTime: 5 * 60_000,
+  });
+
+  const defaultSaved = savedLocations.data?.data.find((l) => l.isDefault) ?? savedLocations.data?.data[0];
+  const coords = manualCoords ?? (defaultSaved ? { lat: defaultSaved.latitude, lng: defaultSaved.longitude } : DEFAULT_COORDS);
 
   const nearby = useQuery({
     queryKey: ['branches', 'nearby', coords.lat, coords.lng, radiusM, openNow, delivery],
@@ -49,7 +59,7 @@ export function NearbyPage() {
     setGeoErr('');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setManualCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
         setLocating(false);
       },
       () => {

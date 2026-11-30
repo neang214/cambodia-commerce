@@ -1,10 +1,17 @@
 import { useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import type { Currency, ManagedListing, MerchantAccount, MerchantBranch, MerchantInsights, StockStatus } from '../types/api';
 
-export type MerchantTab = 'insights' | 'listings' | 'branches' | 'promotions' | 'team' | 'verification' | 'new';
+export type MerchantTab = 'insights' | 'listings' | 'branches' | 'promotions' | 'team' | 'verification' | 'settings' | 'new';
+
+const VALID_TABS = new Set<MerchantTab>(['insights', 'listings', 'branches', 'promotions', 'team', 'verification', 'settings', 'new']);
+
+export function parseMerchantTab(section: string | undefined): MerchantTab {
+  return section && VALID_TABS.has(section as MerchantTab) ? (section as MerchantTab) : 'insights';
+}
 
 export interface EditingPrice {
   id: string;
@@ -17,12 +24,15 @@ export interface MediaRef {
   url: string;
 }
 
-export function useMerchantCenter() {
-  const { user, loading } = useAuth();
+export function useMerchantCenter(routeTab: MerchantTab = 'insights') {
+  const { user, loading, refreshUser } = useAuth();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string>('');
   const [selectedBranchId, setSelectedBranchId] = useState<string>('');
-  const [tab, setTab] = useState<MerchantTab>('insights');
+  const [insightDays, setInsightDays] = useState<7 | 30>(7);
+  const [insightBranchId, setInsightBranchId] = useState('');
+  const tab = routeTab;
   const [businessName, setBusinessName] = useState('');
   const [logo, setLogo] = useState<MediaRef | null>(null);
   const [error, setError] = useState('');
@@ -53,8 +63,11 @@ export function useMerchantCenter() {
     selectedBranchId && branches.data?.data.some((b) => b.id === selectedBranchId) ? selectedBranchId : branches.data?.data[0]?.id || '';
 
   const insights = useQuery({
-    queryKey: ['merchants', activeMerchantId, 'insights'],
-    queryFn: () => api<MerchantInsights>(`/merchants/${activeMerchantId}/insights`, { query: { days: 7 } }),
+    queryKey: ['merchants', activeMerchantId, 'insights', insightDays, insightBranchId],
+    queryFn: () =>
+      api<MerchantInsights>(`/merchants/${activeMerchantId}/insights`, {
+        query: { days: insightDays, branchId: insightBranchId || undefined },
+      }),
     enabled: Boolean(user && activeMerchantId),
   });
 
@@ -72,8 +85,9 @@ export function useMerchantCenter() {
       setLogo(null);
       setError('');
       setSelectedId(created.id);
-      setTab('insights');
+      navigate('/merchant');
       showToast(`Created ${created.businessName}`);
+      void refreshUser();
       queryClient.invalidateQueries({ queryKey: ['merchants', 'mine'] });
     },
     onError: (err) => setError(err instanceof ApiError ? err.message : 'Failed to create business'),
@@ -135,8 +149,8 @@ export function useMerchantCenter() {
   };
 
   const changeTab = (next: MerchantTab) => {
-    setTab(next);
     setError('');
+    navigate(next === 'insights' ? '/merchant' : `/merchant/${next}`);
   };
 
   return {
@@ -159,6 +173,10 @@ export function useMerchantCenter() {
     activeMerchantId,
     branches,
     activeBranchId,
+    insightDays,
+    setInsightDays,
+    insightBranchId,
+    setInsightBranchId,
     insights,
     listings,
     createMerchant,

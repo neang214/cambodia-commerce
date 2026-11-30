@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { Flag, X } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
+import { ImagePicker } from './ImagePicker';
 
 interface ReportModalProps {
-  targetType: 'BRANCH' | 'PRODUCT' | 'LISTING' | 'REVIEW';
+  targetType: 'USER' | 'BRANCH' | 'PRODUCT' | 'LISTING' | 'REVIEW' | 'MESSAGE';
   targetId: string;
   targetName: string;
   onClose: () => void;
@@ -21,8 +22,11 @@ const REASONS = [
 ] as const;
 
 export function ReportModal({ targetType, targetId, targetName, onClose }: ReportModalProps) {
-  const [reason, setReason] = useState<string>('WRONG_PRICE');
+  const [reason, setReason] = useState<string>(
+    targetType === 'REVIEW' || targetType === 'MESSAGE' || targetType === 'USER' ? 'INAPPROPRIATE_CONTENT' : 'WRONG_PRICE',
+  );
   const [details, setDetails] = useState('');
+  const [evidence, setEvidence] = useState<{ id: string; url: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
@@ -34,7 +38,13 @@ export function ReportModal({ targetType, targetId, targetName, onClose }: Repor
     try {
       await api('/reports', {
         method: 'POST',
-        body: { targetType, targetId, reason, details: details.trim() || undefined },
+        body: {
+          targetType,
+          targetId,
+          reason,
+          details: details.trim() || undefined,
+          ...(evidence ? { evidenceMediaIds: [evidence.id] } : {}),
+        },
       });
       setDone(true);
     } catch (err) {
@@ -99,6 +109,8 @@ export function ReportModal({ targetType, targetId, targetName, onClose }: Repor
                 className="mt-1.5 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 py-2 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:bg-[var(--bg-card)] focus:outline-none"
               />
             </div>
+
+            <ImagePicker value={evidence} onChange={setEvidence} label="Attach screenshot / photo (optional)" />
 
             {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
 

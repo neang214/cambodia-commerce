@@ -17,9 +17,21 @@ interface OfferCardProps {
   voted: string | undefined;
   onVote: (listingId: string, type: VoteType) => void;
   onStartChat: (branchId: string) => void;
+  onReportListing?: (offer: ProductOffer) => void;
 }
 
-export function OfferCard({ offer, isBest, locale, productImageUrl, productName, searchId, voted, onVote, onStartChat }: OfferCardProps) {
+export function OfferCard({
+  offer,
+  isBest,
+  locale,
+  productImageUrl,
+  productName,
+  searchId,
+  voted,
+  onVote,
+  onStartChat,
+  onReportListing,
+}: OfferCardProps) {
   const badge = stockLabel(offer.stockStatus);
   const shopLogo = offer.branch.merchant?.logoUrl;
 
@@ -111,9 +123,18 @@ export function OfferCard({ offer, isBest, locale, productImageUrl, productName,
                   className="inline-flex items-center gap-1 underline decoration-[var(--border-hairline)] underline-offset-4 hover:text-rose-500"
                 >
                   <Flag className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  Report outdated
+                  Price outdated
                 </button>
               </>
+            )}
+            {onReportListing && (
+              <button
+                type="button"
+                onClick={() => onReportListing(offer)}
+                className="inline-flex items-center gap-1 underline decoration-[var(--border-hairline)] underline-offset-4 hover:text-rose-500"
+              >
+                Report listing
+              </button>
             )}
           </div>
         </div>

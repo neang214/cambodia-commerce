@@ -7,6 +7,7 @@ import {
   Heart,
   MapPin,
   MessageCircle,
+  Pencil,
   Percent,
   Phone,
   Reply,
@@ -22,6 +23,7 @@ import { useAuth } from '../context/AuthContext';
 import { useFavorites } from '../context/FavoritesContext';
 import { formatMinuteOfDay, stockLabel } from '../lib/format';
 import { localizedName, t } from '../lib/i18n';
+import { ImagePicker } from '../components/ImagePicker';
 import { PriceTag } from '../components/PriceTag';
 import { ReportModal } from '../components/ReportModal';
 import type { BranchDetail, BranchListingItem, BranchPromotion, BranchReview, ChatRoom } from '../types/api';
@@ -37,9 +39,12 @@ export function BranchPage() {
   const [rating, setRating] = useState(5);
   const [reviewTitle, setReviewTitle] = useState('');
   const [reviewBody, setReviewBody] = useState('');
+  const [reviewPhoto, setReviewPhoto] = useState<{ id: string; url: string } | null>(null);
+  const [receiptPhoto, setReceiptPhoto] = useState<{ id: string; url: string } | null>(null);
+  const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
   const [reviewErr, setReviewErr] = useState('');
   const [chatErr, setChatErr] = useState('');
-  const [reportOpen, setReportOpen] = useState(false);
+  const [reportTarget, setReportTarget] = useState<{ type: 'BRANCH' | 'REVIEW'; id: string; name: string } | null>(null);
   const [replyingId, setReplyingId] = useState<string | null>(null);
   const [replyDraft, setReplyDraft] = useState('');
 
@@ -77,19 +82,30 @@ export function BranchPage() {
   });
 
   const submitReview = useMutation({
-    mutationFn: () =>
-      api(`/branches/${branchId}/reviews`, {
-        method: 'POST',
-        body: { rating, title: reviewTitle.trim() || undefined, body: reviewBody.trim() || undefined },
-      }),
+    mutationFn: () => {
+      const body = {
+        rating,
+        title: reviewTitle.trim() || undefined,
+        body: reviewBody.trim() || undefined,
+        mediaIds: reviewPhoto ? [reviewPhoto.id] : [],
+        receiptMediaIds: receiptPhoto ? [receiptPhoto.id] : [],
+      };
+      return editingReviewId
+        ? api(`/reviews/${editingReviewId}`, { method: 'PUT', body })
+        : api(`/branches/${branchId}/reviews`, { method: 'POST', body });
+    },
     onSuccess: () => {
+      setEditingReviewId(null);
+      setRating(5);
       setReviewTitle('');
       setReviewBody('');
+      setReviewPhoto(null);
+      setReceiptPhoto(null);
       setReviewErr('');
       queryClient.invalidateQueries({ queryKey: ['branch', branchId, 'reviews'] });
       queryClient.invalidateQueries({ queryKey: ['branch', idOrSlug] });
     },
-    onError: (err) => setReviewErr(err instanceof ApiError ? err.message : 'Could not post review'),
+    onError: (err) => setReviewErr(err instanceof ApiError ? err.message : 'Could not save review'),
   });
 
   const deleteReview = useMutation({
@@ -236,7 +252,7 @@ export function BranchPage() {
               </button>
               <button
                 type="button"
-                onClick={() => (user ? setReportOpen(true) : navigate('/auth'))}
+                onClick={() => (user ? setReportTarget({ type: 'BRANCH', id: b.id, name: b.name }) : navigate('/auth'))}
                 className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-muted)] transition-colors hover:text-rose-500"
                 aria-label="Report shop"
                 title="Report shop"
@@ -377,26 +393,76 @@ export function BranchPage() {
               {reviews.data.data.map((rev) => (
                 <div key={rev.id} className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-4">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-medium text-[var(--text-primary)]">{rev.author.displayName}</span>
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <span className="truncate text-sm font-medium text-[var(--text-primary)]">{rev.author.displayName}</span>
+                      {rev.authenticityBadge !== 'NONE' && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-ink)]">
+                          <ShieldCheck className="h-3 w-3" strokeWidth={1.75} />
+                          {rev.authenticityBadge.replace(/_/g, ' ')}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
                       <span className="tabular inline-flex items-center gap-1 text-xs font-medium text-amber-600 dark:text-amber-400">
                         <Star className="h-3.5 w-3.5 fill-amber-400" strokeWidth={1.5} />
                         {rev.rating}.0
                       </span>
-                      {user?.id === rev.author.id && (
+                      {user?.id === rev.author.id ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingReviewId(rev.id);
+                              setRating(rev.rating);
+                              setReviewTitle(rev.title ?? '');
+                              setReviewBody(rev.body ?? '');
+                            }}
+                            aria-label="Edit my review"
+                            className="rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+                          >
+                            <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteReview.mutate(rev.id)}
+                            aria-label="Delete my review"
+                            className="rounded-md p-1 text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-rose-500"
+                          >
+                            <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+                          </button>
+                        </>
+                      ) : (
                         <button
                           type="button"
-                          onClick={() => deleteReview.mutate(rev.id)}
-                          aria-label="Delete my review"
+                          onClick={() =>
+                            user
+                              ? setReportTarget({ type: 'REVIEW', id: rev.id, name: `review by ${rev.author.displayName}` })
+                              : navigate('/auth')
+                          }
+                          aria-label="Report review"
+                          title="Report review"
                           className="rounded-md p-1 text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-rose-500"
                         >
-                          <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+                          <Flag className="h-3.5 w-3.5" strokeWidth={1.5} />
                         </button>
                       )}
                     </div>
                   </div>
                   {rev.title && <div className="mt-1 text-sm font-medium text-[var(--text-primary)]">{rev.title}</div>}
                   {rev.body && <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{rev.body}</p>}
+                  {!!rev.media?.length && (
+                    <div className="mt-2.5 flex flex-wrap gap-2">
+                      {rev.media.map((m) => (
+                        <a key={m.media.url} href={m.media.url} target="_blank" rel="noreferrer">
+                          <img
+                            src={m.media.url}
+                            alt="Review photo"
+                            className="h-14 w-14 rounded-lg border border-[var(--border-hairline)] object-cover"
+                          />
+                        </a>
+                      ))}
+                    </div>
+                  )}
                   {rev.merchantReply && (
                     <div className="mt-3 rounded-lg bg-[var(--bg-raised)] p-3 text-xs text-[var(--text-secondary)]">
                       <span className="font-medium text-[var(--text-primary)]">Shop reply:</span> {rev.merchantReply}
@@ -450,7 +516,24 @@ export function BranchPage() {
           onSubmit={onPostReview}
           className="min-w-0 space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 lg:col-span-5 lg:self-start"
         >
-          <h3 className="text-sm font-medium text-[var(--text-primary)]">Write a review</h3>
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-medium text-[var(--text-primary)]">{editingReviewId ? 'Edit your review' : 'Write a review'}</h3>
+            {editingReviewId && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingReviewId(null);
+                  setReviewTitle('');
+                  setReviewBody('');
+                  setReviewPhoto(null);
+                  setReceiptPhoto(null);
+                }}
+                className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
           <div className="flex items-center gap-1">
             {[1, 2, 3, 4, 5].map((n) => (
               <button key={n} type="button" onClick={() => setRating(n)} className="p-1" aria-label={`Rate ${n} stars`}>
@@ -474,17 +557,26 @@ export function BranchPage() {
             placeholder="Share price accuracy, product authenticity, or service"
             className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:bg-[var(--bg-card)] focus:outline-none"
           />
+          <ImagePicker value={reviewPhoto} onChange={setReviewPhoto} label="Public product photo (optional)" />
+          <ImagePicker value={receiptPhoto} onChange={setReceiptPhoto} visibility="PRIVATE" label="Private receipt proof (optional)" />
           {reviewErr && <p className="text-xs text-rose-600 dark:text-rose-400">{reviewErr}</p>}
           <button
             type="submit"
             disabled={submitReview.isPending}
             className="h-9 w-full rounded-lg bg-[var(--text-primary)] text-xs font-medium text-[var(--bg-card)] hover:opacity-90 disabled:opacity-50"
           >
-            {submitReview.isPending ? 'Posting…' : 'Submit review'}
+            {submitReview.isPending ? 'Saving…' : editingReviewId ? 'Update review' : 'Submit review'}
           </button>
         </form>
       </section>
-      {reportOpen && <ReportModal targetType="BRANCH" targetId={b.id} targetName={b.name} onClose={() => setReportOpen(false)} />}
+      {reportTarget && (
+        <ReportModal
+          targetType={reportTarget.type}
+          targetId={reportTarget.id}
+          targetName={reportTarget.name}
+          onClose={() => setReportTarget(null)}
+        />
+      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Heart, ShoppingBasket, Tag } from 'lucide-react';
+import { Check, Flag, Heart, ShoppingBasket, Tag } from 'lucide-react';
 import { useCompareBasket } from '../../context/CompareBasketContext';
 import { useFavorites } from '../../context/FavoritesContext';
 import { localizedName, t } from '../../lib/i18n';
@@ -17,6 +17,7 @@ interface ProductHeroProps {
   historySnapshots: PriceSnapshot[] | undefined;
   onTrackPriceDrop: () => void;
   onStartChat: (branchId: string) => void;
+  onReportProduct?: () => void;
 }
 
 export function ProductHero({
@@ -29,6 +30,7 @@ export function ProductHero({
   historySnapshots,
   onTrackPriceDrop,
   onStartChat,
+  onReportProduct,
 }: ProductHeroProps) {
   const [selectedIdx, setSelectedIdx] = useState(0);
   const { add, remove, has } = useCompareBasket();
@@ -108,6 +110,17 @@ export function ProductHero({
                 <ShoppingBasket className="h-4 w-4" strokeWidth={1.5} />
                 {inBasket ? t(locale, 'inBasket') : t(locale, 'addToBasket')}
               </button>
+              {onReportProduct && (
+                <button
+                  type="button"
+                  onClick={onReportProduct}
+                  aria-label="Report product"
+                  title="Report counterfeit or incorrect product"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-muted)] transition-colors hover:text-rose-500"
+                >
+                  <Flag className="h-4 w-4" strokeWidth={1.5} />
+                </button>
+              )}
             </div>
           </div>
         </div>

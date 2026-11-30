@@ -1,13 +1,18 @@
-import { useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useProductPage } from '../hooks/useProductPage';
 import { ProductHero } from '../components/product/ProductHero';
 import { OffersSection } from '../components/product/OffersSection';
 import { SimilarProducts } from '../components/product/SimilarProducts';
 import { AlertModal } from '../components/product/AlertModal';
+import { ReportModal } from '../components/ReportModal';
 
 export function ProductPage() {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [reportTarget, setReportTarget] = useState<{ type: 'PRODUCT' | 'LISTING'; id: string; name: string } | null>(null);
   const {
+    user,
     locale,
     sort,
     setSort,
@@ -44,6 +49,14 @@ export function ProductPage() {
   const savingsUsd = cheapest && highestUsd ? highestUsd - Number(cheapest.finalPriceUsd) : 0;
   const onStartChat = (branchId: string) => void startChat(branchId);
 
+  const openReport = (type: 'PRODUCT' | 'LISTING', id: string, name: string) => {
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
+    setReportTarget({ type, id, name });
+  };
+
   return (
     <div className="space-y-6">
       <ProductHero
@@ -56,6 +69,7 @@ export function ProductPage() {
         historySnapshots={history.data?.data}
         onTrackPriceDrop={trackPriceDrop}
         onStartChat={onStartChat}
+        onReportProduct={() => openReport('PRODUCT', product.data!.id, product.data!.nameEn)}
       />
 
       {/* Shop offers */}
@@ -74,6 +88,7 @@ export function ProductPage() {
         votedIds={votedIds}
         onVote={vote}
         onStartChat={onStartChat}
+        onReportListing={(offer) => openReport('LISTING', offer.listingId, `${product.data!.nameEn} at ${offer.branch.name}`)}
       />
 
       {/* Similar competing products in the same category */}
@@ -87,6 +102,15 @@ export function ProductPage() {
           currentPriceKhr={cheapest ? cheapest.finalPriceKhr : undefined}
           onClose={() => setAlertModalOpen(false)}
           onSuccess={notifyAlertSaved}
+        />
+      )}
+
+      {reportTarget && (
+        <ReportModal
+          targetType={reportTarget.type}
+          targetId={reportTarget.id}
+          targetName={reportTarget.name}
+          onClose={() => setReportTarget(null)}
         />
       )}
     </div>

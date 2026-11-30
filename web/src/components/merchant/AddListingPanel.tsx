@@ -20,7 +20,10 @@ export function AddListingPanel({ branchId, onSuccess }: AddListingPanelProps) {
 
   // New product fields
   const [nameEn, setNameEn] = useState('');
+  const [nameKm, setNameKm] = useState('');
   const [sizeLabel, setSizeLabel] = useState('');
+  const [barcode, setBarcode] = useState('');
+  const [brandId, setBrandId] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [photo, setPhoto] = useState<{ id: string; url: string } | null>(null);
 
@@ -42,6 +45,13 @@ export function AddListingPanel({ branchId, onSuccess }: AddListingPanelProps) {
     enabled: open && mode === 'new',
   });
 
+  const brands = useQuery({
+    queryKey: ['brands'],
+    queryFn: () => api<{ data: { id: string; name: string }[] }>('/brands', { auth: false }),
+    enabled: open && mode === 'new',
+    staleTime: 10 * 60_000,
+  });
+
   const flatCategories = (categories.data?.data ?? []).flatMap((c) => [c, ...(c.children ?? [])]);
   const activeCatId = categoryId || flatCategories[0]?.id || '';
 
@@ -55,7 +65,14 @@ export function AddListingPanel({ branchId, onSuccess }: AddListingPanelProps) {
         if (!nameEn.trim() || !activeCatId) throw new Error('Enter a product name and category');
         const created = await api<{ id: string }>('/products', {
           method: 'POST',
-          body: { categoryId: activeCatId, nameEn: nameEn.trim(), sizeLabel: sizeLabel.trim() || undefined },
+          body: {
+            categoryId: activeCatId,
+            nameEn: nameEn.trim(),
+            nameKm: nameKm.trim() || undefined,
+            sizeLabel: sizeLabel.trim() || undefined,
+            barcode: barcode.trim() || undefined,
+            brandId: brandId || undefined,
+          },
         });
         if (photo) {
           await api(`/products/${created.id}/media`, { method: 'PUT', body: { mediaIds: [photo.id] } });
@@ -74,7 +91,10 @@ export function AddListingPanel({ branchId, onSuccess }: AddListingPanelProps) {
       setSelectedProductId('');
       setSelectedLabel('');
       setNameEn('');
+      setNameKm('');
       setSizeLabel('');
+      setBarcode('');
+      setBrandId('');
       setPhoto(null);
       setError('');
       setOpen(false);
@@ -183,10 +203,22 @@ export function AddListingPanel({ branchId, onSuccess }: AddListingPanelProps) {
               className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
             />
             <input
+              value={nameKm}
+              onChange={(e) => setNameKm(e.target.value)}
+              placeholder="Product name (Khmer, optional)"
+              className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+            />
+            <input
               value={sizeLabel}
               onChange={(e) => setSizeLabel(e.target.value)}
               placeholder="Size / pack (500ml, 1kg)"
               className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+            />
+            <input
+              value={barcode}
+              onChange={(e) => setBarcode(e.target.value)}
+              placeholder="Barcode (8–14 digits, optional)"
+              className="tabular h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
             />
             <select
               aria-label="Category"
@@ -200,7 +232,22 @@ export function AddListingPanel({ branchId, onSuccess }: AddListingPanelProps) {
                 </option>
               ))}
             </select>
-            <ImagePicker value={photo} onChange={setPhoto} label="Product photo (optional)" />
+            <select
+              aria-label="Brand"
+              value={brandId}
+              onChange={(e) => setBrandId(e.target.value)}
+              className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs text-[var(--text-primary)]"
+            >
+              <option value="">No brand / generic</option>
+              {(brands.data?.data ?? []).map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+            <div className="sm:col-span-2">
+              <ImagePicker value={photo} onChange={setPhoto} label="Product photo (optional)" />
+            </div>
           </div>
         )}
 

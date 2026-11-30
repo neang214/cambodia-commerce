@@ -17,6 +17,7 @@ interface OffersSectionProps {
   votedIds: Record<string, string>;
   onVote: (listingId: string, type: VoteType) => void;
   onStartChat: (branchId: string) => void;
+  onReportListing?: (offer: ProductOffer) => void;
 }
 
 export function OffersSection({
@@ -34,6 +35,7 @@ export function OffersSection({
   votedIds,
   onVote,
   onStartChat,
+  onReportListing,
 }: OffersSectionProps) {
   return (
     <section className="space-y-4">
@@ -87,6 +89,7 @@ export function OffersSection({
               voted={votedIds[offer.listingId]}
               onVote={onVote}
               onStartChat={onStartChat}
+              onReportListing={onReportListing}
             />
           ))}
         </div>

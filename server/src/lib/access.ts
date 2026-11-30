@@ -109,3 +109,40 @@ export async function branchUserIds(branchId: string, permission: StaffPermissio
   });
   return [...new Set([branch.merchant.ownerId, ...staff.map((s) => s.userId)])];
 }
+
+/** Branches where `userId` currently holds `permission` (owner or active staff). */
+export async function userBranchIds(userId: string, permission: StaffPermission): Promise<string[]> {
+  const [owned, staffRows] = await Promise.all([
+    prisma.shopBranch.findMany({
+      where: { deletedAt: null, merchant: { ownerId: userId, deletedAt: null } },
+      select: { id: true },
+    }),
+    prisma.merchantStaff.findMany({
+      where: {
+        userId,
+        status: 'ACTIVE',
+        permissions: { has: permission },
+        merchant: { deletedAt: null },
+      },
+      select: {
+        allBranches: true,
+        branchAccess: { select: { branchId: true } },
+        merchant: { select: { branches: { where: { deletedAt: null }, select: { id: true } } } },
+      },
+    }),
+  ]);
+
+  const ids = new Set(owned.map((b) => b.id));
+  for (const s of staffRows) {
+    const merchantBranchIds = s.merchant.branches.map((b) => b.id);
+    if (s.allBranches) {
+      for (const id of merchantBranchIds) ids.add(id);
+    } else {
+      const activeSet = new Set(merchantBranchIds);
+      for (const a of s.branchAccess) {
+        if (activeSet.has(a.branchId)) ids.add(a.branchId);
+      }
+    }
+  }
+  return [...ids];
+}

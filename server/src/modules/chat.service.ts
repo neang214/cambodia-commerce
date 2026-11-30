@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { Prisma, type ChatRoom, type SenderSide } from '@prisma/client';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors';
 import { cursorArgs, newestFirst, pageResult } from '../lib/http';
-import { branchUserIds, getMembership, publicBranchWhere, publicListingWhere } from '../lib/access';
+import { branchUserIds, getMembership, publicBranchWhere, publicListingWhere, userBranchIds } from '../lib/access';
 import { prisma } from '../lib/prisma';
 import { notify } from '../lib/notify';
 import { emitToUsers, isOnline } from '../lib/realtime';
@@ -72,10 +72,30 @@ export async function openRoom(userId: string, branchId: string) {
   return forSide(room, 'BUYER');
 }
 
-export async function listRooms(userId: string, opts: { branchId?: string; cursor?: string; limit: number }) {
+export async function listRooms(
+  userId: string,
+  opts: { branchId?: string; scope?: 'buying' | 'shop' | 'all'; cursor?: string; limit: number },
+) {
   if (opts.branchId && !(await branchUserIds(opts.branchId, 'REPLY_CHAT')).includes(userId)) throw forbidden();
+
+  let where: Prisma.ChatRoomWhereInput;
+  if (opts.branchId) {
+    where = { branchId: opts.branchId, lastMessageAt: { not: null } };
+  } else if (opts.scope === 'all' || opts.scope === 'shop') {
+    const shopBranchIds = await userBranchIds(userId, 'REPLY_CHAT');
+    if (opts.scope === 'shop') {
+      where = shopBranchIds.length ? { branchId: { in: shopBranchIds }, lastMessageAt: { not: null } } : { id: { in: [] } };
+    } else {
+      where = shopBranchIds.length
+        ? { OR: [{ buyerId: userId }, { branchId: { in: shopBranchIds }, lastMessageAt: { not: null } }] }
+        : { buyerId: userId };
+    }
+  } else {
+    where = { buyerId: userId };
+  }
+
   const rows = await prisma.chatRoom.findMany({
-    where: opts.branchId ? { branchId: opts.branchId, lastMessageAt: { not: null } } : { buyerId: userId },
+    where,
     include: {
       buyer: { select: { id: true, displayName: true, avatarUrl: true } },
       branch: { select: { id: true, name: true, nameKm: true, slug: true, merchant: { select: { logoUrl: true } } } },
@@ -84,8 +104,13 @@ export async function listRooms(userId: string, opts: { branchId?: string; curso
     ...cursorArgs(opts),
   });
   const page = pageResult(rows, opts.limit);
-  const side: SenderSide = opts.branchId ? 'MERCHANT' : 'BUYER';
-  return { ...page, data: page.data.map(({ buyer, branch, ...room }) => ({ ...forSide(room, side), buyer, branch })) };
+  return {
+    ...page,
+    data: page.data.map(({ buyer, branch, ...room }) => {
+      const side: SenderSide = opts.branchId ? 'MERCHANT' : room.buyerId === userId ? 'BUYER' : 'MERCHANT';
+      return { ...forSide(room, side), viewerSide: side, buyer, branch };
+    }),
+  };
 }
 
 export async function listMessages(userId: string, roomId: string, page: { cursor?: string; limit: number }) {

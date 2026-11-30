@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, Check, LogOut, MapPin, Shield, Sliders, Store, User as UserIcon } from 'lucide-react';
+import { Bell, Check, Heart, LogOut, MapPin, Shield, ShieldCheck, Sliders, Store, User as UserIcon } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
+import { isModOrAdmin, isSellerUser } from '../lib/roles';
 import { useAccountData } from '../hooks/useAccountData';
 import { ImagePicker } from '../components/ImagePicker';
 import { ContactVerificationCard } from '../components/account/ContactVerificationCard';
@@ -74,9 +75,32 @@ export function AccountPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {isModOrAdmin(u) && (
+              <Link
+                to="/admin"
+                className="inline-flex h-9 items-center gap-2 rounded-full bg-[#1A73E8] px-3.5 text-xs font-medium text-white hover:bg-[#1558D6]"
+              >
+                <ShieldCheck className="h-4 w-4" strokeWidth={1.5} />
+                Admin Console
+              </Link>
+            )}
+            <Link
+              to={isSellerUser(u) ? '/merchant' : '/merchant/new'}
+              className="inline-flex h-9 items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent-ink)]"
+            >
+              <Store className="h-4 w-4 text-[var(--accent-ink)]" strokeWidth={1.5} />
+              {isSellerUser(u) ? 'Merchant Studio' : 'Sell on App'}
+            </Link>
+            <Link
+              to="/saved"
+              className="inline-flex h-9 items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
+            >
+              <Heart className="h-4 w-4 text-rose-500" strokeWidth={1.5} />
+              Saved
+            </Link>
             <Link
               to="/settings"
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
+              className="inline-flex h-9 items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
             >
               <Sliders className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
               App settings
@@ -84,7 +108,7 @@ export function AccountPage() {
             <button
               type="button"
               onClick={() => void a.logout()}
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
+              className="inline-flex h-9 items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
             >
               <LogOut className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
               Sign out

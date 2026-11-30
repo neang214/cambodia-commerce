@@ -1,6 +1,6 @@
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { Check, Store } from 'lucide-react';
-import { useMerchantCenter } from '../hooks/useMerchantCenter';
+import { parseMerchantTab, useMerchantCenter } from '../hooks/useMerchantCenter';
 import { MerchantHeader } from '../components/merchant/MerchantHeader';
 import { NewBusinessForm } from '../components/merchant/NewBusinessForm';
 import { InsightsPanel } from '../components/merchant/InsightsPanel';
@@ -9,9 +9,12 @@ import { BranchesPanel } from '../components/merchant/BranchesPanel';
 import { PromotionsPanel } from '../components/merchant/PromotionsPanel';
 import { TeamPanel } from '../components/merchant/TeamPanel';
 import { VerificationPanel } from '../components/merchant/VerificationPanel';
+import { BusinessSettingsPanel } from '../components/merchant/BusinessSettingsPanel';
 
 export function MerchantPage() {
-  const m = useMerchantCenter();
+  const { section } = useParams();
+  const routeTab = parseMerchantTab(section);
+  const m = useMerchantCenter(routeTab);
 
   if (m.loading) {
     return <div className="h-64 rounded-xl bg-[var(--bg-raised)]" />;
@@ -19,12 +22,13 @@ export function MerchantPage() {
 
   if (!m.user) {
     return (
-      <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-10 text-center">
+      <div className="mx-auto max-w-md rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-10 text-center">
         <Store className="mx-auto h-10 w-10 text-[var(--text-muted)]" strokeWidth={1.5} />
-        <p className="mt-3 text-sm text-[var(--text-muted)]">Sign in to manage your businesses, branches, prices, promotions, and team</p>
+        <h1 className="font-display mt-3 text-lg font-medium text-[var(--text-primary)]">Merchant Studio</h1>
+        <p className="mt-1 text-sm text-[var(--text-muted)]">Sign in to manage your businesses, branches, prices, promotions, and team</p>
         <Link
-          to="/auth"
-          className="mt-4 inline-flex h-9 items-center rounded-lg bg-[#1A73E8] px-5 text-sm font-medium text-white hover:bg-[#1558D6]"
+          to="/auth?redirect=/merchant"
+          className="mt-5 inline-flex h-9 items-center rounded-full bg-[#1A73E8] px-5 text-sm font-medium text-white hover:bg-[#1558D6]"
         >
           Sign in
         </Link>
@@ -65,7 +69,16 @@ export function MerchantPage() {
         />
       )}
 
-      {activeTab === 'insights' && m.activeMerchantId && m.insights.data && <InsightsPanel insights={m.insights.data} />}
+      {activeTab === 'insights' && m.activeMerchantId && m.insights.data && (
+        <InsightsPanel
+          insights={m.insights.data}
+          days={m.insightDays}
+          onDaysChange={m.setInsightDays}
+          branchId={m.insightBranchId}
+          onBranchChange={m.setInsightBranchId}
+          branches={m.branches.data?.data}
+        />
+      )}
 
       {activeTab === 'listings' && m.activeMerchantId && (
         <BranchListingsPanel
@@ -95,6 +108,15 @@ export function MerchantPage() {
 
       {activeTab === 'verification' && m.activeMerchantId && (
         <VerificationPanel merchantId={m.activeMerchantId} branches={m.branches.data?.data} onToast={m.showToast} />
+      )}
+
+      {activeTab === 'settings' && m.activeMerchantId && (
+        <BusinessSettingsPanel
+          merchantId={m.activeMerchantId}
+          onToast={m.showToast}
+          onCloseBusiness={(id) => m.closeBusiness.mutate(id)}
+          closing={m.closeBusiness.isPending}
+        />
       )}
     </div>
   );

@@ -602,10 +602,15 @@ export function HomePage() {
       {/* Saved / Wishlist strip */}
       {savedProducts.length > 0 && (
         <section className="space-y-3 pt-2">
-          <h2 className="flex items-center gap-2 text-base font-medium text-[var(--text-primary)]">
-            <Heart className="h-4 w-4 fill-rose-500 text-rose-500" strokeWidth={1.5} />
-            Saved items ({savedProducts.length})
-          </h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-base font-medium text-[var(--text-primary)]">
+              <Heart className="h-4 w-4 fill-rose-500 text-rose-500" strokeWidth={1.5} />
+              Saved items ({savedProducts.length})
+            </h2>
+            <Link to="/saved" className="text-xs font-medium text-[var(--accent-ink)] hover:underline">
+              View all saved
+            </Link>
+          </div>
           <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
             {savedProducts.slice(0, 8).map((item) => (
               <Link

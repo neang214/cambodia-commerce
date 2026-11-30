@@ -582,6 +582,9 @@ test('real-time chat', async () => {
   assert.equal(new Set([...messages.data, ...page2.data].map((m: any) => m.id)).size, 7);
   inbox = await call(200, 'GET', '/chat/rooms', { token: buyer.token });
   assert.equal(inbox.data[0].lastMessagePreview, 'Message deleted');
+  const unifiedStaffInbox = await call(200, 'GET', '/chat/rooms?scope=all', { token: staff.token });
+  assert.ok(unifiedStaffInbox.data.some((r: any) => r.id === room.id && r.viewerSide === 'MERCHANT'));
+  assert.equal((await call(200, 'GET', '/chat/rooms?scope=shop', { token: buyer.token })).data.length, 0);
 
   const muted = await call(200, 'PATCH', `/chat/rooms/${room.id}`, { token: staff.token, body: { muted: true } });
   assert.equal(muted.merchantMuted, true);

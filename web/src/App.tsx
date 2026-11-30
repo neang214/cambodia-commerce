@@ -6,6 +6,8 @@ import { PreferencesProvider } from './context/PreferencesContext';
 import { CompareBasketProvider } from './context/CompareBasketContext';
 import { FavoritesProvider } from './context/FavoritesContext';
 import { Layout } from './components/Layout';
+import { MerchantLayout } from './components/merchant/MerchantLayout';
+import { AdminLayout } from './components/admin/AdminLayout';
 import { HomePage } from './pages/HomePage';
 
 const ProductPage = lazy(() => import('./pages/ProductPage').then((m) => ({ default: m.ProductPage })));
@@ -17,6 +19,7 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ de
 const AccountPage = lazy(() => import('./pages/AccountPage').then((m) => ({ default: m.AccountPage })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
 const ComparePage = lazy(() => import('./pages/ComparePage').then((m) => ({ default: m.ComparePage })));
+const SavedPage = lazy(() => import('./pages/SavedPage').then((m) => ({ default: m.SavedPage })));
 const AuthPage = lazy(() => import('./pages/AuthPage').then((m) => ({ default: m.AuthPage })));
 
 const queryClient = new QueryClient({
@@ -43,11 +46,10 @@ export function App() {
                       <Route path="/" element={<HomePage />} />
                       <Route path="/products/:idOrSlug" element={<ProductPage />} />
                       <Route path="/compare" element={<ComparePage />} />
+                      <Route path="/saved" element={<SavedPage />} />
                       <Route path="/nearby" element={<NearbyPage />} />
                       <Route path="/branches/:idOrSlug" element={<BranchPage />} />
                       <Route path="/chat" element={<ChatPage />} />
-                      <Route path="/merchant" element={<MerchantPage />} />
-                      <Route path="/admin" element={<AdminPage />} />
                       <Route path="/account" element={<AccountPage />} />
                       <Route path="/settings" element={<SettingsPage />} />
                       <Route path="/auth" element={<AuthPage />} />
@@ -66,6 +68,16 @@ export function App() {
                           </div>
                         }
                       />
+                    </Route>
+
+                    <Route path="/merchant" element={<MerchantLayout />}>
+                      <Route index element={<MerchantPage />} />
+                      <Route path=":section" element={<MerchantPage />} />
+                    </Route>
+
+                    <Route path="/admin" element={<AdminLayout />}>
+                      <Route index element={<AdminPage />} />
+                      <Route path=":section" element={<AdminPage />} />
                     </Route>
                   </Routes>
                 </Suspense>

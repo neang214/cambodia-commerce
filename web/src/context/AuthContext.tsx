@@ -19,8 +19,8 @@ interface AuthContextValue {
   currency: Currency;
   setLocale: (next: Locale) => void;
   setCurrency: (next: Currency) => void;
-  loginWithPassword: (identifier: { phone?: string; email?: string }, password: string) => Promise<void>;
-  loginWithOtp: (identifier: { phone?: string; email?: string }, code: string) => Promise<void>;
+  loginWithPassword: (identifier: { phone?: string; email?: string }, password: string) => Promise<MeResponse | null>;
+  loginWithOtp: (identifier: { phone?: string; email?: string }, code: string) => Promise<MeResponse | null>;
   register: (input: {
     phone?: string;
     email?: string;
@@ -28,7 +28,8 @@ interface AuthContextValue {
     displayName: string;
     password: string;
     locale?: Locale;
-  }) => Promise<void>;
+  }) => Promise<MeResponse | null>;
+  resetPassword: (identifier: { phone?: string; email?: string }, code: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -60,18 +61,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(() => (localStorage.getItem(LOCALE_KEY) as Locale) || 'EN');
   const [currency, setCurrencyState] = useState<Currency>(() => (localStorage.getItem(CURRENCY_KEY) as Currency) || 'USD');
 
-  const loadMe = useCallback(async () => {
+  const loadMe = useCallback(async (): Promise<MeResponse | null> => {
     try {
       const me = await api<MeResponse>('/me');
       setUser(me);
       writeCachedUser(me);
       setLocaleState(me.locale);
       setCurrencyState(me.preferredCurrency);
+      return me;
     } catch (err) {
       if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
         writeCachedUser(null);
         setUser(null);
       }
+      return null;
     }
   }, []);
 
@@ -111,9 +114,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const applyAuth = useCallback(
-    async (res: AuthResponse) => {
+    async (res: AuthResponse): Promise<MeResponse | null> => {
       setAuthTokens(res.accessToken, res.refreshToken);
-      await loadMe();
+      return loadMe();
     },
     [loadMe],
   );
@@ -125,7 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: { ...identifier, password },
         auth: false,
       });
-      await applyAuth(res);
+      return applyAuth(res);
     },
     [applyAuth],
   );
@@ -137,7 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: { ...identifier, code },
         auth: false,
       });
-      await applyAuth(res);
+      return applyAuth(res);
     },
     [applyAuth],
   );
@@ -149,10 +152,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: input,
         auth: false,
       });
-      await applyAuth(res);
+      return applyAuth(res);
     },
     [applyAuth],
   );
+
+  const resetPassword = useCallback(async (identifier: { phone?: string; email?: string }, code: string, password: string) => {
+    await api('/auth/password/reset', {
+      method: 'POST',
+      body: { ...identifier, code, password },
+      auth: false,
+    });
+  }, []);
 
   const logout = useCallback(async () => {
     try {
@@ -183,6 +194,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user],
   );
 
+  const refreshUser = useCallback(async () => {
+    await loadMe();
+  }, [loadMe]);
+
   const value = useMemo(
     () => ({
       user,
@@ -194,10 +209,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loginWithPassword,
       loginWithOtp,
       register,
+      resetPassword,
       logout,
-      refreshUser: loadMe,
+      refreshUser,
     }),
-    [user, loading, locale, currency, setLocale, setCurrency, loginWithPassword, loginWithOtp, register, logout, loadMe],
+    [
+      user,
+      loading,
+      locale,
+      currency,
+      setLocale,
+      setCurrency,
+      loginWithPassword,
+      loginWithOtp,
+      register,
+      resetPassword,
+      logout,
+      refreshUser,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

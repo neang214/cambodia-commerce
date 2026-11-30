@@ -1,79 +1,65 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { Home, MapPin, MessageCircle, Moon, Settings, ShoppingBasket, Store, Sun, User as UserIcon } from 'lucide-react';
+import { Home, MapPin, MessageCircle, Settings, ShieldCheck, ShoppingBasket, Store, User as UserIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCompareBasket } from '../context/CompareBasketContext';
-import { usePreferences } from '../context/PreferencesContext';
 import { t } from '../lib/i18n';
+import { isModOrAdmin, isSellerUser } from '../lib/roles';
+import { desktopNavClass, mobileNavClass } from '../lib/nav';
 import { NotificationBell } from './NotificationBell';
+import { AccountHeaderControl, BrandMarkLink, ThemeToggleButton } from './ShellControls';
 import type { Currency } from '../types/api';
 
 const CURRENCIES: Currency[] = ['USD', 'KHR'];
 
+/** Consumer storefront shell used across catalog, nearby map, basket compare, chat, and account pages. */
 export function Layout() {
-  const { user, loading, locale, currency, setCurrency } = useAuth();
+  const { user, locale, currency, setCurrency } = useAuth();
   const { items: basketItems } = useCompareBasket();
-  const { resolvedTheme, setTheme } = usePreferences();
-
-  const navClass = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex h-8 items-center rounded-full px-3.5 text-[13px] font-medium transition-colors ${
-      isActive
-        ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'
-        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]'
-    }`;
-
-  const mobileNavClass = ({ isActive }: { isActive: boolean }) =>
-    `flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium transition-colors ${
-      isActive ? 'text-[var(--accent-ink)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-    }`;
-
-  const initials = user?.displayName
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? '')
-    .join('');
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <header className="sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[var(--bg-card)]/90 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-6">
-            <Link to="/" className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1A73E8] text-white">
-                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                  <path
-                    d="M3.5 14L7.5 8L11 11.5L16.5 5.5"
-                    stroke="currentColor"
-                    strokeWidth="1.75"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </span>
-              <span className="truncate text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">{t(locale, 'brand')}</span>
-            </Link>
+            <BrandMarkLink to="/" />
 
             <nav className="hidden items-center gap-1 md:flex">
-              <NavLink to="/" end className={navClass}>
+              <NavLink to="/" end className={desktopNavClass}>
                 {t(locale, 'catalog')}
               </NavLink>
-              <NavLink to="/nearby" className={navClass}>
+              <NavLink to="/nearby" className={desktopNavClass}>
                 {t(locale, 'nearby')}
               </NavLink>
-              <NavLink to="/chat" className={navClass}>
+              <NavLink to="/compare" className={desktopNavClass}>
+                {t(locale, 'compare')}
+              </NavLink>
+              <NavLink to="/chat" className={desktopNavClass}>
                 {t(locale, 'chat')}
               </NavLink>
-              <NavLink to="/merchant" className={navClass}>
-                {t(locale, 'merchant')}
-              </NavLink>
-              {(user?.role === 'ADMIN' || user?.role === 'MODERATOR') && (
-                <NavLink to="/admin" className={navClass}>
-                  {t(locale, 'admin')}
-                </NavLink>
-              )}
             </nav>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            {isSellerUser(user) && (
+              <Link
+                to="/merchant"
+                className="hidden h-8 items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-ink)] md:inline-flex"
+              >
+                <Store className="h-3.5 w-3.5 text-[var(--accent-ink)]" strokeWidth={1.75} />
+                Seller Studio
+              </Link>
+            )}
+
+            {isModOrAdmin(user) && (
+              <Link
+                to="/admin"
+                className="hidden h-8 items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent-ink)] md:inline-flex"
+              >
+                <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent-ink)]" strokeWidth={1.75} />
+                {t(locale, 'admin')}
+              </Link>
+            )}
+
             <div className="flex h-8 items-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-raised)] p-0.5 text-xs font-medium">
               {CURRENCIES.map((c) => (
                 <button
@@ -91,19 +77,11 @@ export function Layout() {
               ))}
             </div>
 
-            <button
-              type="button"
-              onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-              aria-label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              title={resolvedTheme === 'dark' ? 'Light mode' : 'Dark mode'}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
-            >
-              {resolvedTheme === 'dark' ? <Sun className="h-4 w-4" strokeWidth={1.5} /> : <Moon className="h-4 w-4" strokeWidth={1.5} />}
-            </button>
+            <ThemeToggleButton />
 
             <Link
               to="/compare"
-              className="relative inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+              className="relative hidden h-8 w-8 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] sm:inline-flex"
               aria-label={t(locale, 'compare')}
               title={t(locale, 'compare')}
             >
@@ -126,31 +104,7 @@ export function Layout() {
               <Settings className="h-4 w-4" strokeWidth={1.5} />
             </Link>
 
-            {user ? (
-              <Link
-                to="/account"
-                className="hidden h-8 items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] pl-1.5 pr-3 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-raised)] md:inline-flex"
-                aria-label="Account"
-              >
-                {user.avatarUrl ? (
-                  <img src={user.avatarUrl} alt={user.displayName} className="h-5 w-5 rounded-full object-cover" />
-                ) : (
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1A73E8] text-[11px] font-medium text-white">
-                    {initials || 'U'}
-                  </span>
-                )}
-                <span className="max-w-28 truncate">{user.displayName}</span>
-              </Link>
-            ) : (
-              !loading && (
-                <Link
-                  to="/auth"
-                  className="inline-flex h-8 items-center rounded-full bg-[#1A73E8] px-4 text-xs font-medium text-white transition-colors hover:bg-[#1558D6]"
-                >
-                  {t(locale, 'signIn')}
-                </Link>
-              )
-            )}
+            <AccountHeaderControl />
           </div>
         </div>
       </header>
@@ -160,9 +114,21 @@ export function Layout() {
       </main>
 
       <footer className="hidden border-t border-[var(--border-hairline)] bg-[var(--bg-card)] py-6 text-xs text-[var(--text-muted)] md:block">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6">
-          <span className="font-medium text-[var(--text-primary)]">{t(locale, 'brand')}</span>
-          <span>Phnom Penh &amp; Nationwide · Live USD and KHR market prices</span>
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6">
+          <div className="flex items-center gap-4">
+            <span className="font-medium text-[var(--text-primary)]">{t(locale, 'brand')}</span>
+            <span>Phnom Penh &amp; Nationwide · Live USD and KHR market prices</span>
+          </div>
+          <div className="flex items-center gap-4">
+            <Link to="/merchant" className="font-medium text-[var(--accent-ink)] hover:underline">
+              Sell on Cambodia Commerce
+            </Link>
+            {isModOrAdmin(user) && (
+              <Link to="/admin" className="font-medium text-[var(--text-secondary)] hover:underline">
+                Admin Console
+              </Link>
+            )}
+          </div>
         </div>
       </footer>
 
@@ -178,13 +144,20 @@ export function Layout() {
           <MapPin className="h-4 w-4 shrink-0" strokeWidth={1.5} />
           <span className="truncate">{t(locale, 'nearby')}</span>
         </NavLink>
+        <NavLink to="/compare" className={mobileNavClass}>
+          <span className="relative">
+            <ShoppingBasket className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+            {basketItems.length > 0 && (
+              <span className="tabular absolute -right-2 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[#1A73E8] px-1 text-[9px] font-semibold text-white">
+                {basketItems.length}
+              </span>
+            )}
+          </span>
+          <span className="truncate">{t(locale, 'compare')}</span>
+        </NavLink>
         <NavLink to="/chat" className={mobileNavClass}>
           <MessageCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
           <span className="truncate">{t(locale, 'chat')}</span>
-        </NavLink>
-        <NavLink to="/merchant" className={mobileNavClass}>
-          <Store className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-          <span className="truncate">{t(locale, 'merchant')}</span>
         </NavLink>
         <NavLink to={user ? '/account' : '/settings'} className={mobileNavClass}>
           <UserIcon className="h-4 w-4 shrink-0" strokeWidth={1.5} />
