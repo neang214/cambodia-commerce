@@ -20,17 +20,17 @@ function timeAgo(iso: string): string {
 function NotificationIcon({ type }: { type: string }) {
   switch (type) {
     case 'CHAT_MESSAGE':
-      return <MessageCircle className="h-4 w-4 text-teal-700" />;
+      return <MessageCircle className="h-4 w-4 text-[var(--text-secondary)]" strokeWidth={1.5} />;
     case 'PRICE_DROP':
-      return <TrendingDown className="h-4 w-4 text-emerald-700" />;
+      return <TrendingDown className="h-4 w-4 text-[var(--accent-ink)]" strokeWidth={1.5} />;
     case 'RESTOCK':
-      return <Tag className="h-4 w-4 text-sky-700" />;
+      return <Tag className="h-4 w-4 text-[var(--text-secondary)]" strokeWidth={1.5} />;
     case 'REVIEW_REPLY':
-      return <Star className="h-4 w-4 text-amber-600" />;
+      return <Star className="h-4 w-4 text-[var(--text-secondary)]" strokeWidth={1.5} />;
     case 'VERIFICATION_UPDATE':
-      return <ShieldCheck className="h-4 w-4 text-teal-700" />;
+      return <ShieldCheck className="h-4 w-4 text-[var(--accent-ink)]" strokeWidth={1.5} />;
     default:
-      return <Store className="h-4 w-4 text-zinc-600" />;
+      return <Store className="h-4 w-4 text-[var(--text-secondary)]" strokeWidth={1.5} />;
   }
 }
 
@@ -108,12 +108,14 @@ export function NotificationBell() {
         aria-expanded={open}
         aria-haspopup="dialog"
         className={`relative inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
-          open ? 'border-teal-600 bg-teal-50 text-teal-700' : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900'
+          open
+            ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
+            : 'border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]'
         }`}
       >
-        <Bell className="h-3.5 w-3.5" />
+        <Bell className="h-4 w-4" strokeWidth={1.5} />
         {unread > 0 && (
-          <span className="tabular absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-teal-700 px-1 text-[10px] font-semibold text-white">
+          <span className="tabular absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-md bg-[#0F766E] px-1 text-[11px] font-medium text-white">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -123,13 +125,15 @@ export function NotificationBell() {
         <div
           role="dialog"
           aria-label="Notifications"
-          className="fixed inset-x-3 top-14 z-50 flex max-h-[75vh] flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-10 sm:w-96"
+          className="fixed inset-x-3 top-14 z-50 flex max-h-[75vh] flex-col overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] shadow-[0_8px_24px_rgba(0,0,0,0.08)] dark:shadow-none sm:absolute sm:inset-x-auto sm:right-0 sm:top-10 sm:w-96"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-zinc-100 px-4 py-3">
+          <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-4 py-3">
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-zinc-900">Notifications</h2>
+              <h2 className="text-sm font-medium text-[var(--text-primary)]">Notifications</h2>
               {unread > 0 && (
-                <span className="tabular rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-700">{unread} new</span>
+                <span className="tabular rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--accent-ink)]">
+                  {unread} new
+                </span>
               )}
             </div>
             <div className="flex items-center gap-1">
@@ -137,31 +141,33 @@ export function NotificationBell() {
                 <button
                   type="button"
                   onClick={() => markRead.mutate(undefined)}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-teal-700 hover:bg-teal-50"
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[var(--accent-ink)] hover:bg-[var(--accent-soft)]"
                 >
-                  <CheckCheck className="h-3.5 w-3.5" />
+                  <CheckCheck className="h-4 w-4" strokeWidth={1.5} />
                   Mark all read
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded-md p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                className="rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
                 aria-label="Close notifications"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" strokeWidth={1.5} />
               </button>
             </div>
           </div>
 
-          <div className="flex gap-1 border-b border-zinc-100 bg-zinc-50/70 px-4 py-1.5 text-xs font-medium">
+          <div className="flex gap-1 border-b border-[var(--border-hairline)] bg-[var(--bg-raised)]/50 px-4 py-1.5 text-xs font-medium">
             {(['all', 'unread'] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
                 onClick={() => setFilter(tab)}
                 className={`rounded-md px-2.5 py-1 capitalize transition-colors ${
-                  filter === tab ? 'bg-white text-zinc-900 shadow-2xs' : 'text-zinc-500 hover:text-zinc-800'
+                  filter === tab
+                    ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {tab}
@@ -173,37 +179,41 @@ export function NotificationBell() {
             {notifications.isLoading ? (
               <div className="space-y-2 p-4">
                 {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="h-14 animate-pulse rounded-lg bg-zinc-100" />
+                  <div key={i} className="h-14 rounded-lg bg-[var(--bg-raised)]" />
                 ))}
               </div>
             ) : !visible.length ? (
-              <div className="p-8 text-center text-xs text-zinc-500">
-                {filter === 'unread' ? 'No unread notifications.' : "You're all caught up."}
+              <div className="p-8 text-center text-xs text-[var(--text-muted)]">
+                {filter === 'unread' ? 'No unread notifications' : "You're all caught up"}
               </div>
             ) : (
-              <ul className="divide-y divide-zinc-100">
+              <ul className="divide-y divide-[var(--border-hairline)]">
                 {visible.map((n) => (
                   <li key={n.id}>
                     <button
                       type="button"
                       onClick={() => onSelectNotification(n)}
-                      className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-50 ${
-                        !n.readAt ? 'bg-teal-50/40' : ''
+                      className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-[var(--bg-raised)]/60 ${
+                        !n.readAt ? 'bg-[var(--accent-soft)]' : ''
                       }`}
                     >
-                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-100">
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-raised)]">
                         <NotificationIcon type={n.type} />
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
-                          <span className={`truncate text-xs ${!n.readAt ? 'font-semibold text-zinc-900' : 'font-medium text-zinc-700'}`}>
+                          <span
+                            className={`truncate text-xs ${
+                              !n.readAt ? 'font-medium text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'
+                            }`}
+                          >
                             {n.title}
                           </span>
-                          <span className="tabular shrink-0 text-[10px] text-zinc-400">{timeAgo(n.createdAt)}</span>
+                          <span className="tabular shrink-0 text-xs text-[var(--text-muted)]">{timeAgo(n.createdAt)}</span>
                         </div>
-                        <p className="mt-0.5 line-clamp-2 text-xs text-zinc-500">{n.body}</p>
+                        <p className="mt-0.5 line-clamp-2 text-xs text-[var(--text-muted)]">{n.body}</p>
                       </div>
-                      {!n.readAt && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-teal-600" />}
+                      {!n.readAt && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[var(--accent)]" />}
                     </button>
                   </li>
                 ))}

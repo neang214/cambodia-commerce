@@ -21,17 +21,17 @@ export function AdminPage() {
     setTimeout(() => setToast(''), 2500);
   };
 
-  if (loading) return <div className="h-64 animate-pulse rounded-xl bg-zinc-200/70" />;
+  if (loading) return <div className="h-64 rounded-xl bg-[var(--bg-raised)]" />;
 
   const isAdmin = user?.role === 'ADMIN';
   const isMod = user?.role === 'MODERATOR' || isAdmin;
 
   if (!user || !isMod) {
     return (
-      <div className="mx-auto max-w-md rounded-xl border border-zinc-200 bg-white p-10 text-center">
-        <ShieldAlert className="mx-auto h-10 w-10 text-zinc-300" />
-        <h1 className="mt-3 text-lg font-bold text-zinc-900">Restricted area</h1>
-        <p className="mt-1 text-sm text-zinc-500">Moderator or Admin permissions are required to access this console.</p>
+      <div className="mx-auto max-w-md rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-10 text-center">
+        <ShieldAlert className="mx-auto h-10 w-10 text-[var(--text-muted)]" strokeWidth={1.5} />
+        <h1 className="font-display mt-3 text-lg font-medium text-[var(--text-primary)]">Restricted area</h1>
+        <p className="mt-1 text-sm text-[var(--text-muted)]">Moderator or admin permissions are required to access this console</p>
       </div>
     );
   }
@@ -48,21 +48,21 @@ export function AdminPage() {
 
   return (
     <div className="space-y-5">
-      <div className="border-b border-zinc-200 pb-4">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-900">Moderation &amp; Admin</h1>
-        <p className="mt-1 text-sm text-zinc-500">
-          Review submissions, verify businesses, resolve reports, and manage live exchange rates.
+      <div className="border-b border-[var(--border-hairline)] pb-4">
+        <h1 className="font-display text-2xl font-medium text-[var(--text-primary)]">Moderation &amp; Admin</h1>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">
+          Review submissions, verify businesses, resolve reports, and manage live exchange rates
         </p>
       </div>
 
       {toast && (
-        <div className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white">
-          <Check className="h-3.5 w-3.5 text-teal-400" />
+        <div className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--text-primary)] px-3.5 py-2 text-xs font-medium text-[var(--bg-card)]">
+          <Check className="h-4 w-4 text-[var(--accent)]" strokeWidth={1.5} />
           {toast}
         </div>
       )}
 
-      <div className="no-scrollbar flex gap-1 overflow-x-auto border-b border-zinc-200 text-xs font-semibold">
+      <div className="no-scrollbar flex gap-1 overflow-x-auto border-b border-[var(--border-hairline)] text-xs font-medium">
         {tabs
           .filter((t) => !t.adminOnly || isAdmin)
           .map(({ key, label, icon: Icon }) => (
@@ -70,11 +70,13 @@ export function AdminPage() {
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 px-4 py-2.5 transition-colors ${
-                tab === key ? 'border-teal-700 text-teal-700' : 'border-transparent text-zinc-500 hover:text-zinc-900'
+              className={`-mb-px inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-2.5 transition-colors ${
+                tab === key
+                  ? 'border-[var(--accent)] text-[var(--accent-ink)]'
+                  : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
-              <Icon className="h-3.5 w-3.5" />
+              <Icon className="h-4 w-4" strokeWidth={1.5} />
               {label}
             </button>
           ))}

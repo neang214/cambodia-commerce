@@ -94,21 +94,21 @@ export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPan
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !selectedListings.length || (type !== 'BUNDLE' && !Number(value))) {
-      setError('Enter a title, discount/bundle details, and pick at least one listing.');
+      setError('Enter a title, discount/bundle details, and pick at least one listing');
       return;
     }
     createPromo.mutate();
   };
 
   return (
-    <section className="space-y-4 rounded-xl border border-zinc-200/90 bg-white p-5 sm:p-6">
+    <section className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-bold text-zinc-900">
-            <Percent className="h-4 w-4 text-teal-700" />
-            Promotions &amp; Bundles
+          <h2 className="flex items-center gap-2 text-base font-medium text-[var(--text-primary)]">
+            <Percent className="h-4 w-4 text-[var(--accent-ink)]" strokeWidth={1.5} />
+            Promotions &amp; bundles
           </h2>
-          <p className="text-xs text-zinc-500">Create percentage, fixed discounts, or Buy X Get Y bundle offers.</p>
+          <p className="text-xs text-[var(--text-muted)]">Create percentage, fixed discounts, or Buy X Get Y bundle offers</p>
         </div>
         <button
           type="button"
@@ -116,27 +116,27 @@ export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPan
             setShowForm((v) => !v);
             setError('');
           }}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-800"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0F766E] px-3.5 text-xs font-medium text-white hover:bg-[#0D5E57]"
         >
-          <Plus className="h-3.5 w-3.5" />
+          <Plus className="h-4 w-4" strokeWidth={1.5} />
           {showForm ? 'Close' : 'New promotion'}
         </button>
       </div>
 
       {showForm && (
-        <form onSubmit={onSubmit} className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4">
+        <form onSubmit={onSubmit} className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-raised)]/50 p-4">
           <div className="grid gap-3 sm:grid-cols-4">
             <input
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Title (e.g. Buy 2 Get 1 Free)"
-              className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs sm:col-span-2"
+              placeholder="Title (Buy 2 Get 1 Free)"
+              className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs text-[var(--text-primary)] sm:col-span-2"
             />
             <select
               value={type}
               onChange={(e) => setType(e.target.value as 'PERCENTAGE' | 'FIXED_USD' | 'FIXED_KHR' | 'BUNDLE')}
-              className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs"
+              className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs text-[var(--text-primary)]"
             >
               <option value="PERCENTAGE">% off</option>
               <option value="FIXED_USD">$ USD off</option>
@@ -149,22 +149,14 @@ export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPan
               required={type !== 'BUNDLE'}
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              placeholder={
-                type === 'PERCENTAGE'
-                  ? 'e.g. 15'
-                  : type === 'FIXED_USD'
-                    ? 'e.g. 2.00'
-                    : type === 'FIXED_KHR'
-                      ? 'e.g. 4000'
-                      : 'Bundle $ (opt.)'
-              }
-              className="tabular rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs"
+              placeholder={type === 'PERCENTAGE' ? '15' : type === 'FIXED_USD' ? '2.00' : type === 'FIXED_KHR' ? '4000' : 'Bundle $ (opt.)'}
+              className="tabular h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs text-[var(--text-primary)]"
             />
           </div>
 
           {type === 'BUNDLE' && (
             <div className="flex flex-wrap items-center gap-3 text-xs">
-              <label className="flex items-center gap-1.5 text-zinc-700">
+              <label className="flex items-center gap-1.5 text-[var(--text-secondary)]">
                 Buy qty:
                 <input
                   type="number"
@@ -172,10 +164,10 @@ export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPan
                   max={100}
                   value={bundleQty}
                   onChange={(e) => setBundleQty(e.target.value)}
-                  className="tabular w-16 rounded-lg border border-zinc-200 bg-white px-2 py-1"
+                  className="tabular h-8 w-16 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2 text-[var(--text-primary)]"
                 />
               </label>
-              <label className="flex items-center gap-1.5 text-zinc-700">
+              <label className="flex items-center gap-1.5 text-[var(--text-secondary)]">
                 Free qty:
                 <input
                   type="number"
@@ -183,68 +175,75 @@ export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPan
                   max={100}
                   value={bundleFreeQty}
                   onChange={(e) => setBundleFreeQty(e.target.value)}
-                  className="tabular w-16 rounded-lg border border-zinc-200 bg-white px-2 py-1"
+                  className="tabular h-8 w-16 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2 text-[var(--text-primary)]"
                 />
               </label>
             </div>
           )}
 
           <div className="flex items-center gap-2 text-xs">
-            <span className="text-zinc-600">Duration (days):</span>
+            <span className="text-[var(--text-secondary)]">Duration (days):</span>
             <input
               type="number"
               min={1}
               max={90}
               value={days}
               onChange={(e) => setDays(e.target.value)}
-              className="tabular w-20 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs"
+              className="tabular h-8 w-20 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--text-primary)]"
             />
           </div>
 
           <div className="space-y-1.5">
-            <div className="text-xs font-medium text-zinc-700">Apply to listings ({selectedListings.length} selected):</div>
+            <div className="text-xs font-medium text-[var(--text-secondary)]">Apply to listings ({selectedListings.length} selected):</div>
             {!listings?.length ? (
-              <p className="text-xs text-zinc-500">Open the Prices &amp; Stock tab first or add a listing to this branch.</p>
+              <p className="text-xs text-[var(--text-muted)]">Open the Prices &amp; Stock tab first or add a listing to this branch</p>
             ) : (
               <div className="grid max-h-36 gap-1.5 overflow-y-auto sm:grid-cols-2">
                 {listings.map((l) => (
                   <label
                     key={l.id}
-                    className="flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs"
+                    className="flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 py-1.5 text-xs"
                   >
-                    <input type="checkbox" checked={selectedListings.includes(l.id)} onChange={() => toggleListing(l.id)} />
-                    <span className="truncate text-zinc-800">{l.product.nameEn}</span>
+                    <input
+                      type="checkbox"
+                      checked={selectedListings.includes(l.id)}
+                      onChange={() => toggleListing(l.id)}
+                      className="accent-[#0F766E]"
+                    />
+                    <span className="truncate text-[var(--text-primary)]">{l.product.nameEn}</span>
                   </label>
                 ))}
               </div>
             )}
           </div>
 
-          {error && <p className="text-xs text-rose-600">{error}</p>}
+          {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
           <button
             type="submit"
             disabled={createPromo.isPending}
-            className="rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+            className="h-9 rounded-lg bg-[var(--text-primary)] px-4 text-xs font-medium text-[var(--bg-card)] hover:opacity-90 disabled:opacity-50"
           >
             {createPromo.isPending ? 'Creating…' : 'Create draft'}
           </button>
         </form>
       )}
 
-      {error && !showForm && <p className="text-xs text-rose-600">{error}</p>}
+      {error && !showForm && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
 
       {!promos.data?.data.length ? (
-        <p className="text-xs text-zinc-500">No promotions yet.</p>
+        <p className="text-xs text-[var(--text-muted)]">No promotions yet</p>
       ) : (
-        <div className="divide-y divide-zinc-100">
+        <div className="divide-y divide-[var(--border-hairline)]">
           {promos.data.data.map((p) => (
             <div key={p.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="truncate text-sm font-semibold text-zinc-900">{p.title}</span>
-                  <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-semibold text-zinc-700">{p.status}</span>
+                  <span className="truncate text-sm font-medium text-[var(--text-primary)]">{p.title}</span>
+                  <span className="rounded-md bg-[var(--bg-raised)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
+                    {p.status}
+                  </span>
                 </div>
-                <div className="tabular mt-0.5 text-xs text-zinc-500">
+                <div className="tabular mt-0.5 text-xs text-[var(--text-muted)]">
                   {p.type === 'BUNDLE'
                     ? `Bundle (Buy ${p.items[0]?.quantity ?? 1} + ${p.items[0]?.freeQuantity ?? 0} free)`
                     : p.percentOff
@@ -256,14 +255,14 @@ export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPan
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-2">
                 {(p.status === 'DRAFT' || p.status === 'PAUSED') && (
                   <button
                     type="button"
                     onClick={() => transition.mutate({ id: p.id, action: 'publish' })}
-                    className="inline-flex items-center gap-1 rounded-lg bg-teal-700 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-teal-800"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#0F766E] px-2.5 text-xs font-medium text-white hover:bg-[#0D5E57]"
                   >
-                    <Play className="h-3 w-3" />
+                    <Play className="h-3.5 w-3.5" strokeWidth={1.5} />
                     Publish
                   </button>
                 )}
@@ -271,9 +270,9 @@ export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPan
                   <button
                     type="button"
                     onClick={() => transition.mutate({ id: p.id, action: 'pause' })}
-                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-hairline)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
                   >
-                    <Pause className="h-3 w-3" />
+                    <Pause className="h-3.5 w-3.5" strokeWidth={1.5} />
                     Pause
                   </button>
                 )}
@@ -281,9 +280,9 @@ export function PromotionsPanel({ merchantId, listings, onToast }: PromotionsPan
                   <button
                     type="button"
                     onClick={() => transition.mutate({ id: p.id, action: 'cancel' })}
-                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-hairline)] px-2.5 text-xs font-medium text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
                   >
-                    <XCircle className="h-3 w-3" />
+                    <XCircle className="h-3.5 w-3.5" strokeWidth={1.5} />
                     Cancel
                   </button>
                 )}

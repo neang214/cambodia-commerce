@@ -89,9 +89,9 @@ export function AddListingPanel({ branchId, onSuccess }: AddListingPanelProps) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800"
+        className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#0F766E] px-3 text-xs font-medium text-white hover:bg-[#0D5E57]"
       >
-        <Plus className="h-3.5 w-3.5" />
+        <Plus className="h-4 w-4" strokeWidth={1.5} />
         Add listing
       </button>
     );
@@ -103,25 +103,29 @@ export function AddListingPanel({ branchId, onSuccess }: AddListingPanelProps) {
   };
 
   return (
-    <div className="w-full space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4">
+    <div className="w-full space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-raised)]/50 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex rounded-lg border border-zinc-200 bg-white p-0.5 text-xs font-medium">
+        <div className="flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] p-0.5 text-xs font-medium">
           <button
             type="button"
             onClick={() => setMode('existing')}
-            className={`rounded-md px-3 py-1 ${mode === 'existing' ? 'bg-zinc-900 text-white' : 'text-zinc-600'}`}
+            className={`rounded-md px-3 py-1 ${mode === 'existing' ? 'bg-[var(--text-primary)] text-[var(--bg-card)]' : 'text-[var(--text-muted)]'}`}
           >
             From catalog
           </button>
           <button
             type="button"
             onClick={() => setMode('new')}
-            className={`rounded-md px-3 py-1 ${mode === 'new' ? 'bg-zinc-900 text-white' : 'text-zinc-600'}`}
+            className={`rounded-md px-3 py-1 ${mode === 'new' ? 'bg-[var(--text-primary)] text-[var(--bg-card)]' : 'text-[var(--text-muted)]'}`}
           >
             New product
           </button>
         </div>
-        <button type="button" onClick={() => setOpen(false)} className="text-xs font-medium text-zinc-500 hover:text-zinc-900">
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+        >
           Cancel
         </button>
       </div>
@@ -130,16 +134,19 @@ export function AddListingPanel({ branchId, onSuccess }: AddListingPanelProps) {
         {mode === 'existing' ? (
           <div className="space-y-2">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                strokeWidth={1.5}
+              />
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search catalog products…"
-                className="w-full rounded-lg border border-zinc-200 bg-white py-2 pl-8 pr-3 text-xs focus:border-teal-600 focus:outline-none"
+                placeholder="Search catalog products"
+                className="h-9 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] pl-9 pr-3 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
               />
             </div>
-            {selectedLabel && <div className="text-xs font-medium text-teal-700">Selected: {selectedLabel}</div>}
-            <div className="grid max-h-44 gap-1.5 overflow-y-auto sm:grid-cols-2">
+            {selectedLabel && <div className="text-xs font-medium text-[var(--accent-ink)]">Selected: {selectedLabel}</div>}
+            <div className="grid max-h-44 gap-2 overflow-y-auto sm:grid-cols-2">
               {(catalog.data?.data ?? []).map((p) => (
                 <button
                   key={p.id}
@@ -148,18 +155,20 @@ export function AddListingPanel({ branchId, onSuccess }: AddListingPanelProps) {
                     setSelectedProductId(p.id);
                     setSelectedLabel(p.nameEn);
                   }}
-                  className={`flex items-center gap-2 rounded-lg border p-2 text-left text-xs transition ${
-                    selectedProductId === p.id ? 'border-teal-600 bg-teal-50/70' : 'border-zinc-200 bg-white hover:border-zinc-300'
+                  className={`flex items-center gap-2 rounded-lg border p-2 text-left text-xs transition-colors ${
+                    selectedProductId === p.id
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                      : 'border-[var(--border-hairline)] bg-[var(--bg-card)] hover:bg-[var(--bg-raised)]'
                   }`}
                 >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded bg-zinc-100">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded bg-[var(--bg-raised)]">
                     {p.imageUrl ? (
                       <img src={p.imageUrl} alt="" className="h-full w-full object-cover" />
                     ) : (
-                      <Tag className="h-3.5 w-3.5 text-zinc-400" />
+                      <Tag className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
                     )}
                   </span>
-                  <span className="min-w-0 flex-1 truncate font-medium text-zinc-800">{p.nameEn}</span>
+                  <span className="min-w-0 flex-1 truncate font-medium text-[var(--text-primary)]">{p.nameEn}</span>
                 </button>
               ))}
             </div>
@@ -171,19 +180,19 @@ export function AddListingPanel({ branchId, onSuccess }: AddListingPanelProps) {
               value={nameEn}
               onChange={(e) => setNameEn(e.target.value)}
               placeholder="Product name (English)"
-              className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
+              className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
             />
             <input
               value={sizeLabel}
               onChange={(e) => setSizeLabel(e.target.value)}
-              placeholder="Size / pack (e.g. 500ml, 1kg)"
-              className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
+              placeholder="Size / pack (500ml, 1kg)"
+              className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
             />
             <select
               aria-label="Category"
               value={activeCatId}
               onChange={(e) => setCategoryId(e.target.value)}
-              className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-800"
+              className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs text-[var(--text-primary)]"
             >
               {flatCategories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -195,11 +204,11 @@ export function AddListingPanel({ branchId, onSuccess }: AddListingPanelProps) {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-zinc-200/80 pt-3">
+        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-hairline)] pt-3">
           <select
             value={currency}
             onChange={(e) => setCurrency(e.target.value as Currency)}
-            className="rounded-lg border border-zinc-200 bg-white px-2.5 py-2 text-xs font-medium"
+            className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 text-xs font-medium text-[var(--text-primary)]"
           >
             <option value="USD">USD ($)</option>
             <option value="KHR">KHR (៛)</option>
@@ -210,13 +219,13 @@ export function AddListingPanel({ branchId, onSuccess }: AddListingPanelProps) {
             required
             value={price}
             onChange={(e) => setPrice(e.target.value)}
-            placeholder={currency === 'USD' ? 'Price (e.g. 4.50)' : 'Price (e.g. 18000)'}
-            className="tabular w-36 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
+            placeholder={currency === 'USD' ? 'Price (4.50)' : 'Price (18000)'}
+            className="tabular h-9 w-36 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
           />
           <select
             value={stockStatus}
             onChange={(e) => setStockStatus(e.target.value as StockStatus)}
-            className="rounded-lg border border-zinc-200 bg-white px-2.5 py-2 text-xs font-medium"
+            className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 text-xs font-medium text-[var(--text-primary)]"
           >
             <option value="IN_STOCK">In stock</option>
             <option value="LOW_STOCK">Low stock</option>
@@ -225,13 +234,13 @@ export function AddListingPanel({ branchId, onSuccess }: AddListingPanelProps) {
           <button
             type="submit"
             disabled={submit.isPending}
-            className="ml-auto rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+            className="ml-auto h-9 rounded-lg bg-[var(--text-primary)] px-4 text-xs font-medium text-[var(--bg-card)] hover:opacity-90 disabled:opacity-50"
           >
             {submit.isPending ? 'Saving…' : 'Add to branch'}
           </button>
         </div>
 
-        {error && <p className="text-xs text-rose-600">{error}</p>}
+        {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
       </form>
     </div>
   );

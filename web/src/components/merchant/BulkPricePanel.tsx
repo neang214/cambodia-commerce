@@ -34,9 +34,9 @@ export function BulkPricePanel({ branchId, listings, onSuccess }: BulkPricePanel
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
       >
-        <FileSpreadsheet className="h-3.5 w-3.5 text-teal-700" />
+        <FileSpreadsheet className="h-4 w-4 text-[var(--accent-ink)]" strokeWidth={1.5} />
         Bulk edit prices
       </button>
     );
@@ -60,31 +60,38 @@ export function BulkPricePanel({ branchId, listings, onSuccess }: BulkPricePanel
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!changedItems.length) {
-      setError('Change at least one price before saving.');
+      setError('Change at least one price before saving');
       return;
     }
     submit.mutate(changedItems);
   };
 
   return (
-    <form onSubmit={onSubmit} className="w-full space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4">
+    <form onSubmit={onSubmit} className="w-full space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-raised)]/50 p-4">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-zinc-800">Bulk Price Editor ({changedItems.length} changed)</span>
-        <button type="button" onClick={() => setOpen(false)} className="text-xs font-medium text-zinc-500 hover:text-zinc-900">
+        <span className="text-xs font-medium text-[var(--text-primary)]">Bulk price editor ({changedItems.length} changed)</span>
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+        >
           Cancel
         </button>
       </div>
 
-      <div className="max-h-64 space-y-1.5 overflow-y-auto">
+      <div className="max-h-64 space-y-2 overflow-y-auto">
         {listings.slice(0, 50).map((l) => {
           const d = getDraft(l);
           return (
-            <div key={l.id} className="flex items-center gap-2 rounded-lg border border-zinc-200/80 bg-white px-2.5 py-1.5 text-xs">
-              <span className="min-w-0 flex-1 truncate font-medium text-zinc-800">{l.product.nameEn}</span>
+            <div
+              key={l.id}
+              className="flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 py-2 text-xs"
+            >
+              <span className="min-w-0 flex-1 truncate font-medium text-[var(--text-primary)]">{l.product.nameEn}</span>
               <select
                 value={d.currency}
                 onChange={(e) => setDrafts((prev) => ({ ...prev, [l.id]: { ...d, currency: e.target.value as Currency } }))}
-                className="rounded border border-zinc-200 px-1.5 py-1 text-xs"
+                className="h-8 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-2 text-xs text-[var(--text-primary)]"
               >
                 <option value="USD">USD</option>
                 <option value="KHR">KHR</option>
@@ -94,19 +101,19 @@ export function BulkPricePanel({ branchId, listings, onSuccess }: BulkPricePanel
                 step="any"
                 value={d.price}
                 onChange={(e) => setDrafts((prev) => ({ ...prev, [l.id]: { ...d, price: e.target.value } }))}
-                className="tabular w-24 rounded border border-zinc-200 px-2 py-1 text-xs"
+                className="tabular h-8 w-24 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-2 text-xs text-[var(--text-primary)]"
               />
             </div>
           );
         })}
       </div>
 
-      {error && <p className="text-xs text-rose-600">{error}</p>}
+      {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
       <div className="flex justify-end">
         <button
           type="submit"
           disabled={submit.isPending || !changedItems.length}
-          className="rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+          className="h-9 rounded-lg bg-[#0F766E] px-4 text-xs font-medium text-white hover:bg-[#0D5E57] disabled:opacity-50"
         >
           {submit.isPending ? 'Saving…' : `Save ${changedItems.length} price(s)`}
         </button>

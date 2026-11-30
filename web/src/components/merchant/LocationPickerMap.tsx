@@ -61,8 +61,8 @@ export function LocationPickerMap({ lat, lng, onChange }: LocationPickerMapProps
 
   return (
     <div className="space-y-1">
-      <div className="text-[11px] text-zinc-500">Tap the map or drag the pin to set your exact shop location.</div>
-      <div ref={containerRef} className="z-0 h-48 w-full rounded-lg border border-zinc-200" />
+      <div className="text-xs text-[var(--text-muted)]">Tap the map or drag the pin to set your exact shop location</div>
+      <div ref={containerRef} className="z-0 h-48 w-full rounded-lg border border-[var(--border-hairline)]" />
     </div>
   );
 }

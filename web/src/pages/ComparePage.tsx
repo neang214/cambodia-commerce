@@ -35,7 +35,6 @@ export function ComparePage() {
     })),
   });
 
-  // Aggregate basket totals per shop branch.
   const byBranch = new Map<string, ShopBasketTotal & { seen: Set<string> }>();
   items.forEach((item, idx) => {
     const offers = offerQueries[idx]?.data?.data ?? [];
@@ -76,16 +75,18 @@ export function ComparePage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-zinc-200 pb-4">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900">Basket Compare</h1>
-          <p className="mt-1 text-sm text-zinc-500">Compare your shopping list across local shops to find the cheapest total.</p>
+          <h1 className="font-display text-2xl font-medium text-[var(--text-primary)]">Basket compare</h1>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            Compare your shopping list across local shops to find the lowest total
+          </p>
         </div>
         {items.length > 0 && (
           <button
             type="button"
             onClick={clear}
-            className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-50"
+            className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-raised)]"
           >
             Clear basket
           </button>
@@ -93,36 +94,36 @@ export function ComparePage() {
       </div>
 
       {!items.length ? (
-        <div className="rounded-xl border border-zinc-200 bg-white p-10 text-center">
-          <ShoppingBasket className="mx-auto h-10 w-10 text-zinc-300" />
-          <p className="mt-3 text-sm text-zinc-500">
-            Your compare basket is empty. Add products from the catalog to compare total shop prices.
-          </p>
-          <Link to="/" className="mt-4 inline-block rounded-lg bg-teal-700 px-5 py-2.5 text-xs font-semibold text-white hover:bg-teal-800">
+        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-10 text-center">
+          <ShoppingBasket className="mx-auto h-10 w-10 text-[var(--text-muted)]" strokeWidth={1.5} />
+          <p className="mt-3 text-sm text-[var(--text-muted)]">Add products from the catalog to compare total prices across shops</p>
+          <Link
+            to="/"
+            className="mt-4 inline-flex h-9 items-center rounded-lg bg-[#0F766E] px-5 text-xs font-medium text-white hover:bg-[#0D5E57]"
+          >
             Browse catalog
           </Link>
         </div>
       ) : (
         <div className="grid gap-6 lg:grid-cols-12">
-          {/* Items in basket */}
           <section className="space-y-3 lg:col-span-5">
-            <h2 className="text-sm font-semibold text-zinc-900">Your items ({items.length})</h2>
-            <ul className="divide-y divide-zinc-100 rounded-xl border border-zinc-200/90 bg-white">
+            <h2 className="text-sm font-medium text-[var(--text-primary)]">Your items ({items.length})</h2>
+            <ul className="divide-y divide-[var(--border-hairline)] rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)]">
               {items.map((item) => (
                 <li key={item.id} className="flex items-center justify-between gap-3 p-3">
-                  <Link to={`/products/${item.slug}`} className="flex min-w-0 flex-1 items-center gap-2.5">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100">
+                  <Link to={`/products/${item.slug}`} className="flex min-w-0 flex-1 items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[var(--bg-raised)]">
                       {item.imageUrl ? (
                         <img src={item.imageUrl} alt="" className="h-full w-full object-cover" />
                       ) : (
-                        <Tag className="h-4 w-4 text-zinc-300" />
+                        <Tag className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
                       )}
                     </span>
-                    <span className="truncate text-xs font-semibold text-zinc-900 hover:text-teal-700">
+                    <span className="truncate text-xs font-medium text-[var(--text-primary)] hover:text-[var(--accent-ink)]">
                       {localizedName(locale, item.nameEn, item.nameKm)}
                     </span>
                   </Link>
-                  <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="flex shrink-0 items-center gap-2">
                     <input
                       type="number"
                       min={1}
@@ -130,15 +131,15 @@ export function ComparePage() {
                       value={item.quantity}
                       onChange={(e) => setQty(item.id, Number(e.target.value))}
                       aria-label="Quantity"
-                      className="tabular w-12 rounded-md border border-zinc-200 px-2 py-1 text-center text-xs"
+                      className="tabular h-8 w-12 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-raised)] text-center text-xs text-[var(--text-primary)]"
                     />
                     <button
                       type="button"
                       onClick={() => remove(item.id)}
-                      className="rounded p-1 text-zinc-400 hover:bg-rose-50 hover:text-rose-600"
+                      className="rounded-md p-1 text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-rose-500"
                       aria-label="Remove item"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                     </button>
                   </div>
                 </li>
@@ -146,37 +147,43 @@ export function ComparePage() {
             </ul>
           </section>
 
-          {/* Best shops */}
           <section className="space-y-3 lg:col-span-7">
-            <h2 className="text-sm font-semibold text-zinc-900">Best shops for your basket</h2>
+            <h2 className="text-sm font-medium text-[var(--text-primary)]">Best shops for your basket</h2>
             {!rankedShops.length ? (
-              <div className="rounded-xl border border-zinc-200 bg-white p-8 text-center text-xs text-zinc-500">
-                No shops currently have these items in stock.
+              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-8 text-center text-xs text-[var(--text-muted)]">
+                No shops currently have these items in stock
               </div>
             ) : (
-              <div className="divide-y divide-zinc-100 rounded-xl border border-zinc-200/90 bg-white">
+              <div className="divide-y divide-[var(--border-hairline)] rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)]">
                 {rankedShops.map((s, idx) => (
                   <div
                     key={s.branchId}
-                    className={`flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between ${idx === 0 ? 'border-l-2 border-l-teal-700' : ''}`}
+                    className={`flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between ${
+                      idx === 0 ? 'border-l-2 border-l-[var(--accent)]' : ''
+                    }`}
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Store className="h-4 w-4 shrink-0 text-teal-700" />
-                        <Link to={`/branches/${s.branchSlug}`} className="truncate text-sm font-semibold text-zinc-900 hover:text-teal-700">
+                        <Store className="h-4 w-4 shrink-0 text-[var(--accent-ink)]" strokeWidth={1.5} />
+                        <Link
+                          to={`/branches/${s.branchSlug}`}
+                          className="truncate text-sm font-medium text-[var(--text-primary)] hover:text-[var(--accent-ink)]"
+                        >
                           {localizedName(locale, s.branchName, s.branchNameKm)}
                         </Link>
                         <span
-                          className={`tabular rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                            s.matched === items.length ? 'bg-teal-50 text-teal-700' : 'bg-amber-50 text-amber-700'
+                          className={`tabular rounded-md px-2 py-0.5 text-xs font-medium ${
+                            s.matched === items.length
+                              ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'
+                              : 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
                           }`}
                         >
                           {s.matched}/{items.length} items
                         </span>
                       </div>
-                      <p className="truncate text-xs text-zinc-500">{s.addressLine}</p>
+                      <p className="truncate text-xs text-[var(--text-muted)]">{s.addressLine}</p>
                       {s.missingNames.length > 0 && (
-                        <p className="truncate text-[11px] text-amber-700">Missing: {s.missingNames.join(', ')}</p>
+                        <p className="truncate text-xs text-amber-700 dark:text-amber-300">Missing: {s.missingNames.join(', ')}</p>
                       )}
                     </div>
                     <PriceTag priceUsd={s.totalUsd.toFixed(2)} priceKhr={s.totalKhr} size="lg" />

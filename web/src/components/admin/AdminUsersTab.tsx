@@ -37,33 +37,38 @@ export function AdminUsersTab({ currentUserId, onToast }: AdminUsersTabProps) {
   return (
     <div className="space-y-4">
       <div className="relative max-w-sm">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+        <Search
+          className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+          strokeWidth={1.5}
+        />
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search users by name, phone, or email…"
-          className="w-full rounded-lg border border-zinc-200 bg-white py-2 pl-9 pr-3 text-xs focus:border-teal-600 focus:outline-none"
+          placeholder="Search users by name, phone, or email"
+          className="h-9 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] pl-9 pr-3 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
         />
       </div>
-      {error && <p className="text-xs text-rose-600">{error}</p>}
+      {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
 
-      <div className="divide-y divide-zinc-100 rounded-xl border border-zinc-200/90 bg-white">
+      <div className="divide-y divide-[var(--border-hairline)] rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)]">
         {(users.data?.data ?? []).map((u) => {
           const isSelf = u.id === currentUserId;
           return (
             <div key={u.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="truncate text-sm font-semibold text-zinc-900">{u.displayName}</span>
+                  <span className="truncate text-sm font-medium text-[var(--text-primary)]">{u.displayName}</span>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                      u.status === 'ACTIVE' ? 'bg-teal-50 text-teal-700' : 'bg-rose-50 text-rose-700'
+                    className={`rounded-md px-2 py-0.5 text-xs font-medium ${
+                      u.status === 'ACTIVE'
+                        ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'
+                        : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
                     }`}
                   >
                     {u.status}
                   </span>
                 </div>
-                <div className="tabular truncate text-xs text-zinc-500">
+                <div className="tabular truncate text-xs text-[var(--text-muted)]">
                   {u.phone ?? u.email ?? '—'} · Joined {new Date(u.createdAt).toLocaleDateString()}
                 </div>
               </div>
@@ -74,7 +79,7 @@ export function AdminUsersTab({ currentUserId, onToast }: AdminUsersTabProps) {
                     aria-label="User role"
                     value={u.role}
                     onChange={(e) => updateUser.mutate({ id: u.id, patch: { role: e.target.value as UserRole } })}
-                    className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium"
+                    className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-2.5 text-xs font-medium text-[var(--text-primary)]"
                   >
                     <option value="BUYER">Buyer</option>
                     <option value="MERCHANT">Merchant</option>
@@ -84,10 +89,10 @@ export function AdminUsersTab({ currentUserId, onToast }: AdminUsersTabProps) {
                   <button
                     type="button"
                     onClick={() => updateUser.mutate({ id: u.id, patch: { status: u.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE' } })}
-                    className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
+                    className={`h-8 rounded-lg border px-2.5 text-xs font-medium ${
                       u.status === 'ACTIVE'
-                        ? 'border-rose-200 text-rose-700 hover:bg-rose-50'
-                        : 'border-teal-200 text-teal-700 hover:bg-teal-50'
+                        ? 'border-rose-500/40 text-rose-600 hover:bg-rose-500/10 dark:text-rose-400'
+                        : 'border-[var(--accent)]/40 text-[var(--accent-ink)] hover:bg-[var(--accent-soft)]'
                     }`}
                   >
                     {u.status === 'ACTIVE' ? 'Suspend' : 'Reactivate'}

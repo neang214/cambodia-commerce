@@ -27,10 +27,14 @@ export function ProductPage() {
   } = useProductPage();
 
   if (product.isLoading) {
-    return <div className="h-72 animate-pulse rounded-2xl bg-slate-200/70" />;
+    return <div className="h-72 rounded-xl bg-[var(--bg-raised)]" />;
   }
   if (!product.data) {
-    return <div className="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-600">Product not found.</div>;
+    return (
+      <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-8 text-sm text-[var(--text-muted)]">
+        Product not found
+      </div>
+    );
   }
 
   const searchId = searchParams.get('searchId');

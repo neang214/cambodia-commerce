@@ -126,9 +126,13 @@ export function BranchPage() {
     }
   };
 
-  if (branch.isLoading) return <div className="h-64 animate-pulse rounded-md bg-zinc-200/70" />;
+  if (branch.isLoading) return <div className="h-64 rounded-xl bg-[var(--bg-raised)]" />;
   if (!branch.data) {
-    return <div className="rounded-xl border border-zinc-200/90 bg-white p-8 text-sm text-zinc-500">Shop not found.</div>;
+    return (
+      <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-8 text-sm text-[var(--text-muted)]">
+        Shop not found
+      </div>
+    );
   }
 
   const b = branch.data;
@@ -150,41 +154,43 @@ export function BranchPage() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-zinc-200/90 bg-white p-5 sm:p-6">
+      <section className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 sm:p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <div className="flex min-w-0 items-start gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)]">
               {b.merchant.logoUrl ? (
                 <img src={b.merchant.logoUrl} alt={b.name} className="h-full w-full object-cover" />
               ) : (
-                <Store className="h-6 w-6 text-zinc-400" />
+                <Store className="h-6 w-6 text-[var(--text-muted)]" strokeWidth={1.5} />
               )}
             </div>
             <div className="min-w-0 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-bold text-zinc-900 sm:text-2xl">{localizedName(locale, b.name, b.nameKm)}</h1>
+                <h1 className="font-display text-xl font-medium text-[var(--text-primary)] sm:text-2xl">
+                  {localizedName(locale, b.name, b.nameKm)}
+                </h1>
                 <span
-                  className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                    b.isOpenNow ? 'bg-teal-50 text-teal-700' : 'bg-zinc-100 text-zinc-500'
+                  className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-medium ${
+                    b.isOpenNow ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]' : 'bg-[var(--bg-raised)] text-[var(--text-muted)]'
                   }`}
                 >
                   {b.isOpenNow ? t(locale, 'openNow') : t(locale, 'closed')}
                 </span>
                 {b.verificationTier !== 'UNVERIFIED' && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-medium text-sky-700">
-                    <ShieldCheck className="h-3.5 w-3.5" />
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[var(--bg-raised)] px-2 py-0.5 text-xs font-medium text-[var(--accent-ink)]">
+                    <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.5} />
                     {b.verificationTier.replace(/_/g, ' ')}
                   </span>
                 )}
               </div>
-              <p className="flex items-start gap-1.5 text-sm text-zinc-500">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
+              <p className="flex items-start gap-2 text-sm text-[var(--text-secondary)]">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" strokeWidth={1.5} />
                 <span className="min-w-0 break-words">{b.addressLine}</span>
               </p>
-              <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-500">
+              <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--text-muted)]">
                 {b.phone && (
-                  <a href={`tel:${b.phone}`} className="inline-flex items-center gap-1 hover:text-teal-700">
-                    <Phone className="h-3.5 w-3.5" />
+                  <a href={`tel:${b.phone}`} className="tabular inline-flex items-center gap-1.5 hover:text-[var(--accent-ink)]">
+                    <Phone className="h-3.5 w-3.5" strokeWidth={1.5} />
                     {b.phone}
                   </a>
                 )}
@@ -193,15 +199,15 @@ export function BranchPage() {
                     href={b.telegramUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-sky-600 hover:underline"
+                    className="inline-flex items-center gap-1.5 text-[var(--accent-ink)] hover:underline"
                   >
-                    <Send className="h-3.5 w-3.5" />
+                    <Send className="h-3.5 w-3.5" strokeWidth={1.5} />
                     Telegram
                   </a>
                 )}
                 {b.ratingCount > 0 && (
-                  <span className="inline-flex items-center gap-1 font-medium text-amber-600">
-                    <Star className="h-3.5 w-3.5 fill-amber-400" />
+                  <span className="tabular inline-flex items-center gap-1 font-medium text-[var(--text-primary)]">
+                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" strokeWidth={1.5} />
                     {b.ratingAvg} ({b.ratingCount} reviews)
                   </span>
                 )}
@@ -209,49 +215,50 @@ export function BranchPage() {
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-col items-stretch gap-1.5 sm:items-end">
+          <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => void startChat()}
-                className="inline-flex flex-1 shrink-0 items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 sm:flex-none"
+                className="inline-flex h-9 flex-1 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0F766E] px-4 text-xs font-medium text-white hover:bg-[#0D5E57] sm:flex-none"
               >
-                <MessageCircle className="h-4 w-4" />
+                <MessageCircle className="h-4 w-4" strokeWidth={1.5} />
                 {t(locale, 'startChat')}
               </button>
               <button
                 type="button"
                 onClick={() => toggleBranch({ id: b.id, slug: b.slug, name: b.name, nameKm: b.nameKm })}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-muted)] transition-colors hover:text-rose-500"
                 aria-label="Save shop"
                 title="Save shop"
               >
-                <Heart className={`h-4 w-4 ${isBranchSaved(b.id) ? 'fill-rose-500 text-rose-500' : ''}`} />
+                <Heart className={`h-4 w-4 ${isBranchSaved(b.id) ? 'fill-rose-500 text-rose-500' : ''}`} strokeWidth={1.5} />
               </button>
               <button
                 type="button"
                 onClick={() => (user ? setReportOpen(true) : navigate('/auth'))}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-muted)] transition-colors hover:text-rose-500"
                 aria-label="Report shop"
                 title="Report shop"
               >
-                <Flag className="h-4 w-4" />
+                <Flag className="h-4 w-4" strokeWidth={1.5} />
               </button>
             </div>
-            {chatErr && <p className="text-xs text-rose-600">{chatErr}</p>}
+            {chatErr && <p className="text-xs text-rose-600 dark:text-rose-400">{chatErr}</p>}
           </div>
         </div>
 
         {b.hours.length > 0 && (
-          <div className="mt-5 border-t border-zinc-100 pt-4">
-            <h2 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-              <Clock className="h-3.5 w-3.5" />
+          <div className="mt-5 border-t border-[var(--border-hairline)] pt-4">
+            <h2 className="mb-2 flex items-center gap-2 text-xs font-medium text-[var(--text-muted)]">
+              <Clock className="h-4 w-4" strokeWidth={1.5} />
               Opening hours (Phnom Penh time)
             </h2>
-            <div className="flex flex-wrap gap-1.5 text-xs text-zinc-700">
+            <div className="flex flex-wrap gap-2 text-xs text-[var(--text-secondary)]">
               {b.hours.map((h, i) => (
-                <span key={i} className="rounded-lg bg-zinc-50 px-2.5 py-1 ring-1 ring-slate-200/80">
-                  <strong>{DAYS[h.dayOfWeek]}</strong> {formatMinuteOfDay(h.openMinute)}–{formatMinuteOfDay(h.closeMinute)}
+                <span key={i} className="tabular rounded-md border border-[var(--border-hairline)] bg-[var(--bg-raised)]/60 px-2.5 py-1">
+                  <span className="font-medium text-[var(--text-primary)]">{DAYS[h.dayOfWeek]}</span> {formatMinuteOfDay(h.openMinute)}–
+                  {formatMinuteOfDay(h.closeMinute)}
                 </span>
               ))}
             </div>
@@ -265,14 +272,16 @@ export function BranchPage() {
           {promotions.data.data.map((promo) => (
             <div
               key={promo.id}
-              className="flex min-w-0 items-center gap-3 rounded-md border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 p-4"
+              className="flex min-w-0 items-center gap-3 rounded-xl border border-[var(--border-hairline)] border-l-2 border-l-amber-500 bg-[var(--bg-card)] p-4"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-amber-500 text-white">
-                <Percent className="h-5 w-5" />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                <Percent className="h-4 w-4" strokeWidth={1.5} />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-bold text-zinc-900">{localizedName(locale, promo.title, promo.titleKm)}</div>
-                <div className="truncate text-xs text-amber-800">
+                <div className="truncate text-sm font-medium text-[var(--text-primary)]">
+                  {localizedName(locale, promo.title, promo.titleKm)}
+                </div>
+                <div className="truncate text-xs text-[var(--text-muted)]">
                   {promo.type === 'PERCENTAGE' && promo.percentOff ? `${promo.percentOff}% off` : ''}
                   {promo.type === 'FIXED_USD' && promo.amountOffUsd ? `$${promo.amountOffUsd} off` : ''}
                   {promo.type === 'FIXED_KHR' && promo.amountOffKhr ? `${promo.amountOffKhr.toLocaleString()} ៛ off` : ''}
@@ -286,15 +295,17 @@ export function BranchPage() {
 
       {/* Products */}
       <section className="space-y-4">
-        <h2 className="text-lg font-bold text-zinc-900">Products at this shop</h2>
+        <h2 className="text-lg font-medium text-[var(--text-primary)]">Products at this shop</h2>
         {listings.isLoading ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-28 animate-pulse rounded-md bg-zinc-200/70" />
+              <div key={i} className="h-28 rounded-xl bg-[var(--bg-raised)]" />
             ))}
           </div>
         ) : !allListings.length ? (
-          <div className="rounded-xl border border-zinc-200/90 bg-white p-8 text-center text-sm text-zinc-500">No active listings yet.</div>
+          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-8 text-center text-sm text-[var(--text-muted)]">
+            No active listings yet
+          </div>
         ) : (
           <>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -305,21 +316,21 @@ export function BranchPage() {
                   <Link
                     key={l.id}
                     to={`/products/${l.product.slug}`}
-                    className="group flex min-w-0 items-center justify-between gap-3 rounded-xl border border-zinc-200/90 bg-white p-3.5 transition hover:border-teal-300"
+                    className="group flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-4 transition-colors hover:border-[var(--accent)]"
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-3">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-zinc-100 bg-zinc-50">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[var(--bg-raised)]">
                         {thumb ? (
                           <img src={thumb} alt={l.product.nameEn} loading="lazy" className="h-full w-full object-cover" />
                         ) : (
-                          <Tag className="h-4 w-4 text-zinc-300" />
+                          <Tag className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-semibold text-zinc-900 group-hover:text-teal-700">
+                        <div className="truncate text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent-ink)]">
                           {localizedName(locale, l.product.nameEn, l.product.nameKm)}
                         </div>
-                        <span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ${badge.className}`}>
+                        <span className={`mt-1 inline-flex rounded-md px-2 py-0.5 text-xs font-medium ${badge.className}`}>
                           {badge.text}
                         </span>
                       </div>
@@ -343,7 +354,7 @@ export function BranchPage() {
                   type="button"
                   disabled={listings.isFetchingNextPage}
                   onClick={() => void listings.fetchNextPage()}
-                  className="rounded-xl border border-zinc-200/90 bg-white px-5 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
+                  className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)] disabled:opacity-50"
                 >
                   {listings.isFetchingNextPage ? 'Loading…' : 'Load more products'}
                 </button>
@@ -356,20 +367,20 @@ export function BranchPage() {
       {/* Customer Reviews */}
       <section className="grid gap-5 lg:grid-cols-12">
         <div className="min-w-0 space-y-3 lg:col-span-7">
-          <h2 className="text-lg font-bold text-zinc-900">Customer Reviews ({reviews.data?.data.length ?? 0})</h2>
+          <h2 className="text-lg font-medium text-[var(--text-primary)]">Customer reviews ({reviews.data?.data.length ?? 0})</h2>
           {!reviews.data?.data.length ? (
-            <div className="rounded-xl border border-zinc-200/90 bg-white p-6 text-sm text-zinc-500">
-              No reviews yet. Be the first to review this shop.
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-6 text-sm text-[var(--text-muted)]">
+              No reviews yet. Be the first to review this shop
             </div>
           ) : (
             <div className="space-y-3">
               {reviews.data.data.map((rev) => (
-                <div key={rev.id} className="rounded-xl border border-zinc-200/90 bg-white p-4">
+                <div key={rev.id} className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-4">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-sm font-semibold text-zinc-900">{rev.author.displayName}</span>
+                    <span className="truncate text-sm font-medium text-[var(--text-primary)]">{rev.author.displayName}</span>
                     <div className="flex shrink-0 items-center gap-2">
-                      <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-amber-600">
-                        <Star className="h-3.5 w-3.5 fill-amber-400" />
+                      <span className="tabular inline-flex items-center gap-1 text-xs font-medium text-amber-600 dark:text-amber-400">
+                        <Star className="h-3.5 w-3.5 fill-amber-400" strokeWidth={1.5} />
                         {rev.rating}.0
                       </span>
                       {user?.id === rev.author.id && (
@@ -377,18 +388,18 @@ export function BranchPage() {
                           type="button"
                           onClick={() => deleteReview.mutate(rev.id)}
                           aria-label="Delete my review"
-                          className="rounded p-1 text-zinc-400 hover:bg-rose-50 hover:text-rose-600"
+                          className="rounded-md p-1 text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-rose-500"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                         </button>
                       )}
                     </div>
                   </div>
-                  {rev.title && <div className="mt-1 text-sm font-medium text-zinc-900">{rev.title}</div>}
-                  {rev.body && <p className="mt-1 text-xs leading-relaxed text-zinc-500">{rev.body}</p>}
+                  {rev.title && <div className="mt-1 text-sm font-medium text-[var(--text-primary)]">{rev.title}</div>}
+                  {rev.body && <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{rev.body}</p>}
                   {rev.merchantReply && (
-                    <div className="mt-3 rounded-lg bg-zinc-50 p-3 text-xs text-zinc-700">
-                      <span className="font-semibold text-zinc-900">Shop reply:</span> {rev.merchantReply}
+                    <div className="mt-3 rounded-lg bg-[var(--bg-raised)] p-3 text-xs text-[var(--text-secondary)]">
+                      <span className="font-medium text-[var(--text-primary)]">Shop reply:</span> {rev.merchantReply}
                     </div>
                   )}
                   {canReplyReviews && replyingId !== rev.id && (
@@ -398,32 +409,32 @@ export function BranchPage() {
                         setReplyingId(rev.id);
                         setReplyDraft(rev.merchantReply ?? '');
                       }}
-                      className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-teal-700 hover:underline"
+                      className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-ink)] hover:underline"
                     >
-                      <Reply className="h-3 w-3" />
+                      <Reply className="h-3.5 w-3.5" strokeWidth={1.5} />
                       {rev.merchantReply ? 'Edit reply' : 'Reply as shop'}
                     </button>
                   )}
                   {canReplyReviews && replyingId === rev.id && (
-                    <div className="mt-2.5 flex gap-2">
+                    <div className="mt-3 flex gap-2">
                       <input
                         value={replyDraft}
                         onChange={(e) => setReplyDraft(e.target.value)}
-                        placeholder="Write your shop reply…"
-                        className="min-w-0 flex-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
+                        placeholder="Write your shop reply"
+                        className="h-8 min-w-0 flex-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
                       />
                       <button
                         type="button"
                         disabled={!replyDraft.trim() || replyToReview.isPending}
                         onClick={() => replyToReview.mutate({ reviewId: rev.id, reply: replyDraft.trim() })}
-                        className="rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+                        className="h-8 rounded-lg bg-[#0F766E] px-3 text-xs font-medium text-white hover:bg-[#0D5E57] disabled:opacity-50"
                       >
                         Send
                       </button>
                       <button
                         type="button"
                         onClick={() => setReplyingId(null)}
-                        className="rounded-lg px-2 py-1.5 text-xs text-zinc-500 hover:bg-zinc-100"
+                        className="h-8 rounded-lg px-2 text-xs text-[var(--text-muted)] hover:bg-[var(--bg-raised)]"
                       >
                         Cancel
                       </button>
@@ -437,13 +448,16 @@ export function BranchPage() {
 
         <form
           onSubmit={onPostReview}
-          className="min-w-0 space-y-3 rounded-xl border border-zinc-200/90 bg-white p-5 lg:col-span-5 lg:self-start"
+          className="min-w-0 space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 lg:col-span-5 lg:self-start"
         >
-          <h3 className="text-sm font-bold text-zinc-900">Write a review</h3>
+          <h3 className="text-sm font-medium text-[var(--text-primary)]">Write a review</h3>
           <div className="flex items-center gap-1">
             {[1, 2, 3, 4, 5].map((n) => (
               <button key={n} type="button" onClick={() => setRating(n)} className="p-1" aria-label={`Rate ${n} stars`}>
-                <Star className={`h-5 w-5 ${n <= rating ? 'fill-amber-400 text-amber-400' : 'text-zinc-300'}`} />
+                <Star
+                  className={`h-5 w-5 ${n <= rating ? 'fill-amber-400 text-amber-400' : 'text-[var(--text-muted)]/40'}`}
+                  strokeWidth={1.5}
+                />
               </button>
             ))}
           </div>
@@ -451,20 +465,20 @@ export function BranchPage() {
             value={reviewTitle}
             onChange={(e) => setReviewTitle(e.target.value)}
             placeholder="Headline (optional)"
-            className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm focus:border-teal-700 focus:outline-none"
+            className="h-9 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:bg-[var(--bg-card)] focus:outline-none"
           />
           <textarea
             value={reviewBody}
             onChange={(e) => setReviewBody(e.target.value)}
             rows={3}
-            placeholder="Share price accuracy, product authenticity, or service…"
-            className="w-full rounded-md border border-zinc-200 px-3 py-2 text-sm focus:border-teal-700 focus:outline-none"
+            placeholder="Share price accuracy, product authenticity, or service"
+            className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 py-2 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:bg-[var(--bg-card)] focus:outline-none"
           />
-          {reviewErr && <p className="text-xs text-rose-600">{reviewErr}</p>}
+          {reviewErr && <p className="text-xs text-rose-600 dark:text-rose-400">{reviewErr}</p>}
           <button
             type="submit"
             disabled={submitReview.isPending}
-            className="w-full rounded-md bg-zinc-900 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+            className="h-9 w-full rounded-lg bg-[var(--text-primary)] text-xs font-medium text-[var(--bg-card)] hover:opacity-90 disabled:opacity-50"
           >
             {submitReview.isPending ? 'Posting…' : 'Submit review'}
           </button>

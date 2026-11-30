@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUpRight, ChevronLeft, ChevronRight, Heart, ScanBarcode, Search, SlidersHorizontal, Tag, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Heart, ScanBarcode, Search, SlidersHorizontal, Tag, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { useFavorites } from '../context/FavoritesContext';
+import { formatKhr, formatUsd } from '../lib/format';
 import { localizedName, t } from '../lib/i18n';
 import { PriceTag } from '../components/PriceTag';
 import { BarcodeModal } from '../components/BarcodeModal';
@@ -157,38 +158,60 @@ export function HomePage() {
     (a) => a.isFilterable && (a.dataType === 'SELECT' || a.dataType === 'BOOLEAN'),
   );
 
+  const ledgerPreview = (
+    trending.data?.data?.filter((item) => item.minPriceUsd != null).slice(0, 4) ??
+    search.data?.data
+      ?.filter((item) => item.minPriceUsd != null)
+      .slice(0, 4)
+      .map((item) => ({
+        id: item.id,
+        slug: item.slug,
+        nameEn: item.nameEn,
+        nameKm: item.nameKm,
+        imageUrl: item.imageUrl,
+        minPriceUsd: item.minPriceUsd,
+        minPriceKhr: item.minPriceKhr,
+        shopCount: item.shopCount,
+      })) ??
+    []
+  ).slice(0, 4);
+
   const gridClass =
-    density === 'compact'
-      ? 'grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4'
-      : 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4';
+    density === 'compact' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4' : 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4';
 
   return (
-    <div className="space-y-7">
-      {/* Clean modern hero card */}
-      <section className="rounded-2xl border border-zinc-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-8">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-xl space-y-2.5">
-            {fx.data && (
-              <div className="tabular inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-[11px] font-medium text-zinc-600">
-                <span className="h-1.5 w-1.5 rounded-full bg-teal-600" />
-                <span>
-                  1 USD = {Math.round(Number(fx.data.khrPerUsd)).toLocaleString('en-US')} ៛ · {fx.data.source}
-                </span>
-              </div>
-            )}
-            <h1 className="text-2xl font-bold tracking-tight text-zinc-900 sm:text-4xl">{t(locale, 'heroTitle')}</h1>
-            <p className="text-sm leading-relaxed text-zinc-500">{t(locale, 'heroSubtitle')}</p>
+    <div className="space-y-8">
+      {/* Asymmetric Split Market Ledger Hero */}
+      <section className="grid gap-6 border-b border-[var(--border-hairline)] pb-8 lg:grid-cols-12 lg:items-center">
+        <div className="min-w-0 space-y-4 lg:col-span-7">
+          {fx.data && (
+            <div className="tabular inline-flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+              <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
+              <span>
+                1 USD = {Math.round(Number(fx.data.khrPerUsd)).toLocaleString('en-US')} ៛ · {fx.data.source} rate
+              </span>
+            </div>
+          )}
+
+          <div className="space-y-2">
+            <h1 className="font-display text-3xl font-medium leading-[1.1] text-[var(--text-primary)] sm:text-4xl">
+              {t(locale, 'heroTitle')}
+            </h1>
+            <p className="max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">{t(locale, 'heroSubtitle')}</p>
           </div>
 
-          <form onSubmit={onSubmit} className="w-full lg:max-w-md">
+          <form onSubmit={onSubmit} className="max-w-xl pt-1">
             <div className="flex items-center gap-2">
               <div className="relative min-w-0 flex-1">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
+                  strokeWidth={1.5}
+                />
                 <input
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder={t(locale, 'searchPlaceholder')}
-                  className="w-full min-w-0 rounded-xl border border-zinc-200 bg-zinc-50/70 py-2.5 pl-10 pr-16 text-sm text-zinc-900 placeholder:text-zinc-400 transition focus:border-teal-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-600/15"
+                  className="h-10 w-full min-w-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] pl-9 pr-16 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--accent)] focus:outline-none"
                 />
                 {input && (
                   <button
@@ -197,33 +220,33 @@ export function HomePage() {
                       setInput('');
                       updateParams((next) => next.delete('q'));
                     }}
-                    className="absolute right-9 top-1/2 -translate-y-1/2 rounded-md p-1 text-zinc-400 hover:bg-zinc-200/70 hover:text-zinc-700"
+                    className="absolute right-8 top-1/2 -translate-y-1/2 rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
                     aria-label="Clear search"
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <X className="h-4 w-4" strokeWidth={1.5} />
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => setBarcodeOpen(true)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-zinc-500 hover:bg-zinc-200/70 hover:text-teal-700"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--accent-ink)]"
                   aria-label="Lookup barcode"
                   title="Lookup by barcode"
                 >
-                  <ScanBarcode className="h-4 w-4" />
+                  <ScanBarcode className="h-4 w-4" strokeWidth={1.5} />
                 </button>
               </div>
               <button
                 type="submit"
-                className="shrink-0 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-teal-800"
+                className="inline-flex h-10 shrink-0 items-center rounded-lg bg-[#0F766E] px-4 text-sm font-medium text-white transition-colors hover:bg-[#0D5E57]"
               >
                 {t(locale, 'search')}
               </button>
             </div>
 
             {!!trendingSearches.data?.data.length && (
-              <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
-                <span className="text-zinc-400">{t(locale, 'trendingSearches')}:</span>
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                <span className="text-[var(--text-muted)]">{t(locale, 'trendingSearches')}:</span>
                 {trendingSearches.data.data.slice(0, 5).map((item) => (
                   <button
                     key={item.query}
@@ -232,7 +255,7 @@ export function HomePage() {
                       setInput(item.query);
                       updateParams((next) => next.set('q', item.query));
                     }}
-                    className="max-w-36 truncate rounded-lg bg-zinc-100 px-2.5 py-1 font-medium text-zinc-700 transition-colors hover:bg-zinc-200/80 hover:text-zinc-900"
+                    className="max-w-36 truncate rounded-md border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2 py-1 font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
                   >
                     {item.query}
                   </button>
@@ -241,12 +264,69 @@ export function HomePage() {
             )}
           </form>
         </div>
+
+        {/* Product-World Moment: Live USD / KHR Market Ledger */}
+        <div className="min-w-0 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] lg:col-span-5">
+          <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-4 py-3 text-xs">
+            <span className="flex items-center gap-2 font-medium text-[var(--text-primary)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
+              Live price ledger
+            </span>
+            <span className="tabular text-[var(--text-muted)]">USD · KHR</span>
+          </div>
+
+          {ledgerPreview.length > 0 ? (
+            <div className="divide-y divide-[var(--border-hairline)]">
+              {ledgerPreview.map((item) => (
+                <Link
+                  key={item.id}
+                  to={`/products/${item.slug}`}
+                  className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-[var(--bg-raised)]/60"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[var(--bg-raised)]">
+                      {item.imageUrl ? (
+                        <img src={item.imageUrl} alt="" className="h-full w-full object-cover" />
+                      ) : (
+                        <Tag className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-medium text-[var(--text-primary)]">
+                        {localizedName(locale, item.nameEn, item.nameKm)}
+                      </div>
+                      {item.shopCount != null && item.shopCount > 0 && (
+                        <div className="tabular text-xs text-[var(--text-muted)]">
+                          {item.shopCount} {t(locale, 'shops')}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div className="tabular text-xs font-medium text-[var(--text-primary)]">{formatUsd(item.minPriceUsd)}</div>
+                    <div className="tabular text-xs text-[var(--text-muted)]">{formatKhr(item.minPriceKhr)}</div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="p-6 text-xs text-[var(--text-muted)]">Loading live market rates</div>
+          )}
+
+          <div className="flex items-center justify-between border-t border-[var(--border-hairline)] bg-[var(--bg-raised)]/40 px-4 py-2.5 text-xs">
+            <span className="text-[var(--text-muted)]">Verified branch tags</span>
+            <Link to="/nearby" className="inline-flex items-center gap-1 font-medium text-[var(--accent-ink)] hover:underline">
+              Open shop map
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+            </Link>
+          </div>
+        </div>
       </section>
 
       {/* Category bar + Filter toggle + sort */}
       <section className="space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto pb-1">
+          <div className="no-scrollbar flex min-w-0 items-center gap-2 overflow-x-auto pb-1">
             <button
               type="button"
               onClick={() =>
@@ -255,10 +335,10 @@ export function HomePage() {
                   next.delete('attrs');
                 })
               }
-              className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`h-8 shrink-0 rounded-lg px-3 text-xs font-medium transition-colors ${
                 !categoryId
-                  ? 'bg-zinc-900 text-white'
-                  : 'border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-900'
+                  ? 'bg-[var(--text-primary)] text-[var(--bg-card)]'
+                  : 'border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               {t(locale, 'allCategories')}
@@ -273,10 +353,10 @@ export function HomePage() {
                     next.delete('attrs');
                   })
                 }
-                className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`h-8 shrink-0 rounded-lg px-3 text-xs font-medium transition-colors ${
                   categoryId === cat.id
-                    ? 'bg-teal-700 text-white'
-                    : 'border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-900'
+                    ? 'bg-[#0F766E] text-white'
+                    : 'border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 {localizedName(locale, cat.nameEn, cat.nameKm)}
@@ -285,35 +365,35 @@ export function HomePage() {
           </div>
 
           <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-end">
-            <span className="tabular text-xs text-zinc-500">{search.data ? `${total} items` : ''}</span>
+            <span className="tabular text-xs text-[var(--text-muted)]">{search.data ? `${total} ${t(locale, 'items')}` : ''}</span>
             <button
               type="button"
               onClick={() => setShowFilters((v) => !v)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+              className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${
                 showFilters || activeFilterCount > 0
-                  ? 'border-teal-600 bg-teal-50 text-teal-700'
-                  : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
+                  : 'border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:bg-[var(--bg-raised)]'
               }`}
             >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <SlidersHorizontal className="h-4 w-4" strokeWidth={1.5} />
               Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
             </button>
             <select
               aria-label="Sort products"
               value={sort}
               onChange={(e) => updateParams((next) => next.set('sort', e.target.value))}
-              className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 focus:border-teal-600 focus:outline-none"
+              className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
             >
-              <option value="relevance">Relevance</option>
-              <option value="price">Lowest price</option>
-              <option value="newest">Newest</option>
+              <option value="relevance">{t(locale, 'relevance')}</option>
+              <option value="price">{t(locale, 'lowestPrice')}</option>
+              <option value="newest">{t(locale, 'newest')}</option>
             </select>
           </div>
         </div>
 
         {/* Advanced filter drawer */}
         {showFilters && (
-          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200/90 bg-white p-3.5 text-xs">
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-4 text-xs">
             <select
               aria-label="Filter by brand"
               value={brandId}
@@ -323,7 +403,7 @@ export function HomePage() {
                   else next.delete('brandId');
                 })
               }
-              className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 font-medium text-zinc-700"
+              className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-2.5 font-medium text-[var(--text-primary)]"
             >
               <option value="">All brands</option>
               {(brands.data?.data ?? []).map((b) => (
@@ -342,7 +422,7 @@ export function HomePage() {
                   else next.delete('zoneId');
                 })
               }
-              className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 font-medium text-zinc-700"
+              className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-2.5 font-medium text-[var(--text-primary)]"
             >
               <option value="">All provinces</option>
               {(zones.data?.data ?? []).map((z) => (
@@ -359,7 +439,7 @@ export function HomePage() {
                   aria-label={attr.labelEn}
                   value={String(parsedAttrs[attr.key] ?? '')}
                   onChange={(e) => setAttrFilter(attr.key, e.target.value)}
-                  className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 font-medium text-zinc-700"
+                  className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-2.5 font-medium text-[var(--text-primary)]"
                 >
                   <option value="">{attr.labelEn}: Any</option>
                   {attr.options.map((opt) => (
@@ -369,18 +449,19 @@ export function HomePage() {
                   ))}
                 </select>
               ) : (
-                <label key={attr.id} className="inline-flex cursor-pointer items-center gap-1.5 text-zinc-700">
+                <label key={attr.id} className="inline-flex cursor-pointer items-center gap-2 text-[var(--text-secondary)]">
                   <input
                     type="checkbox"
                     checked={parsedAttrs[attr.key] === true}
                     onChange={(e) => setAttrFilter(attr.key, e.target.checked ? true : undefined)}
+                    className="accent-[#0F766E]"
                   />
                   {attr.labelEn}
                 </label>
               ),
             )}
 
-            <label className="inline-flex cursor-pointer items-center gap-1.5 font-medium text-zinc-700">
+            <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-[var(--text-secondary)]">
               <input
                 type="checkbox"
                 checked={available}
@@ -390,6 +471,7 @@ export function HomePage() {
                     else next.delete('available');
                   })
                 }
+                className="accent-[#0F766E]"
               />
               In stock at shops
             </label>
@@ -405,7 +487,7 @@ export function HomePage() {
                     next.delete('attrs');
                   })
                 }
-                className="ml-auto font-semibold text-teal-700 hover:underline"
+                className="ml-auto font-medium text-[var(--accent-ink)] hover:underline"
               >
                 Reset filters
               </button>
@@ -416,21 +498,21 @@ export function HomePage() {
 
       {/* Product grid */}
       <section className="space-y-4">
-        {q && <h2 className="truncate text-base font-semibold text-zinc-900">Results for &ldquo;{q}&rdquo;</h2>}
+        {q && <h2 className="truncate text-base font-medium text-[var(--text-primary)]">Results for &ldquo;{q}&rdquo;</h2>}
 
         {search.isLoading ? (
           <div className={gridClass}>
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="h-72 animate-pulse rounded-xl bg-zinc-200/70" />
+              <div key={i} className="h-72 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-raised)]" />
             ))}
           </div>
         ) : search.isError ? (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
-            Could not load products. Check your connection or API server.
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-5 text-sm text-amber-800 dark:text-amber-300">
+            Could not load products. Check your connection or API server
           </div>
         ) : !search.data?.data.length ? (
-          <div className="rounded-xl border border-zinc-200 bg-white p-10 text-center text-sm text-zinc-500">
-            No products found. Try a different search or filter.
+          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-10 text-center text-sm text-[var(--text-muted)]">
+            No products found. Try a different search or filter
           </div>
         ) : (
           <>
@@ -440,31 +522,26 @@ export function HomePage() {
                 return (
                   <div
                     key={p.id}
-                    className="group relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition hover:border-zinc-300 hover:shadow-sm"
+                    className="group relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] transition-colors hover:border-[var(--text-muted)]/40"
                   >
                     <button
                       type="button"
                       onClick={() => toggleProduct({ id: p.id, slug: p.slug, nameEn: p.nameEn, nameKm: p.nameKm, imageUrl: p.imageUrl })}
                       aria-label={saved ? 'Remove from saved' : 'Save product'}
-                      className="absolute right-2.5 top-2.5 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-zinc-500 shadow-xs transition hover:scale-105 hover:text-rose-600"
+                      className="absolute right-2.5 top-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)]/90 text-[var(--text-muted)] transition-colors hover:text-rose-500"
                     >
-                      <Heart className={`h-3.5 w-3.5 ${saved ? 'fill-rose-500 text-rose-500' : ''}`} />
+                      <Heart className={`h-4 w-4 ${saved ? 'fill-rose-500 text-rose-500' : ''}`} strokeWidth={1.5} />
                     </button>
 
                     <Link to={`/products/${p.slug}${searchId ? `?searchId=${searchId}` : ''}`} className="flex flex-1 flex-col">
-                      <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-zinc-100">
+                      <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-[var(--bg-raised)]">
                         {p.imageUrl ? (
-                          <img
-                            src={p.imageUrl}
-                            alt={p.nameEn}
-                            loading="lazy"
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                          />
+                          <img src={p.imageUrl} alt={p.nameEn} loading="lazy" className="h-full w-full object-cover" />
                         ) : (
-                          <span className="text-xs font-medium text-zinc-400">No photo</span>
+                          <span className="text-xs font-medium text-[var(--text-muted)]">No photo</span>
                         )}
                         {p.shopCount > 1 && (
-                          <span className="tabular absolute bottom-2.5 left-2.5 rounded-md bg-zinc-900/80 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs">
+                          <span className="tabular absolute bottom-2.5 left-2.5 rounded-md bg-zinc-900/80 px-2 py-0.5 text-xs font-medium text-white backdrop-blur-xs">
                             {p.shopCount} {t(locale, 'shops')}
                           </span>
                         )}
@@ -472,18 +549,19 @@ export function HomePage() {
 
                       <div className={`flex min-w-0 flex-1 flex-col justify-between ${density === 'compact' ? 'p-3' : 'p-4'}`}>
                         <div className="min-w-0">
-                          {p.brand && (
-                            <div className="truncate text-[11px] font-semibold uppercase tracking-wide text-teal-700">{p.brand}</div>
-                          )}
-                          <h3 className="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug text-zinc-900 group-hover:text-teal-700">
+                          {p.brand && <div className="truncate text-xs font-medium text-[var(--accent-ink)]">{p.brand}</div>}
+                          <h3 className="mt-1 line-clamp-2 text-sm font-medium leading-snug text-[var(--text-primary)] group-hover:text-[var(--accent-ink)]">
                             {localizedName(locale, p.nameEn, p.nameKm)}
                           </h3>
-                          {p.sizeLabel && <p className="mt-0.5 truncate text-xs text-zinc-500">{p.sizeLabel}</p>}
+                          {p.sizeLabel && <p className="mt-1 truncate text-xs text-[var(--text-muted)]">{p.sizeLabel}</p>}
                         </div>
 
-                        <div className="mt-3.5 flex items-end justify-between gap-2 border-t border-zinc-100 pt-3">
+                        <div className="mt-4 flex items-end justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
                           <PriceTag priceUsd={p.minPriceUsd} priceKhr={p.minPriceKhr} size="sm" />
-                          <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-400 transition-colors group-hover:text-teal-700" />
+                          <ArrowUpRight
+                            className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-colors group-hover:text-[var(--accent-ink)]"
+                            strokeWidth={1.5}
+                          />
                         </div>
                       </div>
                     </Link>
@@ -498,22 +576,22 @@ export function HomePage() {
                   type="button"
                   disabled={page <= 1}
                   onClick={() => updateParams((next) => next.set('page', String(page - 1)), false)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-40"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-raised)] disabled:opacity-40"
                 >
-                  <ChevronLeft className="h-3.5 w-3.5" />
+                  <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
                   Prev
                 </button>
-                <span className="tabular text-xs font-medium text-zinc-600">
+                <span className="tabular text-xs font-medium text-[var(--text-secondary)]">
                   Page {page} of {totalPages}
                 </span>
                 <button
                   type="button"
                   disabled={page >= totalPages}
                   onClick={() => updateParams((next) => next.set('page', String(page + 1)), false)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-40"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-raised)] disabled:opacity-40"
                 >
                   Next
-                  <ChevronRight className="h-3.5 w-3.5" />
+                  <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
                 </button>
               </div>
             )}
@@ -524,27 +602,27 @@ export function HomePage() {
       {/* Saved / Wishlist strip */}
       {savedProducts.length > 0 && (
         <section className="space-y-3 pt-2">
-          <div className="flex items-baseline justify-between">
-            <h2 className="flex items-center gap-1.5 text-base font-bold tracking-tight text-zinc-900">
-              <Heart className="h-4 w-4 fill-rose-500 text-rose-500" />
-              Saved items ({savedProducts.length})
-            </h2>
-          </div>
+          <h2 className="flex items-center gap-2 text-base font-medium text-[var(--text-primary)]">
+            <Heart className="h-4 w-4 fill-rose-500 text-rose-500" strokeWidth={1.5} />
+            Saved items ({savedProducts.length})
+          </h2>
           <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
             {savedProducts.slice(0, 8).map((item) => (
               <Link
                 key={item.id}
                 to={`/products/${item.slug}`}
-                className="flex w-44 shrink-0 items-center gap-2.5 rounded-xl border border-zinc-200/90 bg-white p-2.5 transition hover:border-zinc-300"
+                className="flex w-44 shrink-0 items-center gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-3 transition-colors hover:bg-[var(--bg-raised)]/50"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-zinc-100">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[var(--bg-raised)]">
                   {item.imageUrl ? (
                     <img src={item.imageUrl} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <Tag className="h-4 w-4 text-zinc-300" />
+                    <Tag className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
                   )}
                 </span>
-                <span className="line-clamp-2 text-xs font-semibold text-zinc-800">{localizedName(locale, item.nameEn, item.nameKm)}</span>
+                <span className="line-clamp-2 text-xs font-medium text-[var(--text-primary)]">
+                  {localizedName(locale, item.nameEn, item.nameKm)}
+                </span>
               </Link>
             ))}
           </div>
@@ -555,33 +633,28 @@ export function HomePage() {
       {!!trending.data?.data.length && (
         <section className="space-y-3 pt-2">
           <div className="flex items-baseline justify-between">
-            <h2 className="text-base font-bold tracking-tight text-zinc-900">{t(locale, 'trendingProducts')}</h2>
-            <span className="tabular text-xs text-zinc-400">Last 7 days</span>
+            <h2 className="text-base font-medium text-[var(--text-primary)]">{t(locale, 'trendingProducts')}</h2>
+            <span className="tabular text-xs text-[var(--text-muted)]">Last 7 days</span>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {trending.data.data.slice(0, 4).map((item, idx) => (
               <Link
                 key={item.id}
                 to={`/products/${item.slug}`}
-                className="group flex min-w-0 items-center gap-3 rounded-xl border border-zinc-200/90 bg-white p-3 transition hover:border-zinc-300 hover:shadow-xs"
+                className="group flex min-w-0 items-center gap-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-3 transition-colors hover:bg-[var(--bg-raised)]/40"
               >
-                <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-zinc-100 bg-zinc-100">
+                <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-[var(--bg-raised)]">
                   {item.imageUrl ? (
-                    <img
-                      src={item.imageUrl}
-                      alt={item.nameEn}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
+                    <img src={item.imageUrl} alt={item.nameEn} loading="lazy" className="h-full w-full object-cover" />
                   ) : (
-                    <Tag className="h-5 w-5 text-zinc-300" />
+                    <Tag className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
                   )}
-                  <span className="tabular absolute left-1 top-1 rounded bg-zinc-900/80 px-1.5 py-0.5 text-[9px] font-bold text-white">
-                    #{idx + 1}
+                  <span className="tabular absolute left-1 top-1 rounded bg-zinc-900/80 px-1.5 py-0.5 text-[11px] font-medium text-white">
+                    {idx + 1}
                   </span>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold text-zinc-900 group-hover:text-teal-700">
+                  <div className="truncate text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent-ink)]">
                     {localizedName(locale, item.nameEn, item.nameKm)}
                   </div>
                   {item.minPriceUsd != null && (
@@ -589,7 +662,7 @@ export function HomePage() {
                       <PriceTag priceUsd={item.minPriceUsd} priceKhr={item.minPriceKhr} size="sm" />
                     </div>
                   )}
-                  <div className="tabular mt-0.5 truncate text-[11px] text-zinc-500">
+                  <div className="tabular mt-0.5 truncate text-xs text-[var(--text-muted)]">
                     {item.viewers} views · {item.chatShares} shares
                   </div>
                 </div>

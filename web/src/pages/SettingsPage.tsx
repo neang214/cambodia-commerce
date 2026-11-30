@@ -43,11 +43,11 @@ export function SettingsPage() {
       if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
         const perm = await Notification.requestPermission();
         if (perm !== 'granted') {
-          setPushStatus('Browser notification permission was denied.');
+          setPushStatus('Browser notification permission was denied');
           return;
         }
       } else if (typeof Notification !== 'undefined' && Notification.permission === 'denied') {
-        setPushStatus('Notifications are blocked in your browser site settings.');
+        setPushStatus('Notifications are blocked in your browser site settings');
         return;
       }
 
@@ -58,9 +58,9 @@ export function SettingsPage() {
       });
       localStorage.setItem(PUSH_TOKEN_KEY, token);
       setPushToken(token);
-      setPushStatus('Device registered for live price-drop & chat alerts.');
+      setPushStatus('Device registered for live price-drop and chat alerts');
     } catch (err) {
-      setPushStatus(err instanceof ApiError ? err.message : 'Could not register this browser device.');
+      setPushStatus(err instanceof ApiError ? err.message : 'Could not register this browser device');
     } finally {
       setPushBusy(false);
     }
@@ -74,9 +74,9 @@ export function SettingsPage() {
       await api('/me/devices', { method: 'DELETE', body: { token: pushToken } });
       localStorage.removeItem(PUSH_TOKEN_KEY);
       setPushToken('');
-      setPushStatus('Device notifications disabled.');
+      setPushStatus('Device notifications disabled');
     } catch (err) {
-      setPushStatus(err instanceof ApiError ? err.message : 'Could not unregister browser.');
+      setPushStatus(err instanceof ApiError ? err.message : 'Could not unregister browser');
     } finally {
       setPushBusy(false);
     }
@@ -84,24 +84,23 @@ export function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="border-b border-zinc-200 pb-4">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-900">Preferences &amp; Settings</h1>
-        <p className="mt-1 text-sm text-zinc-500">Customize language, currency display, catalog density, and map defaults.</p>
+      <div className="border-b border-[var(--border-hairline)] pb-4">
+        <h1 className="font-display text-2xl font-medium text-[var(--text-primary)]">Preferences &amp; Settings</h1>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">Theme, language, currency display, catalog density, and device alerts</p>
       </div>
 
       <DisplaySettingsSection />
 
-      {/* Installable App (PWA) & Push Alerts */}
-      <section className="space-y-4 rounded-xl border border-zinc-200/90 bg-white p-5">
+      <section className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 sm:p-6">
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
-              <Smartphone className="h-5 w-5" />
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-ink)]">
+              <Smartphone className="h-4 w-4" strokeWidth={1.5} />
             </span>
             <div>
-              <h2 className="text-sm font-semibold text-zinc-900">Install App &amp; Browser Alerts</h2>
-              <p className="text-xs text-zinc-500">
-                Add Cambodia Commerce to your home screen for faster offline shell loading and instant price alerts.
+              <h2 className="text-sm font-medium text-[var(--text-primary)]">Install app &amp; browser alerts</h2>
+              <p className="text-xs text-[var(--text-muted)]">
+                Add Cambodia Commerce to your home screen for offline shell caching and instant price alerts
               </p>
             </div>
           </div>
@@ -111,9 +110,9 @@ export function SettingsPage() {
               <button
                 type="button"
                 onClick={() => void installApp()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-teal-700 bg-teal-50 px-3.5 py-2 text-xs font-semibold text-teal-800 hover:bg-teal-100"
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--accent)] bg-[var(--accent-soft)] px-4 text-xs font-medium text-[var(--accent-ink)] transition-colors hover:opacity-90"
               >
-                <Download className="h-3.5 w-3.5" />
+                <Download className="h-4 w-4" strokeWidth={1.5} />
                 Install app
               </button>
             )}
@@ -122,43 +121,51 @@ export function SettingsPage() {
                 type="button"
                 disabled={pushBusy}
                 onClick={() => void (pushToken ? disableNotifications() : enableNotifications())}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                className={`inline-flex h-9 items-center gap-2 rounded-lg px-4 text-xs font-medium transition-colors ${
                   pushToken
-                    ? 'border border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100'
-                    : 'bg-teal-700 text-white hover:bg-teal-800'
+                    ? 'border border-[var(--border-hairline)] bg-[var(--bg-raised)] text-[var(--text-primary)]'
+                    : 'bg-[#0F766E] text-white hover:bg-[#0D5E57]'
                 }`}
               >
-                {pushToken ? <Check className="h-3.5 w-3.5 text-teal-700" /> : <Bell className="h-3.5 w-3.5" />}
+                {pushToken ? (
+                  <Check className="h-4 w-4 text-[var(--accent-ink)]" strokeWidth={1.5} />
+                ) : (
+                  <Bell className="h-4 w-4" strokeWidth={1.5} />
+                )}
                 {pushToken ? 'Browser alerts active' : 'Enable browser alerts'}
               </button>
             )}
           </div>
         </div>
 
-        {pushStatus && <p className="text-xs font-medium text-teal-800">{pushStatus}</p>}
+        {pushStatus && <p className="text-xs font-medium text-[var(--accent-ink)]">{pushStatus}</p>}
       </section>
 
-      <section className="flex flex-col items-start justify-between gap-4 rounded-xl border border-zinc-200/90 bg-white p-5 sm:flex-row sm:items-center">
+      <section className="flex flex-col items-start justify-between gap-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 sm:flex-row sm:items-center sm:p-6">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-700">
-            {user ? <ShieldCheck className="h-5 w-5 text-teal-700" /> : <UserIcon className="h-5 w-5 text-zinc-500" />}
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-raised)] text-[var(--text-secondary)]">
+            {user ? (
+              <ShieldCheck className="h-4 w-4 text-[var(--accent-ink)]" strokeWidth={1.5} />
+            ) : (
+              <UserIcon className="h-4 w-4" strokeWidth={1.5} />
+            )}
           </span>
           <div>
-            <h2 className="text-sm font-semibold text-zinc-900">{user ? 'Account & Security' : 'Sign in for full features'}</h2>
-            <p className="text-xs text-zinc-500">
+            <h2 className="text-sm font-medium text-[var(--text-primary)]">{user ? 'Account & security' : 'Sign in for saved alerts'}</h2>
+            <p className="text-xs text-[var(--text-muted)]">
               {user
-                ? 'Manage your profile, phone/email verification, password, active devices, saved places, and price alerts.'
-                : 'Sign in to manage your profile, saved locations, price alerts, and shop messages.'}
+                ? 'Profile, phone/email verification, password, active devices, saved places, and price alerts'
+                : 'Sign in to save places, track price alerts, and message shops'}
             </p>
           </div>
         </div>
 
         <Link
           to={user ? '/account' : '/auth'}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-zinc-800"
+          className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-[var(--text-primary)] px-4 text-xs font-medium text-[var(--bg-card)] transition-opacity hover:opacity-90"
         >
-          {user ? 'Open Account' : 'Sign in'}
-          <ArrowRight className="h-3.5 w-3.5" />
+          {user ? 'Open account' : 'Sign in'}
+          <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
         </Link>
       </section>
     </div>

@@ -17,16 +17,15 @@ export function PriceTag({ priceUsd, priceKhr, originalUsd, originalKhr, size = 
   const hasDiscount = originalUsd != null && priceUsd != null && Number(originalUsd) > Number(priceUsd);
   const orig = hasDiscount ? formatPrimaryPrice(originalUsd, originalKhr, currency) : null;
 
-  const primaryClass =
-    size === 'lg' ? 'text-xl font-semibold tracking-tight' : size === 'sm' ? 'text-sm font-semibold' : 'text-base font-semibold';
+  const primaryClass = size === 'lg' ? 'text-xl font-medium' : size === 'sm' ? 'text-sm font-medium' : 'text-base font-medium';
 
   return (
     <div className="flex min-w-0 flex-col">
       <div className="flex items-baseline gap-2">
-        <span className={`tabular ${primaryClass} truncate text-zinc-900`}>{current.primary}</span>
-        {orig && <span className="tabular truncate text-xs text-zinc-400 line-through">{orig.primary}</span>}
+        <span className={`tabular ${primaryClass} truncate text-[var(--text-primary)]`}>{current.primary}</span>
+        {orig && <span className="tabular truncate text-xs text-[var(--text-muted)] line-through">{orig.primary}</span>}
       </div>
-      {showSecondaryCurrency && <span className="tabular truncate text-[11px] text-zinc-500">{current.secondary}</span>}
+      {showSecondaryCurrency && <span className="tabular truncate text-xs text-[var(--text-muted)]">{current.secondary}</span>}
     </div>
   );
 }

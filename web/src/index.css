@@ -1,30 +1,66 @@
 @import 'tailwindcss';
 @import 'leaflet/dist/leaflet.css';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: 'Plus Jakarta Sans', 'Noto Sans Khmer', system-ui, -apple-system, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: light;
+  --bg-canvas: #f7f5f0;
+  --bg-card: #fdfcf9;
+  --bg-raised: #efece5;
+  --border-hairline: rgba(26, 24, 21, 0.1);
+  --text-primary: #1a1815;
+  --text-secondary: #58534b;
+  --text-muted: #787268;
+  --accent: #0f766e;
+  --accent-hover: #0d5e57;
+  --accent-ink: #0f766e;
+  --accent-soft: rgba(15, 118, 110, 0.09);
+  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.dark {
+  color-scheme: dark;
+  --bg-canvas: #121211;
+  --bg-card: #191918;
+  --bg-raised: #242321;
+  --border-hairline: rgba(236, 234, 228, 0.11);
+  --text-primary: #eceae4;
+  --text-secondary: #a6a197;
+  --text-muted: #7e7970;
+  --accent: #14b8a6;
+  --accent-hover: #2dd4bf;
+  --accent-ink: #2dd4bf;
+  --accent-soft: rgba(20, 184, 166, 0.14);
 }
 
 @layer base {
   html,
   body {
     overflow-x: hidden;
-    background-color: #f8f9fa;
-    color: #18181b;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
     font-family: var(--font-sans);
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    transition:
+      background-color 150ms var(--ease-ui),
+      color 150ms var(--ease-ui);
   }
 
   ::selection {
-    background-color: #ccfbf1;
-    color: #134e4a;
+    background-color: var(--accent-soft);
+    color: var(--accent-ink);
   }
 }
 
 .font-display {
   font-family: var(--font-sans);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
 }
 
 .tabular {
@@ -38,4 +74,22 @@
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Dark theme adjustments for Leaflet map tiles & popups */
+html.dark .leaflet-tile-pane {
+  filter: brightness(0.82) invert(1) contrast(0.92) hue-rotate(180deg) saturate(0.75);
+}
+
+html.dark .leaflet-popup-content-wrapper,
+html.dark .leaflet-popup-tip {
+  background-color: #191918;
+  color: #eceae4;
+  border: 1px solid rgba(236, 234, 228, 0.12);
+}
+
+html.dark .leaflet-control-zoom a {
+  background-color: #191918;
+  color: #eceae4;
+  border-color: rgba(236, 234, 228, 0.14);
 }

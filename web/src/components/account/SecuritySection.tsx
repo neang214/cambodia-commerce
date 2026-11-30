@@ -94,10 +94,10 @@ export function SecuritySection({
   return (
     <div className="space-y-5">
       {/* Password */}
-      <section className="space-y-4 rounded-xl border border-zinc-200/90 bg-white p-5">
+      <section className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
         <div className="flex items-center gap-2">
-          <KeyRound className="h-4 w-4 text-teal-700" />
-          <h2 className="text-sm font-semibold text-zinc-900">Change Password</h2>
+          <KeyRound className="h-4 w-4 text-[var(--accent-ink)]" strokeWidth={1.5} />
+          <h2 className="text-sm font-medium text-[var(--text-primary)]">Change password</h2>
         </div>
 
         <form onSubmit={onChangePassword} className="grid gap-3 sm:grid-cols-3">
@@ -106,7 +106,7 @@ export function SecuritySection({
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
             placeholder="Current password"
-            className="rounded-lg border border-zinc-200 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+            className="h-10 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:bg-[var(--bg-card)] focus:outline-none"
           />
           <input
             type="password"
@@ -115,7 +115,7 @@ export function SecuritySection({
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             placeholder="New password (min 8 chars)"
-            className="rounded-lg border border-zinc-200 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+            className="h-10 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:bg-[var(--bg-card)] focus:outline-none"
           />
           <input
             type="password"
@@ -124,66 +124,72 @@ export function SecuritySection({
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="Confirm new password"
-            className="rounded-lg border border-zinc-200 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+            className="h-10 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:bg-[var(--bg-card)] focus:outline-none"
           />
           <div className="flex flex-wrap items-center gap-3 sm:col-span-3">
             <button
               type="submit"
               disabled={pwBusy}
-              className="rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+              className="h-9 rounded-lg bg-[var(--text-primary)] px-4 text-xs font-medium text-[var(--bg-card)] hover:opacity-90 disabled:opacity-50"
             >
               {pwBusy ? 'Updating…' : 'Update password'}
             </button>
             {pwMsg && (
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-teal-700">
-                <Check className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-ink)]">
+                <Check className="h-4 w-4" strokeWidth={1.5} />
                 {pwMsg}
               </span>
             )}
-            {pwErr && <span className="text-xs text-rose-600">{pwErr}</span>}
+            {pwErr && <span className="text-xs text-rose-600 dark:text-rose-400">{pwErr}</span>}
           </div>
         </form>
       </section>
 
       {/* Active Sessions */}
-      <section className="space-y-4 rounded-xl border border-zinc-200/90 bg-white p-5">
+      <section className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-zinc-900">Active Sessions ({sessions?.length ?? 0})</h2>
+          <h2 className="text-sm font-medium text-[var(--text-primary)]">Active sessions ({sessions?.length ?? 0})</h2>
           {otherCount > 0 && (
             <button
               type="button"
               disabled={revokingOthers}
               onClick={onRevokeOthers}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-raised)] disabled:opacity-50"
             >
-              <LogOut className="h-3.5 w-3.5" />
+              <LogOut className="h-4 w-4" strokeWidth={1.5} />
               Sign out other devices ({otherCount})
             </button>
           )}
         </div>
 
         {sessionsLoading ? (
-          <div className="h-20 animate-pulse rounded-lg bg-zinc-100" />
+          <div className="h-20 rounded-lg bg-[var(--bg-raised)]" />
         ) : !sessions?.length ? (
-          <p className="text-xs text-zinc-500">No active sessions found.</p>
+          <p className="text-xs text-[var(--text-muted)]">No active sessions found</p>
         ) : (
-          <ul className="divide-y divide-zinc-100">
+          <ul className="divide-y divide-[var(--border-hairline)]">
             {sessions.map((s) => {
               const info = summarizeDevice(s.userAgent);
               return (
                 <li key={s.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-zinc-600">
-                      {info.isMobile ? <Smartphone className="h-4 w-4" /> : <Laptop className="h-4 w-4" />}
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--bg-raised)] text-[var(--text-secondary)]">
+                      {info.isMobile ? (
+                        <Smartphone className="h-4 w-4" strokeWidth={1.5} />
+                      ) : (
+                        <Laptop className="h-4 w-4" strokeWidth={1.5} />
+                      )}
                     </span>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="truncate font-medium text-zinc-900">{info.label}</span>
+                        <span className="truncate font-medium text-[var(--text-primary)]">{info.label}</span>
                         {s.isCurrent && (
-                          <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-teal-700">This device</span>
+                          <span className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--accent-ink)]">
+                            This device
+                          </span>
                         )}
                       </div>
-                      <div className="tabular truncate text-xs text-zinc-500">
+                      <div className="tabular truncate text-xs text-[var(--text-muted)]">
                         {s.ipAddress ?? 'IP hidden'} · Signed in {new Date(s.createdAt).toLocaleDateString()}
                       </div>
                     </div>
@@ -193,7 +199,7 @@ export function SecuritySection({
                     <button
                       type="button"
                       onClick={() => onRevokeSession(s.id)}
-                      className="shrink-0 rounded-lg border border-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                      className="h-8 shrink-0 rounded-lg border border-[var(--border-hairline)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-500"
                     >
                       Revoke
                     </button>
@@ -206,43 +212,43 @@ export function SecuritySection({
       </section>
 
       {/* Danger Zone */}
-      <section className="space-y-3 rounded-xl border border-rose-200/80 bg-rose-50/40 p-5">
+      <section className="space-y-3 rounded-xl border border-rose-500/30 bg-rose-500/5 p-5">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="flex items-center gap-1.5 text-sm font-semibold text-rose-800">
-              <AlertTriangle className="h-4 w-4" />
-              Delete Account
+            <h2 className="flex items-center gap-2 text-sm font-medium text-rose-700 dark:text-rose-400">
+              <AlertTriangle className="h-4 w-4" strokeWidth={1.5} />
+              Delete account
             </h2>
-            <p className="text-xs text-rose-700/90">
+            <p className="text-xs text-rose-700/80 dark:text-rose-300/80">
               Permanently removes your personal info, saved places, alerts, and signs you out everywhere. Close active business accounts
-              first.
+              first
             </p>
           </div>
           {!showDeleteBox && (
             <button
               type="button"
               onClick={() => setShowDeleteBox(true)}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-rose-500/40 bg-[var(--bg-card)] px-3 text-xs font-medium text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <Trash2 className="h-4 w-4" strokeWidth={1.5} />
               Delete account
             </button>
           )}
         </div>
 
         {showDeleteBox && (
-          <div className="flex flex-wrap items-center gap-2 border-t border-rose-200/70 pt-3">
+          <div className="flex flex-wrap items-center gap-2 border-t border-rose-500/20 pt-3">
             <input
               value={confirmDelete}
               onChange={(e) => setConfirmDelete(e.target.value)}
               placeholder='Type "DELETE" to confirm'
-              className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs text-zinc-900 focus:outline-none"
+              className="h-8 rounded-lg border border-rose-500/40 bg-[var(--bg-card)] px-3 text-xs text-[var(--text-primary)] focus:outline-none"
             />
             <button
               type="button"
               disabled={confirmDelete !== 'DELETE' || deletingAccount}
               onClick={onDeleteAccount}
-              className="rounded-lg bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+              className="h-8 rounded-lg bg-rose-600 px-3.5 text-xs font-medium text-white hover:bg-rose-700 disabled:opacity-50"
             >
               {deletingAccount ? 'Deleting…' : 'Confirm deletion'}
             </button>
@@ -252,11 +258,11 @@ export function SecuritySection({
                 setShowDeleteBox(false);
                 setConfirmDelete('');
               }}
-              className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-white"
+              className="h-8 rounded-lg px-3 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-raised)]"
             >
               Cancel
             </button>
-            {deleteError && <p className="w-full text-xs text-rose-700">{deleteError}</p>}
+            {deleteError && <p className="w-full text-xs text-rose-600 dark:text-rose-400">{deleteError}</p>}
           </div>
         )}
       </section>

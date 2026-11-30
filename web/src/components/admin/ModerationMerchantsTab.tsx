@@ -24,27 +24,32 @@ function MerchantBranchesDrawer({ merchantId, onToast }: { merchantId: string; o
     onError: (err) => onToast(err instanceof ApiError ? err.message : 'Failed to update branch'),
   });
 
-  if (branches.isLoading) return <div className="px-4 py-2 text-xs text-zinc-400">Loading branches…</div>;
+  if (branches.isLoading) return <div className="px-4 py-2 text-xs text-[var(--text-muted)]">Loading branches…</div>;
   const rows = branches.data?.data ?? [];
-  if (!rows.length) return <div className="px-4 py-2 text-xs text-zinc-400">No branches created yet.</div>;
+  if (!rows.length) return <div className="px-4 py-2 text-xs text-[var(--text-muted)]">No branches created yet</div>;
 
   return (
-    <div className="mt-2 space-y-2 border-t border-zinc-100 pt-2">
+    <div className="mt-2 space-y-2 border-t border-[var(--border-hairline)] pt-2">
       {rows.map((b) => (
-        <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-zinc-50 px-3 py-2 text-xs">
+        <div
+          key={b.id}
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)]/60 px-3 py-2 text-xs"
+        >
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 font-semibold text-zinc-800">
-              <Store className="h-3.5 w-3.5 text-teal-700" />
+            <div className="flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
+              <Store className="h-3.5 w-3.5 text-[var(--accent-ink)]" strokeWidth={1.5} />
               {b.name}
-              <span className="rounded bg-zinc-200 px-1.5 py-0.5 text-[10px] font-medium text-zinc-700">{b.status}</span>
+              <span className="rounded bg-[var(--bg-card)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {b.status}
+              </span>
             </div>
-            <div className="truncate text-[11px] text-zinc-500">{b.addressLine}</div>
+            <div className="truncate text-xs text-[var(--text-muted)]">{b.addressLine}</div>
           </div>
           <div className="flex items-center gap-2">
             <select
               value={b.verificationTier}
               onChange={(e) => patchBranch.mutate({ id: b.id, verificationTier: e.target.value as VerificationTier })}
-              className="rounded border border-zinc-200 bg-white px-2 py-1 text-[11px]"
+              className="h-8 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2 text-xs text-[var(--text-primary)]"
             >
               {TIERS.map((tier) => (
                 <option key={tier} value={tier}>
@@ -55,10 +60,10 @@ function MerchantBranchesDrawer({ merchantId, onToast }: { merchantId: string; o
             <button
               type="button"
               onClick={() => patchBranch.mutate({ id: b.id, status: b.status === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED' })}
-              className={`rounded px-2.5 py-1 text-[11px] font-semibold ${
+              className={`h-8 rounded-md px-2.5 text-xs font-medium ${
                 b.status === 'SUSPENDED'
-                  ? 'bg-teal-700 text-white hover:bg-teal-800'
-                  : 'border border-rose-200 text-rose-700 hover:bg-rose-50'
+                  ? 'bg-[#0F766E] text-white hover:bg-[#0D5E57]'
+                  : 'border border-rose-500/40 text-rose-600 hover:bg-rose-500/10 dark:text-rose-400'
               }`}
             >
               {b.status === 'SUSPENDED' ? 'Reinstate' : 'Suspend'}
@@ -107,8 +112,10 @@ export function ModerationMerchantsTab({ onToast }: { onToast: (msg: string) => 
             key={s}
             type="button"
             onClick={() => setStatusFilter(s)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-              statusFilter === s ? 'bg-zinc-900 text-white' : 'border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50'
+            className={`h-8 rounded-lg px-3 text-xs font-medium transition-colors ${
+              statusFilter === s
+                ? 'bg-[var(--text-primary)] text-[var(--bg-card)]'
+                : 'border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:bg-[var(--bg-raised)]'
             }`}
           >
             {s}
@@ -117,13 +124,13 @@ export function ModerationMerchantsTab({ onToast }: { onToast: (msg: string) => 
       </div>
 
       {merchants.isLoading ? (
-        <div className="h-32 animate-pulse rounded-xl bg-zinc-200/70" />
+        <div className="h-32 rounded-xl bg-[var(--bg-raised)]" />
       ) : !rows.length ? (
-        <div className="rounded-xl border border-zinc-200 bg-white p-8 text-center text-sm text-zinc-500">
-          No {statusFilter.toLowerCase()} merchants right now.
+        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-8 text-center text-sm text-[var(--text-muted)]">
+          No {statusFilter.toLowerCase()} merchants right now
         </div>
       ) : (
-        <div className="divide-y divide-zinc-100 rounded-xl border border-zinc-200/90 bg-white">
+        <div className="divide-y divide-[var(--border-hairline)] rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)]">
           {rows.map((m) => {
             const expanded = expandedId === m.id;
             return (
@@ -133,21 +140,29 @@ export function ModerationMerchantsTab({ onToast }: { onToast: (msg: string) => 
                     <button
                       type="button"
                       onClick={() => setExpandedId(expanded ? null : m.id)}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200 text-zinc-500 hover:bg-zinc-50"
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] text-[var(--text-muted)] hover:bg-[var(--bg-raised)]"
                       title="Inspect branches"
                     >
-                      {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                      {expanded ? (
+                        <ChevronDown className="h-4 w-4" strokeWidth={1.5} />
+                      ) : (
+                        <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
+                      )}
                     </button>
                     {m.logoUrl ? (
-                      <img src={m.logoUrl} alt="" className="h-10 w-10 shrink-0 rounded-lg border border-zinc-200 object-cover" />
+                      <img
+                        src={m.logoUrl}
+                        alt=""
+                        className="h-10 w-10 shrink-0 rounded-lg border border-[var(--border-hairline)] object-cover"
+                      />
                     ) : (
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50">
-                        <Building2 className="h-4 w-4 text-zinc-400" />
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)]">
+                        <Building2 className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
                       </div>
                     )}
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-bold text-zinc-900">{m.businessName}</div>
-                      <div className="text-xs text-zinc-500">
+                      <div className="truncate text-sm font-medium text-[var(--text-primary)]">{m.businessName}</div>
+                      <div className="text-xs text-[var(--text-muted)]">
                         Slug: <span className="font-mono">{m.slug}</span> · Tier: {m.verificationTier}
                       </div>
                     </div>
@@ -157,7 +172,7 @@ export function ModerationMerchantsTab({ onToast }: { onToast: (msg: string) => 
                     <select
                       value={m.verificationTier}
                       onChange={(e) => updateMerchant.mutate({ id: m.id, verificationTier: e.target.value as VerificationTier })}
-                      className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium"
+                      className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-2.5 text-xs font-medium text-[var(--text-primary)]"
                     >
                       {TIERS.map((tier) => (
                         <option key={tier} value={tier}>
@@ -170,9 +185,9 @@ export function ModerationMerchantsTab({ onToast }: { onToast: (msg: string) => 
                         type="button"
                         disabled={updateMerchant.isPending}
                         onClick={() => updateMerchant.mutate({ id: m.id, status: 'ACTIVE' })}
-                        className="inline-flex items-center gap-1 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800"
+                        className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#0F766E] px-3 text-xs font-medium text-white hover:bg-[#0D5E57]"
                       >
-                        <Check className="h-3.5 w-3.5" />
+                        <Check className="h-3.5 w-3.5" strokeWidth={1.5} />
                         Approve
                       </button>
                     )}
@@ -181,9 +196,9 @@ export function ModerationMerchantsTab({ onToast }: { onToast: (msg: string) => 
                         type="button"
                         disabled={updateMerchant.isPending}
                         onClick={() => updateMerchant.mutate({ id: m.id, status: 'SUSPENDED' })}
-                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-rose-500/40 px-3 text-xs font-medium text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
                       >
-                        <ShieldAlert className="h-3.5 w-3.5" />
+                        <ShieldAlert className="h-3.5 w-3.5" strokeWidth={1.5} />
                         Suspend
                       </button>
                     )}

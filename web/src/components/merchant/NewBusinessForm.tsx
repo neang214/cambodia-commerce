@@ -14,22 +14,25 @@ interface NewBusinessFormProps {
 
 export function NewBusinessForm({ businessName, onBusinessNameChange, logo, onLogoChange, isPending, onSubmit }: NewBusinessFormProps) {
   return (
-    <form onSubmit={onSubmit} className="grid gap-4 rounded-xl border border-zinc-200/90 bg-white p-5 md:grid-cols-2">
-      <div className="min-w-0 space-y-2">
-        <label className="block text-xs font-medium text-zinc-700">Business name</label>
+    <form
+      onSubmit={onSubmit}
+      className="grid gap-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 md:grid-cols-2"
+    >
+      <div className="min-w-0 space-y-3">
+        <label className="block text-xs font-medium text-[var(--text-secondary)]">Business name</label>
         <input
           required
           value={businessName}
           onChange={(e) => onBusinessNameChange(e.target.value)}
-          placeholder="e.g. Phnom Penh Organic"
-          className="w-full rounded-xl border border-zinc-200/90 bg-white px-3.5 py-2.5 text-sm focus:border-teal-700 focus:outline-none"
+          placeholder="Phnom Penh Organic"
+          className="h-10 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:bg-[var(--bg-card)] focus:outline-none"
         />
         <button
           type="submit"
           disabled={isPending}
-          className="inline-flex items-center gap-1.5 rounded-md bg-teal-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0F766E] px-4 text-xs font-medium text-white hover:bg-[#0D5E57] disabled:opacity-50"
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-4 w-4" strokeWidth={1.5} />
           {isPending ? 'Creating…' : 'Create business'}
         </button>
       </div>

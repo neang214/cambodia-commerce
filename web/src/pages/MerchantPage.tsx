@@ -14,15 +14,18 @@ export function MerchantPage() {
   const m = useMerchantCenter();
 
   if (m.loading) {
-    return <div className="h-64 animate-pulse rounded-xl bg-zinc-200/70" />;
+    return <div className="h-64 rounded-xl bg-[var(--bg-raised)]" />;
   }
 
   if (!m.user) {
     return (
-      <div className="rounded-xl border border-zinc-200/90 bg-white p-10 text-center">
-        <Store className="mx-auto h-10 w-10 text-zinc-300" />
-        <p className="mt-3 text-sm text-zinc-500">Sign in to manage your businesses, branches, prices, promotions, and team.</p>
-        <Link to="/auth" className="mt-4 inline-block rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white">
+      <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-10 text-center">
+        <Store className="mx-auto h-10 w-10 text-[var(--text-muted)]" strokeWidth={1.5} />
+        <p className="mt-3 text-sm text-[var(--text-muted)]">Sign in to manage your businesses, branches, prices, promotions, and team</p>
+        <Link
+          to="/auth"
+          className="mt-4 inline-flex h-9 items-center rounded-lg bg-[#0F766E] px-5 text-sm font-medium text-white hover:bg-[#0D5E57]"
+        >
           Sign in
         </Link>
       </div>

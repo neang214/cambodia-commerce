@@ -33,11 +33,11 @@ export function BranchListingsPanel({
   onToast,
 }: BranchListingsPanelProps) {
   return (
-    <section className="min-w-0 space-y-4 rounded-xl border border-zinc-200/90 bg-white p-4 sm:p-6">
+    <section className="min-w-0 space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-base font-bold text-zinc-900">
-          <Package className="h-5 w-5 text-teal-700" />
-          Branch Listings
+        <h2 className="flex items-center gap-2 text-base font-medium text-[var(--text-primary)]">
+          <Package className="h-4 w-4 text-[var(--accent-ink)]" strokeWidth={1.5} />
+          Branch listings
         </h2>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -45,7 +45,7 @@ export function BranchListingsPanel({
             <select
               value={activeBranchId}
               onChange={(e) => onBranchChange(e.target.value)}
-              className="max-w-full rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700"
+              className="h-8 max-w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 text-xs font-medium text-[var(--text-primary)]"
             >
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -67,9 +67,9 @@ export function BranchListingsPanel({
       )}
 
       {!listings?.length ? (
-        <p className="text-xs text-zinc-500">No listings found for this branch yet.</p>
+        <p className="text-xs text-[var(--text-muted)]">No listings found for this branch yet</p>
       ) : (
-        <div className="divide-y divide-zinc-100">
+        <div className="divide-y divide-[var(--border-hairline)]">
           {listings.map((l) => (
             <ListingRow
               key={l.id}
@@ -86,9 +86,9 @@ export function BranchListingsPanel({
       )}
 
       {branches?.length === 0 && (
-        <div className="flex items-center gap-2 text-xs text-zinc-500">
-          <RefreshCw className="h-3.5 w-3.5" />
-          No branches yet for this business. Open the Branches tab to create one.
+        <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+          <RefreshCw className="h-4 w-4" strokeWidth={1.5} />
+          No branches yet for this business. Open the Branches tab to create one
         </div>
       )}
     </section>

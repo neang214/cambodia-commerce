@@ -10,15 +10,15 @@ interface AlertsSectionProps {
 
 export function AlertsSection({ alerts, onToggle, onDelete }: AlertsSectionProps) {
   return (
-    <section className="space-y-3 rounded-xl border border-zinc-200/90 bg-white p-5">
-      <h2 className="flex items-center gap-2 text-sm font-semibold text-zinc-900">
-        <Bell className="h-4 w-4 text-teal-700" />
-        Price &amp; Stock Alerts ({alerts?.length ?? 0})
+    <section className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
+      <h2 className="flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
+        <Bell className="h-4 w-4 text-[var(--accent-ink)]" strokeWidth={1.5} />
+        Price &amp; stock alerts ({alerts?.length ?? 0})
       </h2>
       {!alerts?.length ? (
-        <p className="text-xs text-zinc-500">No active alerts. Open any product page to watch for price drops.</p>
+        <p className="text-xs text-[var(--text-muted)]">No active alerts. Open any product page to watch for price drops</p>
       ) : (
-        <ul className="divide-y divide-zinc-100">
+        <ul className="divide-y divide-[var(--border-hairline)]">
           {alerts.map((a) => {
             const thumb = a.product.media?.[0]?.media.url;
             const isPaused = a.status === 'PAUSED';
@@ -27,22 +27,27 @@ export function AlertsSection({ alerts, onToggle, onDelete }: AlertsSectionProps
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <Link
                     to={`/products/${a.product.slug}`}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)]"
                   >
                     {thumb ? (
                       <img src={thumb} alt={a.product.nameEn} className="h-full w-full object-cover" />
                     ) : (
-                      <Tag className="h-4 w-4 text-zinc-300" />
+                      <Tag className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
                     )}
                   </Link>
                   <div className="min-w-0 flex-1">
-                    <Link to={`/products/${a.product.slug}`} className="block truncate font-medium text-zinc-900 hover:text-teal-700">
+                    <Link
+                      to={`/products/${a.product.slug}`}
+                      className="block truncate font-medium text-[var(--text-primary)] hover:text-[var(--accent-ink)]"
+                    >
                       {a.product.nameEn}
                     </Link>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-muted)]">
                       <span>{a.type.replace('_', ' ')}</span>
                       <span>·</span>
-                      <span className={isPaused ? 'text-amber-700' : 'text-teal-700 font-medium'}>{a.status}</span>
+                      <span className={isPaused ? 'text-amber-600 dark:text-amber-400' : 'font-medium text-[var(--accent-ink)]'}>
+                        {a.status}
+                      </span>
                       {a.targetPriceUsd ? (
                         <span className="tabular">· Target ${a.targetPriceUsd}</span>
                       ) : a.targetPriceKhr ? (
@@ -56,20 +61,20 @@ export function AlertsSection({ alerts, onToggle, onDelete }: AlertsSectionProps
                     <button
                       type="button"
                       onClick={() => onToggle(a.id, isPaused ? 'ACTIVE' : 'PAUSED')}
-                      className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
+                      className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
                       aria-label={isPaused ? 'Resume alert' : 'Pause alert'}
                       title={isPaused ? 'Resume alert' : 'Pause alert'}
                     >
-                      {isPaused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+                      {isPaused ? <Play className="h-4 w-4" strokeWidth={1.5} /> : <Pause className="h-4 w-4" strokeWidth={1.5} />}
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => onDelete(a.id)}
-                    className="rounded-lg p-1.5 text-zinc-400 hover:bg-rose-50 hover:text-rose-600"
+                    className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-rose-500"
                     aria-label="Delete alert"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4" strokeWidth={1.5} />
                   </button>
                 </div>
               </li>

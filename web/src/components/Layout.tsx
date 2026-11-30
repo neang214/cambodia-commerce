@@ -1,7 +1,8 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { Home, MapPin, MessageCircle, Settings, ShoppingBasket, Store, User as UserIcon } from 'lucide-react';
+import { Home, MapPin, MessageCircle, Moon, Settings, ShoppingBasket, Store, Sun, User as UserIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCompareBasket } from '../context/CompareBasketContext';
+import { usePreferences } from '../context/PreferencesContext';
 import { t } from '../lib/i18n';
 import { NotificationBell } from './NotificationBell';
 import type { Currency } from '../types/api';
@@ -11,15 +12,18 @@ const CURRENCIES: Currency[] = ['USD', 'KHR'];
 export function Layout() {
   const { user, loading, locale, currency, setCurrency } = useAuth();
   const { items: basketItems } = useCompareBasket();
+  const { resolvedTheme, setTheme } = usePreferences();
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex items-center rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors ${
-      isActive ? 'bg-zinc-100 text-zinc-900' : 'text-zinc-500 hover:bg-zinc-100/70 hover:text-zinc-900'
+    `inline-flex h-8 items-center rounded-lg px-3 text-[13px] font-medium transition-colors ${
+      isActive
+        ? 'bg-[var(--bg-raised)] text-[var(--text-primary)]'
+        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-raised)]/60 hover:text-[var(--text-primary)]'
     }`;
 
   const mobileNavClass = ({ isActive }: { isActive: boolean }) =>
-    `flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium transition-colors ${
-      isActive ? 'text-teal-700' : 'text-zinc-500 hover:text-zinc-900'
+    `flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium transition-colors ${
+      isActive ? 'text-[var(--accent-ink)]' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
     }`;
 
   const initials = user?.displayName
@@ -29,23 +33,23 @@ export function Layout() {
     .join('');
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F8F9FA] text-zinc-900">
-      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
+    <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <header className="sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[var(--bg-card)]/90 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-6">
             <Link to="/" className="flex min-w-0 items-center gap-2.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-700 text-white">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0F766E] text-white">
                 <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                   <path
-                    d="M3.5 14L7.5 7.5L11 11.5L16.5 5.5"
+                    d="M3.5 14L7.5 8L11 11.5L16.5 5.5"
                     stroke="currentColor"
-                    strokeWidth="2.2"
+                    strokeWidth="1.75"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
                 </svg>
               </span>
-              <span className="truncate text-[15px] font-bold tracking-tight text-zinc-900">{t(locale, 'brand')}</span>
+              <span className="truncate text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">{t(locale, 'brand')}</span>
             </Link>
 
             <nav className="hidden items-center gap-1 md:flex">
@@ -70,14 +74,16 @@ export function Layout() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <div className="flex rounded-lg border border-zinc-200 bg-zinc-100/80 p-0.5 text-[11px] font-semibold">
+            <div className="flex h-8 items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] p-0.5 text-xs font-medium">
               {CURRENCIES.map((c) => (
                 <button
                   key={c}
                   type="button"
                   onClick={() => setCurrency(c)}
-                  className={`tabular rounded-md px-2 py-1 transition-all ${
-                    currency === c ? 'bg-white text-zinc-900 shadow-2xs' : 'text-zinc-500 hover:text-zinc-900'
+                  className={`tabular h-full rounded-md px-2 transition-colors ${
+                    currency === c
+                      ? 'bg-[var(--bg-card)] text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.05)]'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {c}
@@ -85,15 +91,25 @@ export function Layout() {
               ))}
             </div>
 
+            <button
+              type="button"
+              onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+              aria-label={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={resolvedTheme === 'dark' ? 'Light mode' : 'Dark mode'}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
+            >
+              {resolvedTheme === 'dark' ? <Sun className="h-4 w-4" strokeWidth={1.5} /> : <Moon className="h-4 w-4" strokeWidth={1.5} />}
+            </button>
+
             <Link
               to="/compare"
-              className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900"
+              className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
               aria-label={t(locale, 'compare')}
               title={t(locale, 'compare')}
             >
-              <ShoppingBasket className="h-3.5 w-3.5" />
+              <ShoppingBasket className="h-4 w-4" strokeWidth={1.5} />
               {basketItems.length > 0 && (
-                <span className="tabular absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-teal-700 px-1 text-[10px] font-semibold text-white">
+                <span className="tabular absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-md bg-[#0F766E] px-1 text-[11px] font-medium text-white">
                   {basketItems.length}
                 </span>
               )}
@@ -103,23 +119,23 @@ export function Layout() {
 
             <Link
               to="/settings"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-600 transition-colors hover:bg-zinc-50 hover:text-zinc-900"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
               aria-label="Settings"
               title="Settings"
             >
-              <Settings className="h-3.5 w-3.5" />
+              <Settings className="h-4 w-4" strokeWidth={1.5} />
             </Link>
 
             {user ? (
               <Link
                 to="/account"
-                className="hidden h-8 items-center gap-2 rounded-lg border border-zinc-200 bg-white pl-1.5 pr-2.5 text-xs font-medium text-zinc-800 transition-colors hover:bg-zinc-50 md:inline-flex"
+                className="hidden h-8 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] pl-1.5 pr-2.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-raised)] md:inline-flex"
                 aria-label="Account"
               >
                 {user.avatarUrl ? (
                   <img src={user.avatarUrl} alt={user.displayName} className="h-5 w-5 rounded-full object-cover" />
                 ) : (
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-teal-700 text-[10px] font-bold text-white">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0F766E] text-[11px] font-medium text-white">
                     {initials || 'U'}
                   </span>
                 )}
@@ -129,7 +145,7 @@ export function Layout() {
               !loading && (
                 <Link
                   to="/auth"
-                  className="inline-flex h-8 items-center rounded-lg bg-zinc-900 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-zinc-800"
+                  className="inline-flex h-8 items-center rounded-lg bg-[var(--text-primary)] px-3.5 text-xs font-medium text-[var(--bg-card)] transition-opacity hover:opacity-90"
                 >
                   {t(locale, 'signIn')}
                 </Link>
@@ -143,35 +159,35 @@ export function Layout() {
         <Outlet />
       </main>
 
-      <footer className="hidden border-t border-zinc-200/80 bg-white py-6 text-xs text-zinc-500 md:block">
+      <footer className="hidden border-t border-[var(--border-hairline)] bg-[var(--bg-card)] py-6 text-xs text-[var(--text-muted)] md:block">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6">
-          <span className="font-semibold text-zinc-900">{t(locale, 'brand')}</span>
-          <span>Phnom Penh &amp; Nationwide · Live USD / KHR market prices</span>
+          <span className="font-medium text-[var(--text-primary)]">{t(locale, 'brand')}</span>
+          <span>Phnom Penh &amp; Nationwide · Live USD and KHR market prices</span>
         </div>
       </footer>
 
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-zinc-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-[var(--border-hairline)] bg-[var(--bg-card)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
       >
         <NavLink to="/" end className={mobileNavClass}>
-          <Home className="h-4 w-4 shrink-0" />
+          <Home className="h-4 w-4 shrink-0" strokeWidth={1.5} />
           <span className="truncate">Catalog</span>
         </NavLink>
         <NavLink to="/nearby" className={mobileNavClass}>
-          <MapPin className="h-4 w-4 shrink-0" />
+          <MapPin className="h-4 w-4 shrink-0" strokeWidth={1.5} />
           <span className="truncate">{t(locale, 'nearby')}</span>
         </NavLink>
         <NavLink to="/chat" className={mobileNavClass}>
-          <MessageCircle className="h-4 w-4 shrink-0" />
+          <MessageCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
           <span className="truncate">{t(locale, 'chat')}</span>
         </NavLink>
         <NavLink to="/merchant" className={mobileNavClass}>
-          <Store className="h-4 w-4 shrink-0" />
+          <Store className="h-4 w-4 shrink-0" strokeWidth={1.5} />
           <span className="truncate">{t(locale, 'merchant')}</span>
         </NavLink>
         <NavLink to={user ? '/account' : '/settings'} className={mobileNavClass}>
-          <UserIcon className="h-4 w-4 shrink-0" />
+          <UserIcon className="h-4 w-4 shrink-0" strokeWidth={1.5} />
           <span className="truncate">{user ? 'Account' : 'Settings'}</span>
         </NavLink>
       </nav>

@@ -79,28 +79,30 @@ export function TeamPanel({ merchantId, onToast }: TeamPanelProps) {
   };
 
   return (
-    <section className="space-y-5 rounded-xl border border-zinc-200/90 bg-white p-5 sm:p-6">
+    <section className="space-y-5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 sm:p-6">
       <div>
-        <h2 className="flex items-center gap-2 text-base font-bold text-zinc-900">
-          <Users className="h-4 w-4 text-teal-700" />
-          Team &amp; Permissions
+        <h2 className="flex items-center gap-2 text-base font-medium text-[var(--text-primary)]">
+          <Users className="h-4 w-4 text-[var(--accent-ink)]" strokeWidth={1.5} />
+          Team &amp; permissions
         </h2>
-        <p className="text-xs text-zinc-500">Invite verified users by phone or email to manage prices, stock, and customer chat.</p>
+        <p className="text-xs text-[var(--text-muted)]">
+          Invite verified users by phone or email to manage prices, stock, and customer chat
+        </p>
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4">
+      <form onSubmit={onSubmit} className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-raised)]/50 p-4">
         <div className="flex flex-wrap gap-2">
           <input
             required
             value={contact}
             onChange={(e) => setContact(e.target.value)}
             placeholder="Verified phone or email"
-            className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs focus:border-teal-600 focus:outline-none"
+            className="h-9 min-w-0 flex-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
           />
           <select
             value={role}
             onChange={(e) => setRole(e.target.value as 'MANAGER' | 'STAFF')}
-            className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium"
+            className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)]"
           >
             <option value="STAFF">Staff</option>
             <option value="MANAGER">Manager</option>
@@ -108,9 +110,9 @@ export function TeamPanel({ merchantId, onToast }: TeamPanelProps) {
           <button
             type="submit"
             disabled={invite.isPending}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[var(--text-primary)] px-4 text-xs font-medium text-[var(--bg-card)] hover:opacity-90 disabled:opacity-50"
           >
-            <UserPlus className="h-3.5 w-3.5" />
+            <UserPlus className="h-4 w-4" strokeWidth={1.5} />
             Invite
           </button>
         </div>
@@ -119,40 +121,42 @@ export function TeamPanel({ merchantId, onToast }: TeamPanelProps) {
           {ALL_PERMS.map((p) => (
             <label
               key={p}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-2 py-1 text-[11px] text-zinc-700"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2 py-1 text-xs text-[var(--text-secondary)]"
             >
-              <input type="checkbox" checked={perms.includes(p)} onChange={() => togglePerm(p)} />
+              <input type="checkbox" checked={perms.includes(p)} onChange={() => togglePerm(p)} className="accent-[#0F766E]" />
               {p.replace(/_/g, ' ').toLowerCase()}
             </label>
           ))}
         </div>
 
-        {error && <p className="text-xs text-rose-600">{error}</p>}
+        {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
       </form>
 
       {staff.isError ? (
-        <p className="text-xs text-zinc-500">You need MANAGE_STAFF permission to view the team.</p>
+        <p className="text-xs text-[var(--text-muted)]">You need MANAGE_STAFF permission to view the team</p>
       ) : (
-        <ul className="divide-y divide-zinc-100">
+        <ul className="divide-y divide-[var(--border-hairline)]">
           {(staff.data?.data ?? []).map((s) => (
             <li key={s.id} className="flex items-center justify-between gap-3 py-3 text-sm">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="truncate font-semibold text-zinc-900">{s.user.displayName}</span>
-                  <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-semibold text-zinc-700">{s.role}</span>
+                  <span className="truncate font-medium text-[var(--text-primary)]">{s.user.displayName}</span>
+                  <span className="rounded-md bg-[var(--bg-raised)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
+                    {s.role}
+                  </span>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                    className={`rounded-md px-2 py-0.5 text-xs font-medium ${
                       s.status === 'ACTIVE'
-                        ? 'bg-teal-50 text-teal-700'
+                        ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'
                         : s.status === 'INVITED'
-                          ? 'bg-amber-50 text-amber-700'
-                          : 'bg-zinc-100 text-zinc-500'
+                          ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                          : 'bg-[var(--bg-raised)] text-[var(--text-muted)]'
                     }`}
                   >
                     {s.status}
                   </span>
                 </div>
-                <div className="truncate text-xs text-zinc-500">
+                <div className="truncate text-xs text-[var(--text-muted)]">
                   {s.user.phone ?? s.user.email ?? '—'} · {s.permissions.length} permission(s)
                 </div>
               </div>

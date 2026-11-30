@@ -37,14 +37,14 @@ export function formatMinuteOfDay(minute: number): string {
 export function stockLabel(status: StockStatus): { text: string; className: string } {
   switch (status) {
     case 'IN_STOCK':
-      return { text: 'In stock', className: 'bg-teal-50 text-teal-700 ring-teal-600/15' };
+      return { text: 'In stock', className: 'bg-teal-700/10 text-teal-800 dark:bg-teal-500/15 dark:text-teal-300' };
     case 'LOW_STOCK':
-      return { text: 'Low stock', className: 'bg-amber-50 text-amber-700 ring-amber-600/15' };
+      return { text: 'Low stock', className: 'bg-amber-600/10 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300' };
     case 'OUT_OF_STOCK':
-      return { text: 'Out of stock', className: 'bg-rose-50 text-rose-700 ring-rose-600/15' };
+      return { text: 'Out of stock', className: 'bg-rose-600/10 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300' };
     case 'PREORDER':
-      return { text: 'Preorder', className: 'bg-sky-50 text-sky-700 ring-sky-600/15' };
+      return { text: 'Preorder', className: 'bg-sky-600/10 text-sky-800 dark:bg-sky-400/15 dark:text-sky-300' };
     default:
-      return { text: 'Check shop', className: 'bg-zinc-100 text-zinc-600 ring-zinc-500/15' };
+      return { text: 'Check shop', className: 'bg-zinc-500/10 text-zinc-700 dark:bg-zinc-400/15 dark:text-zinc-300' };
   }
 }

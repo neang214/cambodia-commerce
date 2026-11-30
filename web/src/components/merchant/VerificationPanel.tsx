@@ -65,21 +65,21 @@ export function VerificationPanel({ merchantId, branches, onToast }: Verificatio
   };
 
   return (
-    <section className="space-y-5 rounded-xl border border-zinc-200/90 bg-white p-5 sm:p-6">
+    <section className="space-y-5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 sm:p-6">
       <div>
-        <h2 className="flex items-center gap-2 text-base font-bold text-zinc-900">
-          <ShieldCheck className="h-4 w-4 text-teal-700" />
-          Business &amp; Store Verification
+        <h2 className="flex items-center gap-2 text-base font-medium text-[var(--text-primary)]">
+          <ShieldCheck className="h-4 w-4 text-[var(--accent-ink)]" strokeWidth={1.5} />
+          Business &amp; store verification
         </h2>
-        <p className="text-xs text-zinc-500">Upload private documents for moderator review to earn Verified badges.</p>
+        <p className="text-xs text-[var(--text-muted)]">Upload private documents for moderator review to earn verified badges</p>
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4">
+      <form onSubmit={onSubmit} className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-raised)]/50 p-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <select
             value={type}
             onChange={(e) => setType(e.target.value as 'MERCHANT_IDENTITY' | 'BUSINESS_LICENSE' | 'BRANCH_LOCATION')}
-            className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium"
+            className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)]"
           >
             <option value="BUSINESS_LICENSE">Business License</option>
             <option value="MERCHANT_IDENTITY">Owner Identity (ID / Passport)</option>
@@ -89,7 +89,7 @@ export function VerificationPanel({ merchantId, branches, onToast }: Verificatio
           <select
             value={docType}
             onChange={(e) => setDocType(e.target.value)}
-            className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium"
+            className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)]"
           >
             <option value="BUSINESS_REGISTRATION">Business Registration</option>
             <option value="TAX_CERTIFICATE">Tax Certificate</option>
@@ -103,7 +103,7 @@ export function VerificationPanel({ merchantId, branches, onToast }: Verificatio
           <select
             value={branchId || branches[0]?.id}
             onChange={(e) => setBranchId(e.target.value)}
-            className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium"
+            className="h-9 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)]"
           >
             {branches.map((b) => (
               <option key={b.id} value={b.id}>
@@ -119,39 +119,39 @@ export function VerificationPanel({ merchantId, branches, onToast }: Verificatio
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="Notes for reviewer (optional)"
-          className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs"
+          className="h-9 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs text-[var(--text-primary)]"
         />
 
-        {error && <p className="text-xs text-rose-600">{error}</p>}
+        {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
         <button
           type="submit"
           disabled={submit.isPending}
-          className="rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+          className="h-9 rounded-lg bg-[var(--text-primary)] px-4 text-xs font-medium text-[var(--bg-card)] hover:opacity-90 disabled:opacity-50"
         >
           {submit.isPending ? 'Submitting…' : 'Submit for review'}
         </button>
       </form>
 
       {!!requests.data?.data.length && (
-        <ul className="divide-y divide-zinc-100">
+        <ul className="divide-y divide-[var(--border-hairline)]">
           {requests.data.data.map((r) => (
             <li key={r.id} className="py-3 text-xs">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-zinc-900">{r.type.replace(/_/g, ' ')}</span>
+                <span className="font-medium text-[var(--text-primary)]">{r.type.replace(/_/g, ' ')}</span>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  className={`rounded-md px-2 py-0.5 text-xs font-medium ${
                     r.status === 'APPROVED'
-                      ? 'bg-teal-50 text-teal-700'
+                      ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'
                       : r.status === 'REJECTED'
-                        ? 'bg-rose-50 text-rose-700'
-                        : 'bg-amber-50 text-amber-700'
+                        ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                        : 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
                   }`}
                 >
                   {r.status.replace(/_/g, ' ')}
                 </span>
               </div>
-              {r.reviewNote && <p className="mt-1 text-zinc-600">Reviewer note: {r.reviewNote}</p>}
-              <div className="tabular mt-0.5 text-zinc-400">Submitted {new Date(r.createdAt).toLocaleDateString()}</div>
+              {r.reviewNote && <p className="mt-1 text-[var(--text-secondary)]">Reviewer note: {r.reviewNote}</p>}
+              <div className="tabular mt-0.5 text-[var(--text-muted)]">Submitted {new Date(r.createdAt).toLocaleDateString()}</div>
             </li>
           ))}
         </ul>

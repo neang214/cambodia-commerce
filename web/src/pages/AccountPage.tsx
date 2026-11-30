@@ -16,20 +16,20 @@ export function AccountPage() {
   const [tab, setTab] = useState<AccountTab>('profile');
 
   if (a.loading) {
-    return <div className="mx-auto max-w-4xl h-64 animate-pulse rounded-xl bg-zinc-200/70" />;
+    return <div className="mx-auto h-64 max-w-4xl rounded-xl bg-[var(--bg-raised)]" />;
   }
 
   if (!a.user) {
     return (
-      <div className="mx-auto max-w-md rounded-xl border border-zinc-200/90 bg-white p-10 text-center">
-        <UserIcon className="mx-auto h-10 w-10 text-zinc-300" />
-        <h1 className="mt-3 text-lg font-bold text-zinc-900">Sign in to your account</h1>
-        <p className="mt-1 text-sm text-zinc-500">Manage your profile, security, saved places, and price alerts.</p>
+      <div className="mx-auto max-w-md rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-10 text-center">
+        <UserIcon className="mx-auto h-10 w-10 text-[var(--text-muted)]" strokeWidth={1.5} />
+        <h1 className="font-display mt-3 text-lg font-medium text-[var(--text-primary)]">Sign in to your account</h1>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">Manage your profile, security, saved places, and price alerts</p>
         <Link
           to="/auth"
-          className="mt-5 inline-block rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
+          className="mt-5 inline-flex h-9 items-center rounded-lg bg-[#0F766E] px-5 text-sm font-medium text-white hover:bg-[#0D5E57]"
         >
-          Sign in or Register
+          Sign in or register
         </Link>
       </div>
     );
@@ -46,22 +46,28 @@ export function AccountPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       {/* Account Status Summary */}
-      <section className="rounded-xl border border-zinc-200/90 bg-white p-5 sm:p-6">
+      <section className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-4">
             {u.avatarUrl ? (
-              <img src={u.avatarUrl} alt={u.displayName} className="h-14 w-14 shrink-0 rounded-full border border-zinc-200 object-cover" />
+              <img
+                src={u.avatarUrl}
+                alt={u.displayName}
+                className="h-14 w-14 shrink-0 rounded-full border border-[var(--border-hairline)] object-cover"
+              />
             ) : (
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-teal-700 text-base font-bold text-white">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#0F766E] text-base font-medium text-white">
                 {initials || 'U'}
               </div>
             )}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate text-xl font-bold text-zinc-900">{u.displayName}</h1>
-                <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-700">{u.role}</span>
+                <h1 className="truncate text-xl font-medium text-[var(--text-primary)]">{u.displayName}</h1>
+                <span className="rounded-md bg-[var(--bg-raised)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
+                  {u.role}
+                </span>
               </div>
-              <div className="mt-0.5 truncate text-xs text-zinc-500">
+              <div className="mt-0.5 truncate text-xs text-[var(--text-muted)]">
                 {u.phone ?? u.email ?? 'No contact linked'} · Joined {new Date(u.createdAt).toLocaleDateString()}
               </div>
             </div>
@@ -70,45 +76,45 @@ export function AccountPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/settings"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
             >
-              <Sliders className="h-3.5 w-3.5" />
-              App Settings
+              <Sliders className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
+              App settings
             </Link>
             <button
               type="button"
               onClick={() => void a.logout()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-700 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
             >
-              <LogOut className="h-3.5 w-3.5" />
+              <LogOut className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
               Sign out
             </button>
           </div>
         </div>
 
         {/* Status counters */}
-        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-zinc-100 pt-4 sm:grid-cols-4">
-          <div className="rounded-lg bg-zinc-50 px-3 py-2.5">
-            <div className="text-[11px] font-medium text-zinc-500">Price Alerts</div>
-            <div className="tabular mt-0.5 text-lg font-bold text-zinc-900">{a.alerts.data?.data.length ?? 0}</div>
+        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[var(--border-hairline)] pt-4 sm:grid-cols-4">
+          <div className="rounded-lg bg-[var(--bg-raised)]/70 px-3 py-2.5">
+            <div className="text-xs font-medium text-[var(--text-muted)]">Price alerts</div>
+            <div className="tabular mt-0.5 text-lg font-medium text-[var(--text-primary)]">{a.alerts.data?.data.length ?? 0}</div>
           </div>
-          <div className="rounded-lg bg-zinc-50 px-3 py-2.5">
-            <div className="text-[11px] font-medium text-zinc-500">Saved Places</div>
-            <div className="tabular mt-0.5 text-lg font-bold text-zinc-900">{a.locations.data?.data.length ?? 0}</div>
+          <div className="rounded-lg bg-[var(--bg-raised)]/70 px-3 py-2.5">
+            <div className="text-xs font-medium text-[var(--text-muted)]">Saved places</div>
+            <div className="tabular mt-0.5 text-lg font-medium text-[var(--text-primary)]">{a.locations.data?.data.length ?? 0}</div>
           </div>
-          <div className="rounded-lg bg-zinc-50 px-3 py-2.5">
-            <div className="text-[11px] font-medium text-zinc-500">Active Devices</div>
-            <div className="tabular mt-0.5 text-lg font-bold text-zinc-900">{a.sessions.data?.data.length ?? 1}</div>
+          <div className="rounded-lg bg-[var(--bg-raised)]/70 px-3 py-2.5">
+            <div className="text-xs font-medium text-[var(--text-muted)]">Active devices</div>
+            <div className="tabular mt-0.5 text-lg font-medium text-[var(--text-primary)]">{a.sessions.data?.data.length ?? 1}</div>
           </div>
-          <div className="rounded-lg bg-zinc-50 px-3 py-2.5">
-            <div className="text-[11px] font-medium text-zinc-500">Shop Teams</div>
-            <div className="tabular mt-0.5 text-lg font-bold text-zinc-900">{u.memberships.length}</div>
+          <div className="rounded-lg bg-[var(--bg-raised)]/70 px-3 py-2.5">
+            <div className="text-xs font-medium text-[var(--text-muted)]">Shop teams</div>
+            <div className="tabular mt-0.5 text-lg font-medium text-[var(--text-primary)]">{u.memberships.length}</div>
           </div>
         </div>
       </section>
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-zinc-200 text-xs font-semibold">
+      <div className="flex gap-1 border-b border-[var(--border-hairline)] text-xs font-medium">
         {(
           [
             ['profile', 'Profile & Contact', UserIcon],
@@ -120,11 +126,13 @@ export function AccountPage() {
             key={key}
             type="button"
             onClick={() => setTab(key)}
-            className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-4 py-2.5 transition-colors ${
-              tab === key ? 'border-teal-700 text-teal-700' : 'border-transparent text-zinc-500 hover:text-zinc-900'
+            className={`-mb-px inline-flex items-center gap-2 border-b-2 px-4 py-2.5 transition-colors ${
+              tab === key
+                ? 'border-[var(--accent)] text-[var(--accent-ink)]'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <Icon className="h-3.5 w-3.5" />
+            <Icon className="h-4 w-4" strokeWidth={1.5} />
             {label}
           </button>
         ))}
@@ -133,15 +141,15 @@ export function AccountPage() {
       {/* TAB: Profile & Contact */}
       {tab === 'profile' && (
         <div className="space-y-5">
-          <section className="space-y-4 rounded-xl border border-zinc-200/90 bg-white p-5">
-            <h2 className="text-sm font-semibold text-zinc-900">Profile Details</h2>
+          <section className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
+            <h2 className="text-sm font-medium text-[var(--text-primary)]">Profile details</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-zinc-600">Display name</label>
+                <label className="block text-xs font-medium text-[var(--text-secondary)]">Display name</label>
                 <input
                   value={a.displayName}
                   onChange={(e) => a.setDisplayName(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:border-teal-600 focus:outline-none"
+                  className="h-10 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:bg-[var(--bg-card)] focus:outline-none"
                 />
               </div>
               <ImagePicker value={a.avatar} onChange={a.setAvatar} label="Update avatar photo" />
@@ -152,7 +160,7 @@ export function AccountPage() {
                 type="button"
                 disabled={a.saveProfile.isPending}
                 onClick={() => a.saveProfile.mutate(undefined)}
-                className="rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+                className="h-9 rounded-lg bg-[var(--text-primary)] px-4 text-xs font-medium text-[var(--bg-card)] hover:opacity-90 disabled:opacity-50"
               >
                 {a.saveProfile.isPending ? 'Saving…' : 'Save changes'}
               </button>
@@ -161,40 +169,40 @@ export function AccountPage() {
                   type="button"
                   disabled={a.saveProfile.isPending}
                   onClick={() => a.saveProfile.mutate({ removeAvatar: true })}
-                  className="rounded-lg border border-zinc-200 px-3 py-2 text-xs font-medium text-zinc-600 hover:bg-zinc-50"
+                  className="h-9 rounded-lg border border-[var(--border-hairline)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-raised)]"
                 >
                   Remove avatar
                 </button>
               )}
               {a.profileMsg && (
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-teal-700">
-                  <Check className="h-3.5 w-3.5" />
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-ink)]">
+                  <Check className="h-4 w-4" strokeWidth={1.5} />
                   {a.profileMsg}
                 </span>
               )}
-              {a.profileErr && <span className="text-xs text-rose-600">{a.profileErr}</span>}
+              {a.profileErr && <span className="text-xs text-rose-600 dark:text-rose-400">{a.profileErr}</span>}
             </div>
           </section>
 
           <ContactVerificationCard user={u} onUpdated={a.refreshUser} />
 
           {u.memberships.length > 0 && (
-            <section className="space-y-3 rounded-xl border border-zinc-200/90 bg-white p-5">
+            <section className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-1.5 text-sm font-semibold text-zinc-900">
-                  <Store className="h-4 w-4 text-teal-700" />
-                  Shop Memberships
+                <h2 className="flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
+                  <Store className="h-4 w-4 text-[var(--accent-ink)]" strokeWidth={1.5} />
+                  Shop memberships
                 </h2>
-                <Link to="/merchant" className="text-xs font-semibold text-teal-700 hover:underline">
-                  Open Merchant Center
+                <Link to="/merchant" className="text-xs font-medium text-[var(--accent-ink)] hover:underline">
+                  Open merchant center
                 </Link>
               </div>
-              <ul className="divide-y divide-zinc-100">
+              <ul className="divide-y divide-[var(--border-hairline)]">
                 {u.memberships.map((m) => (
                   <li key={m.id} className="flex items-center justify-between gap-2 py-2.5 text-sm">
                     <div className="min-w-0">
-                      <div className="truncate font-medium text-zinc-900">{m.merchant.businessName}</div>
-                      <div className="text-xs text-zinc-500">
+                      <div className="truncate font-medium text-[var(--text-primary)]">{m.merchant.businessName}</div>
+                      <div className="text-xs text-[var(--text-muted)]">
                         Role: {m.role} · {m.allBranches ? 'All branches' : `${m.branchAccess.length} branch(es)`}
                       </div>
                     </div>
@@ -204,20 +212,22 @@ export function AccountPage() {
                           <button
                             type="button"
                             onClick={() => void api(`/staff-invites/${m.id}/accept`, { method: 'POST', body: {} }).then(a.refreshUser)}
-                            className="rounded-lg bg-teal-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-teal-800"
+                            className="h-8 rounded-lg bg-[#0F766E] px-3 text-xs font-medium text-white hover:bg-[#0D5E57]"
                           >
                             Accept
                           </button>
                           <button
                             type="button"
                             onClick={() => void api(`/staff-invites/${m.id}/decline`, { method: 'POST', body: {} }).then(a.refreshUser)}
-                            className="rounded-lg border border-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-600 hover:bg-zinc-50"
+                            className="h-8 rounded-lg border border-[var(--border-hairline)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-raised)]"
                           >
                             Decline
                           </button>
                         </>
                       ) : (
-                        <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-700">{m.status}</span>
+                        <span className="rounded-md bg-[var(--bg-raised)] px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
+                          {m.status}
+                        </span>
                       )}
                     </div>
                   </li>
@@ -263,13 +273,12 @@ export function AccountPage() {
         </div>
       )}
 
-      <div className="flex items-center gap-1.5 text-xs text-zinc-400">
-        <MapPin className="h-3.5 w-3.5" />
-        Need display, language, or currency options? Visit{' '}
-        <Link to="/settings" className="font-medium text-teal-700 hover:underline">
+      <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+        <MapPin className="h-4 w-4" strokeWidth={1.5} />
+        Need theme, language, or currency options? Visit{' '}
+        <Link to="/settings" className="font-medium text-[var(--accent-ink)] hover:underline">
           Settings
         </Link>
-        .
       </div>
     </div>
   );

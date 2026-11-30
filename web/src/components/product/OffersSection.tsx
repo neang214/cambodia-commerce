@@ -38,24 +38,24 @@ export function OffersSection({
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 className="text-lg font-bold tracking-tight text-zinc-900">
+        <h2 className="text-lg font-medium text-[var(--text-primary)]">
           Compare shops
-          {hasData ? <span className="tabular ml-2 text-xs font-normal text-zinc-500">({offers.length})</span> : null}
+          {hasData ? <span className="tabular ml-2 text-xs font-normal text-[var(--text-muted)]">({offers.length})</span> : null}
         </h2>
         <div className="flex items-center gap-3 text-xs">
-          <label className="inline-flex cursor-pointer items-center gap-1.5 text-zinc-900">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-[var(--text-primary)]">
             <input
               type="checkbox"
               checked={availableOnly}
               onChange={(e) => onAvailableOnlyChange(e.target.checked)}
-              className="accent-teal-700"
+              className="accent-[#0F766E]"
             />
             In stock only
           </label>
           <select
             value={sort}
             onChange={(e) => onSortChange(e.target.value as OfferSort)}
-            className="rounded-xl border border-zinc-200/90 bg-white px-2.5 py-1.5 font-medium text-zinc-900"
+            className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 font-medium text-[var(--text-primary)]"
           >
             <option value="price">Lowest price</option>
             <option value="freshness">Recently updated</option>
@@ -66,15 +66,15 @@ export function OffersSection({
       {isLoading ? (
         <div className="space-y-2">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="h-24 animate-pulse rounded-md bg-zinc-200/70" />
+            <div key={i} className="h-24 rounded-xl bg-[var(--bg-raised)]" />
           ))}
         </div>
       ) : !offers.length ? (
-        <div className="rounded-xl border border-zinc-200/90 bg-white p-8 text-center text-sm text-zinc-500">
-          No active shop offers for this product yet.
+        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-8 text-center text-sm text-[var(--text-muted)]">
+          No active shop offers for this product yet
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-zinc-200/90 bg-white">
+        <div className="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)]">
           {offers.map((offer, idx) => (
             <OfferCard
               key={offer.listingId}

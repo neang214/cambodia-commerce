@@ -16,31 +16,35 @@ export function AdminAuditTab() {
     queryFn: () => api<{ data: AuditRow[] }>('/admin/audit-logs', { query: { limit: 50 } }),
   });
 
-  if (logs.isLoading) return <div className="h-32 animate-pulse rounded-xl bg-zinc-200/70" />;
+  if (logs.isLoading) return <div className="h-32 rounded-xl bg-[var(--bg-raised)]" />;
 
   const list = logs.data?.data ?? [];
   if (!list.length) {
-    return <div className="rounded-xl border border-zinc-200 bg-white p-8 text-center text-sm text-zinc-500">No audit entries yet.</div>;
+    return (
+      <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-8 text-center text-sm text-[var(--text-muted)]">
+        No audit entries yet
+      </div>
+    );
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-zinc-200/90 bg-white">
+    <div className="overflow-x-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)]">
       <table className="w-full text-left text-xs">
-        <thead className="border-b border-zinc-100 bg-zinc-50 text-[11px] uppercase tracking-wide text-zinc-500">
+        <thead className="border-b border-[var(--border-hairline)] bg-[var(--bg-raised)]/60 font-medium text-[var(--text-muted)]">
           <tr>
-            <th className="px-4 py-2.5">Action</th>
-            <th className="px-4 py-2.5">Entity</th>
-            <th className="px-4 py-2.5">Target ID</th>
-            <th className="px-4 py-2.5">Time</th>
+            <th className="px-4 py-3">Action</th>
+            <th className="px-4 py-3">Entity</th>
+            <th className="px-4 py-3">Target</th>
+            <th className="px-4 py-3">Time</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-zinc-100">
+        <tbody className="divide-y divide-[var(--border-hairline)]">
           {list.map((row) => (
-            <tr key={row.id} className="hover:bg-zinc-50/70">
-              <td className="px-4 py-2.5 font-semibold text-zinc-900">{row.action}</td>
-              <td className="px-4 py-2.5 text-zinc-600">{row.entityType}</td>
-              <td className="tabular px-4 py-2.5 text-zinc-500">{row.entityId.slice(0, 8)}…</td>
-              <td className="tabular px-4 py-2.5 text-zinc-500">{new Date(row.createdAt).toLocaleString()}</td>
+            <tr key={row.id} className="hover:bg-[var(--bg-raised)]/40">
+              <td className="px-4 py-2.5 font-medium text-[var(--text-primary)]">{row.action}</td>
+              <td className="px-4 py-2.5 text-[var(--text-secondary)]">{row.entityType}</td>
+              <td className="tabular px-4 py-2.5 text-[var(--text-muted)]">{row.entityId.slice(0, 8)}…</td>
+              <td className="tabular px-4 py-2.5 text-[var(--text-muted)]">{new Date(row.createdAt).toLocaleString()}</td>
             </tr>
           ))}
         </tbody>

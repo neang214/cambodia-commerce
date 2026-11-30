@@ -62,10 +62,10 @@ export function ShopMap({ center, branches, onSelectBranch }: ShopMapProps) {
       const status = b.isOpenNow ? 'Open now' : 'Closed';
       marker.bindPopup(
         `<div style="font-family:'Plus Jakarta Sans',sans-serif;min-width:160px">
-          <div style="font-weight:700;font-size:13px;color:#18181b">${safeName}</div>
-          <div style="font-size:11px;color:#71717a;margin-top:2px">${safeAddr}</div>
-          <div style="font-size:11px;color:${b.isOpenNow ? '#0F766E' : '#71717a'};margin-top:4px;font-weight:600">${status}</div>
-          <button data-slug="${b.slug}" style="margin-top:8px;width:100%;padding:5px 8px;border:none;border-radius:8px;background:#18181b;color:#fff;font-size:11px;font-weight:600;cursor:pointer">View shop</button>
+          <div style="font-weight:600;font-size:13px">${safeName}</div>
+          <div style="font-size:12px;opacity:0.75;margin-top:2px">${safeAddr}</div>
+          <div style="font-size:12px;color:${b.isOpenNow ? '#14b8a6' : 'inherit'};opacity:${b.isOpenNow ? 1 : 0.65};margin-top:4px;font-weight:500">${status}</div>
+          <button data-slug="${b.slug}" style="margin-top:8px;width:100%;padding:6px 8px;border:none;border-radius:8px;background:#0F766E;color:#fff;font-size:12px;font-weight:500;cursor:pointer">View shop</button>
         </div>`,
       );
       marker.on('popupopen', (ev) => {
@@ -75,5 +75,5 @@ export function ShopMap({ center, branches, onSelectBranch }: ShopMapProps) {
     }
   }, [center, branches, onSelectBranch]);
 
-  return <div ref={containerRef} className="z-0 h-[360px] w-full rounded-xl border border-zinc-200 sm:h-[460px]" />;
+  return <div ref={containerRef} className="z-0 h-[360px] w-full rounded-xl border border-[var(--border-hairline)] sm:h-[460px]" />;
 }

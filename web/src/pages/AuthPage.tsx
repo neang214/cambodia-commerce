@@ -75,16 +75,18 @@ export function AuthPage() {
   return (
     <div className="mx-auto max-w-md py-4">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-900">{mode === 'register' ? 'Create an account' : 'Sign in'}</h1>
-        <p className="mt-1 text-sm text-zinc-500">Save price alerts, message shops, or manage your business.</p>
+        <h1 className="font-display text-2xl font-medium text-[var(--text-primary)]">
+          {mode === 'register' ? 'Create an account' : 'Sign in'}
+        </h1>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">Save price alerts, message shops, or manage your business</p>
       </div>
 
-      <div className="rounded-xl border border-zinc-200/90 bg-white p-6">
-        <div className="mb-6 flex gap-5 border-b border-zinc-200 text-xs font-medium">
+      <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-6">
+        <div className="mb-6 flex gap-5 border-b border-[var(--border-hairline)] text-xs font-medium">
           {(
             [
               ['login', 'Password'],
-              ['otp-login', 'SMS Code'],
+              ['otp-login', 'SMS code'],
               ['register', 'Register'],
             ] as const
           ).map(([m, label]) => (
@@ -97,7 +99,9 @@ export function AuthPage() {
                 setError('');
               }}
               className={`-mb-px border-b-2 pb-2.5 transition-colors ${
-                mode === m ? 'border-teal-700 text-zinc-900' : 'border-transparent text-zinc-500 hover:text-zinc-900'
+                mode === m
+                  ? 'border-[var(--accent)] text-[var(--text-primary)]'
+                  : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               {label}
@@ -107,61 +111,61 @@ export function AuthPage() {
 
         <form onSubmit={onSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-zinc-900">Phone number</label>
+            <label className="block text-xs font-medium text-[var(--text-primary)]">Phone number</label>
             <div className="mt-1.5 flex gap-2">
               <input
                 required
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="012 345 678 or +85512345678"
-                className="tabular min-w-0 flex-1 rounded-md border border-zinc-300 bg-zinc-50/50 px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:bg-white focus:outline-none"
+                placeholder="012 345 678"
+                className="tabular h-10 min-w-0 flex-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:bg-[var(--bg-card)] focus:outline-none"
               />
               {needsCode && (
                 <button
                   type="button"
                   disabled={busy || !phone.trim()}
                   onClick={() => void requestOtp()}
-                  className="shrink-0 rounded-md border border-zinc-900 px-3 text-xs font-medium text-zinc-900 transition-colors hover:bg-zinc-900 hover:text-white disabled:opacity-40"
+                  className="h-10 shrink-0 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-raised)] disabled:opacity-40"
                 >
                   {otpSent ? 'Resend' : 'Send code'}
                 </button>
               )}
             </div>
-            {otpSent && (
-              <p className="mt-1.5 text-[11px] text-teal-700">Code requested. Check your SMS (or the server console in development).</p>
-            )}
+            {otpSent && <p className="mt-1.5 text-xs text-[var(--accent-ink)]">Code requested. Check your SMS or server console</p>}
           </div>
 
           {needsCode && (
             <div>
-              <label className="block text-xs font-medium text-zinc-900">6-digit verification code</label>
+              <label className="block text-xs font-medium text-[var(--text-primary)]">6-digit verification code</label>
               <input
                 required
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 maxLength={6}
                 placeholder="123456"
-                className="tabular mt-1.5 w-full rounded-md border border-zinc-300 bg-zinc-50/50 px-3 py-2 text-sm tracking-[0.25em] text-zinc-900 focus:border-zinc-900 focus:bg-white focus:outline-none"
+                className="tabular mt-1.5 h-10 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 text-sm tracking-[0.25em] text-[var(--text-primary)] focus:border-[var(--accent)] focus:bg-[var(--bg-card)] focus:outline-none"
               />
             </div>
           )}
 
           {mode === 'register' && (
             <div>
-              <label className="block text-xs font-medium text-zinc-900">Display name</label>
+              <label className="block text-xs font-medium text-[var(--text-primary)]">Display name</label>
               <input
                 required
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="Sokha"
-                className="mt-1.5 w-full rounded-md border border-zinc-300 bg-zinc-50/50 px-3 py-2 text-sm text-zinc-900 focus:border-zinc-900 focus:bg-white focus:outline-none"
+                className="mt-1.5 h-10 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:bg-[var(--bg-card)] focus:outline-none"
               />
             </div>
           )}
 
           {mode !== 'otp-login' && (
             <div>
-              <label className="block text-xs font-medium text-zinc-900">Password {mode === 'register' ? '(min 8 characters)' : ''}</label>
+              <label className="block text-xs font-medium text-[var(--text-primary)]">
+                Password {mode === 'register' ? '(min 8 characters)' : ''}
+              </label>
               <div className="relative mt-1.5">
                 <input
                   type={showPassword ? 'text' : 'password'}
@@ -169,26 +173,28 @@ export function AuthPage() {
                   minLength={mode === 'register' ? 8 : undefined}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-md border border-zinc-300 bg-zinc-50/50 py-2 pl-3 pr-10 text-sm text-zinc-900 focus:border-zinc-900 focus:bg-white focus:outline-none"
+                  className="h-10 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] pl-3 pr-10 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:bg-[var(--bg-card)] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-zinc-400 hover:text-zinc-700"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showPassword ? <EyeOff className="h-4 w-4" strokeWidth={1.5} /> : <Eye className="h-4 w-4" strokeWidth={1.5} />}
                 </button>
               </div>
             </div>
           )}
 
-          {error && <div className="rounded-md border border-rose-200 bg-teal-50 p-3 text-xs text-rose-700">{error}</div>}
+          {error && (
+            <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-700 dark:text-rose-300">{error}</div>
+          )}
 
           <button
             type="submit"
             disabled={busy}
-            className="w-full rounded-md bg-zinc-900 py-2.5 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:opacity-50"
+            className="h-10 w-full rounded-lg bg-[var(--text-primary)] text-sm font-medium text-[var(--bg-card)] transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             {busy ? 'Please wait…' : mode === 'register' ? 'Create account' : 'Sign in'}
           </button>

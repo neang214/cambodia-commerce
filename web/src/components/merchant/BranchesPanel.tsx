@@ -235,11 +235,11 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
   };
 
   return (
-    <section className="space-y-4 rounded-xl border border-zinc-200/90 bg-white p-5 sm:p-6">
+    <section className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-zinc-900">Shop Branches ({branches?.length ?? 0})</h2>
-          <p className="text-xs text-zinc-500">Add physical storefronts, set opening hours, edit details, or preview public pages.</p>
+          <h2 className="text-base font-medium text-[var(--text-primary)]">Shop branches ({branches?.length ?? 0})</h2>
+          <p className="text-xs text-[var(--text-muted)]">Add storefronts, set opening hours, upload photos, or preview public pages</p>
         </div>
         <button
           type="button"
@@ -247,29 +247,29 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
             setShowForm((v) => !v);
             setError('');
           }}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-800"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0F766E] px-3.5 text-xs font-medium text-white hover:bg-[#0D5E57]"
         >
-          <Plus className="h-3.5 w-3.5" />
+          <Plus className="h-4 w-4" strokeWidth={1.5} />
           {showForm ? 'Close form' : 'Add branch'}
         </button>
       </div>
 
       {showForm && (
-        <form onSubmit={onSubmit} className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4">
+        <form onSubmit={onSubmit} className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-raised)]/50 p-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <input
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Branch name (e.g. Toul Kork Store)"
-              className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+              placeholder="Branch name (Toul Kork Store)"
+              className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
             />
             <input
               required
               value={addressLine}
               onChange={(e) => setAddressLine(e.target.value)}
               placeholder="Street address"
-              className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+              className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
             />
             <select
               aria-label="Province"
@@ -279,7 +279,7 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                 setDistrictId('');
                 setCoords(null);
               }}
-              className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800"
+              className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-primary)]"
             >
               {(provinces.data?.data ?? []).map((p) => (
                 <option key={p.id} value={p.id}>
@@ -294,7 +294,7 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                 setDistrictId(e.target.value);
                 setCoords(null);
               }}
-              className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800"
+              className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-primary)]"
             >
               {(districts.data?.data ?? []).map((d) => (
                 <option key={d.id} value={d.id}>
@@ -305,80 +305,92 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
             <input
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="Shop phone (optional, e.g. 012345678)"
-              className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+              placeholder="Shop phone (optional, 012345678)"
+              className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
             />
             <input
               value={telegramHandle}
               onChange={(e) => setTelegramHandle(e.target.value)}
-              placeholder="Telegram handle (optional, e.g. myshop)"
-              className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
+              placeholder="Telegram handle (optional)"
+              className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
             />
           </div>
 
           <LocationPickerMap lat={effectiveLat} lng={effectiveLng} onChange={(lat, lng) => setCoords({ lat, lng })} />
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="tabular text-[11px] text-zinc-500">
+            <span className="tabular text-xs text-[var(--text-muted)]">
               Pin: {effectiveLat.toFixed(5)}, {effectiveLng.toFixed(5)}
             </span>
             <button
               type="button"
               onClick={locate}
-              className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
             >
-              <Compass className="h-3.5 w-3.5 text-teal-700" />
+              <Compass className="h-4 w-4 text-[var(--accent-ink)]" strokeWidth={1.5} />
               Use GPS
             </button>
-            <label className="ml-auto inline-flex items-center gap-1.5 text-xs text-zinc-700">
-              <input type="checkbox" checked={deliveryEnabled} onChange={(e) => setDeliveryEnabled(e.target.checked)} />
+            <label className="ml-auto inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+              <input
+                type="checkbox"
+                checked={deliveryEnabled}
+                onChange={(e) => setDeliveryEnabled(e.target.checked)}
+                className="accent-[#0F766E]"
+              />
               Delivery
             </label>
-            <label className="inline-flex items-center gap-1.5 text-xs text-zinc-700">
-              <input type="checkbox" checked={pickupEnabled} onChange={(e) => setPickupEnabled(e.target.checked)} />
+            <label className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+              <input
+                type="checkbox"
+                checked={pickupEnabled}
+                onChange={(e) => setPickupEnabled(e.target.checked)}
+                className="accent-[#0F766E]"
+              />
               Pickup
             </label>
           </div>
 
-          {error && <p className="text-xs text-rose-600">{error}</p>}
+          {error && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
           <button
             type="submit"
             disabled={createBranch.isPending}
-            className="rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+            className="h-9 rounded-lg bg-[var(--text-primary)] px-4 text-xs font-medium text-[var(--bg-card)] hover:opacity-90 disabled:opacity-50"
           >
             {createBranch.isPending ? 'Creating…' : 'Create branch'}
           </button>
         </form>
       )}
 
-      {error && !showForm && <p className="text-xs text-rose-600">{error}</p>}
+      {error && !showForm && <p className="text-xs text-rose-600 dark:text-rose-400">{error}</p>}
 
       {!branches?.length ? (
-        <p className="text-xs text-zinc-500">No branches yet. Add your first storefront above.</p>
+        <p className="text-xs text-[var(--text-muted)]">No branches yet. Add your first storefront above</p>
       ) : (
-        <div className="divide-y divide-zinc-100">
+        <div className="divide-y divide-[var(--border-hairline)]">
           {branches.map((b) => (
-            <div key={b.id} className="space-y-3 py-3.5">
+            <div key={b.id} className="space-y-3 py-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="truncate text-sm font-semibold text-zinc-900">{b.name}</span>
+                    <span className="truncate text-sm font-medium text-[var(--text-primary)]">{b.name}</span>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                        b.status === 'ACTIVE' ? 'bg-teal-50 text-teal-700' : 'bg-zinc-100 text-zinc-600'
+                      className={`rounded-md px-2 py-0.5 text-xs font-medium ${
+                        b.status === 'ACTIVE'
+                          ? 'bg-[var(--accent-soft)] text-[var(--accent-ink)]'
+                          : 'bg-[var(--bg-raised)] text-[var(--text-muted)]'
                       }`}
                     >
                       {b.status}
                     </span>
                     {b.verificationTier !== 'UNVERIFIED' && (
-                      <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-teal-700">
-                        <ShieldCheck className="h-3.5 w-3.5" />
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-ink)]">
+                        <ShieldCheck className="h-4 w-4" strokeWidth={1.5} />
                         {b.verificationTier.replace(/_/g, ' ')}
                       </span>
                     )}
                   </div>
-                  <p className="mt-0.5 flex items-center gap-1 text-xs text-zinc-500">
-                    <MapPin className="h-3 w-3 shrink-0" />
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+                    <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                     <span className="truncate">{b.addressLine}</span>
                   </p>
                 </div>
@@ -392,9 +404,9 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                       setMediaBranchId(null);
                       setWeek(defaultWeek());
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-hairline)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
                   >
-                    <Clock className="h-3 w-3" />
+                    <Clock className="h-3.5 w-3.5" strokeWidth={1.5} />
                     Hours
                   </button>
                   <button
@@ -405,9 +417,9 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                       setEditingBranch(null);
                       setGallery([]);
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-hairline)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
                   >
-                    <ImageIcon className="h-3 w-3" />
+                    <ImageIcon className="h-3.5 w-3.5" strokeWidth={1.5} />
                     Photos
                   </button>
                   <button
@@ -420,50 +432,50 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                       setEditAddress(b.addressLine);
                       setEditPhone('');
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-hairline)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
                   >
-                    <Pencil className="h-3 w-3" />
+                    <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
                     Edit
                   </button>
                   {b.status !== 'SUSPENDED' && (
                     <button
                       type="button"
                       onClick={() => updateStatus.mutate({ id: b.id, status: b.status === 'ACTIVE' ? 'TEMPORARILY_CLOSED' : 'ACTIVE' })}
-                      className="rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                      className="h-8 rounded-lg border border-[var(--border-hairline)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
                     >
                       {b.status === 'ACTIVE' ? 'Pause' : 'Activate'}
                     </button>
                   )}
                   <Link
                     to={`/branches/${b.slug}`}
-                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-hairline)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
                   >
                     View
-                    <ExternalLink className="h-3 w-3" />
+                    <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
                   </Link>
                 </div>
               </div>
 
               {editingBranch?.id === b.id && (
-                <div className="space-y-2.5 rounded-lg border border-zinc-200 bg-zinc-50 p-3">
+                <div className="space-y-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)]/60 p-3">
                   <div className="grid gap-2 sm:grid-cols-3">
                     <input
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
                       placeholder="Branch name"
-                      className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs"
+                      className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--text-primary)]"
                     />
                     <input
                       value={editAddress}
                       onChange={(e) => setEditAddress(e.target.value)}
                       placeholder="Address"
-                      className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs"
+                      className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--text-primary)]"
                     />
                     <input
                       value={editPhone}
                       onChange={(e) => setEditPhone(e.target.value)}
                       placeholder="Phone (optional)"
-                      className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs"
+                      className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--text-primary)]"
                     />
                   </div>
                   <div className="flex gap-2">
@@ -471,14 +483,14 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                       type="button"
                       disabled={saveBranchEdit.isPending}
                       onClick={() => saveBranchEdit.mutate()}
-                      className="rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white"
+                      className="h-8 rounded-lg bg-[var(--text-primary)] px-3 text-xs font-medium text-[var(--bg-card)]"
                     >
                       Save details
                     </button>
                     <button
                       type="button"
                       onClick={() => setEditingBranch(null)}
-                      className="rounded-lg px-2.5 py-1.5 text-xs text-zinc-500 hover:bg-zinc-200/70"
+                      className="h-8 rounded-lg px-2.5 text-xs text-[var(--text-muted)] hover:bg-[var(--bg-card)]"
                     >
                       Cancel
                     </button>
@@ -487,19 +499,20 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
               )}
 
               {hoursBranchId === b.id && (
-                <div className="space-y-2.5 rounded-lg border border-zinc-200 bg-zinc-50 p-3">
-                  <div className="text-xs font-semibold text-zinc-800">Weekly opening hours (Phnom Penh time)</div>
+                <div className="space-y-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)]/60 p-3">
+                  <div className="text-xs font-medium text-[var(--text-primary)]">Weekly opening hours (Phnom Penh time)</div>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {week.map((day, idx) => (
                       <div
                         key={day.dayOfWeek}
-                        className="flex items-center gap-2 rounded-md border border-zinc-200/80 bg-white px-2.5 py-1.5 text-xs"
+                        className="flex items-center gap-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 py-1.5 text-xs"
                       >
-                        <label className="flex w-14 items-center gap-1.5 font-medium text-zinc-800">
+                        <label className="flex w-14 items-center gap-1.5 font-medium text-[var(--text-primary)]">
                           <input
                             type="checkbox"
                             checked={day.enabled}
                             onChange={(e) => setWeek((prev) => prev.map((d, i) => (i === idx ? { ...d, enabled: e.target.checked } : d)))}
+                            className="accent-[#0F766E]"
                           />
                           {DAY_NAMES[day.dayOfWeek]}
                         </label>
@@ -509,18 +522,18 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                               type="time"
                               value={day.open}
                               onChange={(e) => setWeek((prev) => prev.map((d, i) => (i === idx ? { ...d, open: e.target.value } : d)))}
-                              className="tabular rounded border border-zinc-200 px-1.5 py-0.5 text-xs"
+                              className="tabular rounded border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-1.5 py-0.5 text-xs text-[var(--text-primary)]"
                             />
-                            <span className="text-zinc-400">–</span>
+                            <span className="text-[var(--text-muted)]">–</span>
                             <input
                               type="time"
                               value={day.close}
                               onChange={(e) => setWeek((prev) => prev.map((d, i) => (i === idx ? { ...d, close: e.target.value } : d)))}
-                              className="tabular rounded border border-zinc-200 px-1.5 py-0.5 text-xs"
+                              className="tabular rounded border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-1.5 py-0.5 text-xs text-[var(--text-primary)]"
                             />
                           </>
                         ) : (
-                          <span className="text-zinc-400">Closed</span>
+                          <span className="text-[var(--text-muted)]">Closed</span>
                         )}
                       </div>
                     ))}
@@ -530,61 +543,66 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                       type="button"
                       disabled={saveHours.isPending}
                       onClick={() => saveHours.mutate(b.id)}
-                      className="rounded-lg bg-teal-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-teal-800"
+                      className="h-8 rounded-lg bg-[#0F766E] px-3.5 text-xs font-medium text-white hover:bg-[#0D5E57]"
                     >
                       {saveHours.isPending ? 'Saving…' : 'Save hours'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setHoursBranchId(null)}
-                      className="rounded-lg px-2.5 py-1.5 text-xs text-zinc-500 hover:bg-zinc-200/70"
+                      className="h-8 rounded-lg px-2.5 text-xs text-[var(--text-muted)] hover:bg-[var(--bg-card)]"
                     >
                       Cancel
                     </button>
                   </div>
 
-                  <div className="border-t border-zinc-200 pt-2.5">
-                    <div className="mb-2 text-xs font-semibold text-zinc-800">Special holiday / exception hours</div>
+                  <div className="border-t border-[var(--border-hairline)] pt-2.5">
+                    <div className="mb-2 text-xs font-medium text-[var(--text-primary)]">Special holiday / exception hours</div>
                     <div className="grid gap-2 sm:grid-cols-4">
                       <input
                         type="date"
                         value={specialDate}
                         onChange={(e) => setSpecialDate(e.target.value)}
-                        className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs"
+                        className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--text-primary)]"
                       />
-                      <label className="flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700">
-                        <input type="checkbox" checked={specialClosed} onChange={(e) => setSpecialClosed(e.target.checked)} />
+                      <label className="flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 text-xs font-medium text-[var(--text-secondary)]">
+                        <input
+                          type="checkbox"
+                          checked={specialClosed}
+                          onChange={(e) => setSpecialClosed(e.target.checked)}
+                          className="accent-[#0F766E]"
+                        />
                         Closed all day
                       </label>
                       {!specialClosed && (
-                        <div className="flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs">
+                        <div className="flex h-8 items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2 text-xs text-[var(--text-primary)]">
                           <input
                             type="time"
                             value={specialOpen}
                             onChange={(e) => setSpecialOpen(e.target.value)}
-                            className="w-20 text-xs"
+                            className="w-20 bg-transparent text-xs"
                           />
                           <span>–</span>
                           <input
                             type="time"
                             value={specialClose}
                             onChange={(e) => setSpecialClose(e.target.value)}
-                            className="w-20 text-xs"
+                            className="w-20 bg-transparent text-xs"
                           />
                         </div>
                       )}
                       <input
                         value={specialNote}
                         onChange={(e) => setSpecialNote(e.target.value)}
-                        placeholder="Note (e.g. Khmer New Year)"
-                        className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs"
+                        placeholder="Note (Khmer New Year)"
+                        className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--text-primary)]"
                       />
                     </div>
                     <button
                       type="button"
                       disabled={!specialDate || saveSpecialHours.isPending}
                       onClick={() => saveSpecialHours.mutate(b.id)}
-                      className="mt-2 rounded-lg border border-teal-700 px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-50 disabled:opacity-50"
+                      className="mt-2 h-8 rounded-lg border border-[var(--accent)] px-3 text-xs font-medium text-[var(--accent-ink)] hover:bg-[var(--accent-soft)] disabled:opacity-50"
                     >
                       {saveSpecialHours.isPending ? 'Saving…' : 'Set special date'}
                     </button>
@@ -593,32 +611,39 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
               )}
 
               {mediaBranchId === b.id && (
-                <div className="space-y-3 rounded-lg border border-zinc-200 bg-zinc-50 p-3">
+                <div className="space-y-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)]/60 p-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-zinc-800">
+                    <span className="text-xs font-medium text-[var(--text-primary)]">
                       Storefront photo gallery ({gallery.length}/5 — first image is cover)
                     </span>
-                    <button type="button" onClick={() => setMediaBranchId(null)} className="text-xs text-zinc-500 hover:text-zinc-900">
+                    <button
+                      type="button"
+                      onClick={() => setMediaBranchId(null)}
+                      className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    >
                       Close
                     </button>
                   </div>
                   {gallery.length > 0 && (
                     <div className="flex flex-wrap gap-2">
                       {gallery.map((img, i) => (
-                        <div key={img.id} className="relative h-16 w-16 overflow-hidden rounded-lg border border-zinc-200 bg-white">
+                        <div
+                          key={img.id}
+                          className="relative h-16 w-16 overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)]"
+                        >
                           <img src={img.url} alt="" className="h-full w-full object-cover" />
                           {i === 0 && (
-                            <span className="absolute bottom-0.5 left-0.5 rounded bg-zinc-900/80 px-1 text-[9px] font-semibold text-white">
+                            <span className="absolute bottom-0.5 left-0.5 rounded bg-black/80 px-1 text-[10px] font-medium text-white">
                               Cover
                             </span>
                           )}
                           <button
                             type="button"
                             onClick={() => setGallery((prev) => prev.filter((item) => item.id !== img.id))}
-                            className="absolute right-0.5 top-0.5 rounded bg-white/90 p-0.5 text-red-600 hover:bg-white"
+                            className="absolute right-0.5 top-0.5 rounded bg-[var(--bg-card)]/90 p-0.5 text-rose-600"
                             aria-label="Remove photo"
                           >
-                            <Trash2 className="h-3 w-3" />
+                            <Trash2 className="h-3 w-3" strokeWidth={1.5} />
                           </button>
                         </div>
                       ))}
@@ -640,7 +665,7 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                       type="button"
                       disabled={saveMedia.isPending}
                       onClick={() => saveMedia.mutate(b.id)}
-                      className="rounded-lg bg-teal-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+                      className="h-8 rounded-lg bg-[#0F766E] px-3.5 text-xs font-medium text-white hover:bg-[#0D5E57] disabled:opacity-50"
                     >
                       {saveMedia.isPending ? 'Saving…' : 'Save gallery'}
                     </button>
