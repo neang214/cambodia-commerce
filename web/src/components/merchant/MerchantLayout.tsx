@@ -57,24 +57,15 @@ export function MerchantLayout() {
 
   const headerRight = (
     <>
-      <Link
-        to="/"
-        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] md:hidden"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
-        <span className="hidden sm:inline">Storefront</span>
-      </Link>
-
       {user && (
         <Link
           to="/chat"
           aria-label="Customer Chat"
           title="Customer Chat"
-          className="relative inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-2.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] md:hidden"
+          className="relative inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] md:hidden"
         >
-          <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.75} />
-          <span className="hidden sm:inline">Chat</span>
-          {chatUnread > 0 && <span className="h-2 w-2 rounded-full bg-[#1A73E8]" />}
+          <MessageCircle className="h-4 w-4" strokeWidth={1.5} />
+          {chatUnread > 0 && <span className="absolute top-0 right-0 h-2 w-2 rounded-full bg-[#1A73E8] ring-2 ring-[var(--bg-card)]" />}
         </Link>
       )}
 
@@ -82,7 +73,7 @@ export function MerchantLayout() {
         to="/settings"
         aria-label="Settings"
         title="Settings"
-        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-raised)] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+        className="hidden h-8 w-8 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] sm:inline-flex"
       >
         <Settings className="h-4 w-4" strokeWidth={1.5} />
       </Link>

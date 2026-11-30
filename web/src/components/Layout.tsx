@@ -55,7 +55,7 @@ export function Layout() {
               type="button"
               onClick={() => setCurrency(c)}
               aria-pressed={active}
-              className={`rounded-full px-2.5 py-1 transition-colors ${
+              className={`rounded-full px-2 py-0.5 transition-colors sm:px-2.5 sm:py-1 ${
                 active ? 'bg-[#1A73E8] text-white' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -69,7 +69,7 @@ export function Layout() {
         to="/settings"
         aria-label={t(locale, 'settings')}
         title={t(locale, 'settings')}
-        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-raised)] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] md:hidden"
+        className="hidden h-8 w-8 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)] sm:inline-flex md:hidden"
       >
         <Settings className="h-4 w-4" strokeWidth={1.5} />
       </Link>

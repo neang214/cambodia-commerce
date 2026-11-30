@@ -184,7 +184,7 @@ export function HomePage() {
   return (
     <div className="space-y-8">
       {/* Asymmetric Split Market Ledger Hero */}
-      <section className="grid gap-6 border-b border-[var(--border-hairline)] pb-8 lg:grid-cols-12 lg:items-center">
+      <section className="grid gap-6 border-b border-[var(--border-hairline)] pb-8 lg:grid-cols-12 lg:items-center xl:gap-10">
         <div className="min-w-0 space-y-4 lg:col-span-7">
           {fx.data && (
             <div className="tabular inline-flex items-center gap-2 text-xs text-[var(--text-secondary)]">
@@ -199,10 +199,10 @@ export function HomePage() {
             <h1 className="font-display text-3xl font-medium leading-[1.1] text-[var(--text-primary)] sm:text-4xl">
               {t(locale, 'heroTitle')}
             </h1>
-            <p className="max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">{t(locale, 'heroSubtitle')}</p>
+            <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">{t(locale, 'heroSubtitle')}</p>
           </div>
 
-          <form onSubmit={onSubmit} className="max-w-xl pt-1">
+          <form onSubmit={onSubmit} className="max-w-2xl pt-1">
             <div className="flex items-center gap-2">
               <div className="relative min-w-0 flex-1">
                 <Search

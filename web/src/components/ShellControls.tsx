@@ -7,13 +7,13 @@ import { t } from '../lib/i18n';
 export function BrandMarkLink({ to = '/', badge }: { to?: string; badge?: string }) {
   const { locale } = useAuth();
   return (
-    <Link to={to} className="flex min-w-0 items-center gap-2.5">
+    <Link to={to} className="flex min-w-0 items-center gap-2 sm:gap-2.5">
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1A73E8] text-white">
         <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
           <path d="M3.5 14L7.5 8L11 11.5L16.5 5.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </span>
-      <span className="truncate text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">{t(locale, 'brand')}</span>
+      <span className="truncate text-sm font-semibold tracking-tight text-[var(--text-primary)] sm:text-[15px]">{t(locale, 'brand')}</span>
       {badge && (
         <span className="hidden shrink-0 rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-ink)] sm:inline-flex">
           {badge}
@@ -51,8 +51,9 @@ export function AccountHeaderControl({ signInRedirect }: { signInRedirect?: stri
     return (
       <Link
         to="/account"
-        className="hidden h-8 items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] pl-1.5 pr-3 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-raised)] md:inline-flex"
+        className="inline-flex h-8 items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] px-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-raised)] md:pr-3"
         aria-label="Account"
+        title={user.displayName}
       >
         {user.avatarUrl ? (
           <img src={user.avatarUrl} alt={user.displayName} className="h-5 w-5 rounded-full object-cover" />
@@ -61,7 +62,7 @@ export function AccountHeaderControl({ signInRedirect }: { signInRedirect?: stri
             {initials || 'U'}
           </span>
         )}
-        <span className="max-w-28 truncate">{user.displayName}</span>
+        <span className="hidden max-w-28 truncate md:inline">{user.displayName}</span>
       </Link>
     );
   }

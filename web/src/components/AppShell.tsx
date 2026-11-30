@@ -77,7 +77,7 @@ export function AppShell({
           id="workspace-sidebar"
           aria-label="Workspace navigation"
           className={`hidden border-r border-[var(--border-hairline)] bg-[var(--bg-card)] transition-[width] duration-200 md:sticky md:top-0 md:flex md:h-screen md:shrink-0 md:flex-col ${
-            collapsed ? 'w-[72px]' : 'w-60'
+            collapsed ? 'w-[72px]' : 'w-64'
           }`}
         >
           <div
@@ -86,8 +86,8 @@ export function AppShell({
             }`}
           >
             {!collapsed && (
-              <div className="min-w-0 truncate">
-                <BrandMarkLink to={brandTo} badge={brandBadge} />
+              <div className="min-w-0 flex-1 overflow-hidden">
+                <BrandMarkLink to={brandTo} />
               </div>
             )}
             <button
@@ -107,7 +107,7 @@ export function AppShell({
             </button>
           </div>
 
-          <div className="flex-1 space-y-5 overflow-y-auto px-2.5 py-3">
+          <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-2.5 py-3">
             {sections.map((section, idx) => (
               <div key={section.title ?? `section-${idx}`} className="space-y-1">
                 {section.title && !collapsed && (
@@ -190,6 +190,11 @@ export function AppShell({
               <div className={showSidebar && !collapsed ? 'flex min-w-0 items-center md:hidden' : 'flex min-w-0 items-center'}>
                 <BrandMarkLink to={brandTo} badge={brandBadge} />
               </div>
+              {showSidebar && !collapsed && brandBadge && (
+                <span className="hidden rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-ink)] md:inline-flex">
+                  {brandBadge}
+                </span>
+              )}
               {headerLeft && <div className="hidden min-w-0 items-center gap-2 md:flex">{headerLeft}</div>}
             </div>
 
@@ -202,7 +207,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main className={contentClassName ?? 'w-full min-w-0 flex-1 px-4 py-5 pb-24 sm:px-6 sm:py-6 lg:px-8 md:pb-10'}>
+        <main className={contentClassName ?? 'w-full min-w-0 flex-1 px-4 py-4 pb-24 sm:px-6 sm:py-6 lg:px-8 md:pb-6'}>
           <Outlet />
         </main>
 

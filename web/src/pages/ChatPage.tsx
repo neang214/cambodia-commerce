@@ -313,7 +313,7 @@ export function ChatPage() {
 
   return (
     <div className="space-y-4">
-      <div className="grid h-[calc(100dvh-9.5rem)] min-h-[420px] overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-card)] md:h-[calc(100dvh-7rem)] md:grid-cols-[300px_1fr] xl:grid-cols-[340px_1fr]">
+      <div className="grid h-[calc(100dvh-9.5rem)] min-h-[420px] overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-card)] md:h-[calc(100dvh-6.75rem)] md:grid-cols-[300px_1fr] xl:grid-cols-[340px_1fr]">
         <aside className={`flex min-h-0 flex-col border-[var(--border-hairline)] md:border-r ${activeRoomId ? 'hidden md:flex' : 'flex'}`}>
           <div className="shrink-0 space-y-2.5 border-b border-[var(--border-hairline)] bg-[var(--bg-card)] px-4 pt-3.5 pb-3">
             <div className="flex items-center justify-between gap-2">

@@ -26,9 +26,10 @@ export function LocationPickerMap({ lat, lng, onChange }: LocationPickerMapProps
   }, [onChange]);
 
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
+    const el = containerRef.current;
+    if (!el || mapRef.current) return;
     const { lat: initLat, lng: initLng } = initialRef.current;
-    const map = L.map(containerRef.current, { zoomControl: true }).setView([initLat, initLng], 14);
+    const map = L.map(el, { zoomControl: true }).setView([initLat, initLng], 14);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19,
@@ -46,7 +47,17 @@ export function LocationPickerMap({ lat, lng, onChange }: LocationPickerMapProps
 
     mapRef.current = map;
     markerRef.current = marker;
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => {
+        map.invalidateSize({ animate: false });
+      });
+      observer.observe(el);
+    }
+
     return () => {
+      observer?.disconnect();
       map.remove();
       mapRef.current = null;
       markerRef.current = null;
@@ -62,7 +73,7 @@ export function LocationPickerMap({ lat, lng, onChange }: LocationPickerMapProps
   return (
     <div className="space-y-1">
       <div className="text-xs text-[var(--text-muted)]">Tap the map or drag the pin to set your exact shop location</div>
-      <div ref={containerRef} className="z-0 h-48 w-full rounded-lg border border-[var(--border-hairline)]" />
+      <div ref={containerRef} className="relative z-0 h-48 w-full overflow-hidden rounded-lg border border-[var(--border-hairline)]" />
     </div>
   );
 }

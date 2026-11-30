@@ -80,16 +80,6 @@ export function AdminLayout() {
     ...(seller ? [{ to: '/merchant', label: 'Merchant Studio', icon: Store }] : []),
   ];
 
-  const headerRight = (
-    <Link
-      to="/"
-      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] md:hidden"
-    >
-      <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
-      <span className="hidden sm:inline">Storefront</span>
-    </Link>
-  );
-
   const mobileNav = canModerate ? (
     <nav
       aria-label="Mobile admin navigation"
@@ -126,7 +116,6 @@ export function AdminLayout() {
       sections={sections}
       switchLinks={switchLinks}
       showSidebar={canModerate}
-      headerRight={headerRight}
       mobileNav={mobileNav}
     />
   );

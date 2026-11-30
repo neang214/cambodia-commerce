@@ -138,7 +138,7 @@ export function AccountPage() {
       </section>
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-[var(--border-hairline)] text-xs font-medium">
+      <div className="no-scrollbar flex gap-1 overflow-x-auto whitespace-nowrap border-b border-[var(--border-hairline)] text-xs font-medium">
         {(
           [
             ['profile', 'Profile & Contact', UserIcon],

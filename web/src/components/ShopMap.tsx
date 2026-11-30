@@ -89,7 +89,7 @@ export function ShopMap({ center, branches, onSelectBranch }: ShopMapProps) {
   return (
     <div
       ref={containerRef}
-      className="z-0 h-[360px] w-full rounded-xl border border-[var(--border-hairline)] sm:h-[460px] lg:h-[calc(100vh-13.5rem)] lg:min-h-[480px]"
+      className="relative z-0 h-[360px] w-full overflow-hidden rounded-xl border border-[var(--border-hairline)] sm:h-[460px] lg:h-[calc(100vh-13.5rem)] lg:min-h-[480px]"
     />
   );
 }

@@ -152,7 +152,7 @@ export function ComparePage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
         <div>
           <h1 className="font-display text-2xl font-medium text-[var(--text-primary)]">Basket compare</h1>

@@ -22,6 +22,8 @@
   --accent-hover: #1558d6;
   --accent-ink: #1a73e8;
   --accent-soft: #e8f0fe;
+  --warning-soft: #fef3c7;
+  --warning-ink: #b45309;
   --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -38,12 +40,14 @@ html.dark {
   --accent-hover: #6ba3ff;
   --accent-ink: #8ab4f8;
   --accent-soft: rgba(138, 180, 248, 0.16);
+  --warning-soft: rgba(245, 158, 11, 0.16);
+  --warning-ink: #fbbf24;
 }
 
 @layer base {
   html,
   body {
-    overflow-x: hidden;
+    overflow-x: clip;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     font-family: var(--font-sans);
