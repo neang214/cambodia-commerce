@@ -1,5 +1,5 @@
 /* global self, caches, URL, fetch, setTimeout */
-const CACHE_NAME = 'cc-shell-v1';
+const CACHE_NAME = 'cc-shell-v2';
 const API_CACHE = 'cc-api-v1';
 const API_MAX_ENTRIES = 80;
 const API_SLOW_MS = 6000;
@@ -71,7 +71,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.pathname.startsWith('/assets/') || url.pathname === '/icon.svg' || url.pathname === '/manifest.webmanifest') {
+  if (url.pathname.startsWith('/assets/')) {
     event.respondWith(
       caches.match(request).then((cached) => {
         if (cached) return cached;
