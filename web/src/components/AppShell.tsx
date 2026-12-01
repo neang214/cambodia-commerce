@@ -4,7 +4,7 @@ import { PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react';
 import { sidebarIconNavClass, sidebarNavClass } from '../lib/nav';
 import { NotificationBell } from './NotificationBell';
 import { OfflineBanner } from './OfflineBanner';
-import { AccountHeaderControl, BrandMarkLink, ThemeToggleButton } from './ShellControls';
+import { AccountHeaderControl, BrandMarkLink, CurrencySelect, LocaleSelect, ThemeToggleButton } from './ShellControls';
 
 export interface AppNavItem {
   to: string;
@@ -201,6 +201,8 @@ export function AppShell({
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               {headerRight}
+              <CurrencySelect />
+              <LocaleSelect />
               <ThemeToggleButton />
               <NotificationBell />
               <AccountHeaderControl signInRedirect={signInRedirect} />

@@ -15,6 +15,8 @@ vi.mock('../components/OfflineBanner', () => ({
 
 vi.mock('../components/ShellControls', () => ({
   BrandMarkLink: ({ badge }: { badge?: string }) => <span data-testid="brand-mark">{badge ?? 'Brand'}</span>,
+  LocaleSelect: () => <select aria-label="Language" defaultValue="EN" />,
+  CurrencySelect: () => <select aria-label="Display currency" defaultValue="USD" />,
   ThemeToggleButton: () => <button type="button">Theme</button>,
   AccountHeaderControl: () => <button type="button">Account</button>,
 }));

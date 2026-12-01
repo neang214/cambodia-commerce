@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
-import { Moon, Sun } from 'lucide-react';
+import { ChevronDown, Globe, Moon, Sun } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { t } from '../lib/i18n';
+import type { Currency, Locale } from '../types/api';
 
 export function BrandMarkLink({ to = '/', badge }: { to?: string; badge?: string }) {
   const { locale } = useAuth();
@@ -20,6 +21,55 @@ export function BrandMarkLink({ to = '/', badge }: { to?: string; badge?: string
         </span>
       )}
     </Link>
+  );
+}
+
+export function LocaleSelect() {
+  const { locale, setLocale } = useAuth();
+  return (
+    <div className="relative">
+      <Globe
+        className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
+        strokeWidth={1.75}
+      />
+      <select
+        aria-label="Language"
+        title="Language"
+        value={locale}
+        onChange={(e) => setLocale(e.target.value as Locale)}
+        className="h-8 appearance-none rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] pl-7 pr-6 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-raised)] focus:border-[var(--accent)] focus:outline-none"
+      >
+        <option value="EN">English</option>
+        <option value="KM">ខ្មែរ</option>
+        <option value="ZH">中文</option>
+      </select>
+      <ChevronDown
+        className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
+        strokeWidth={1.75}
+      />
+    </div>
+  );
+}
+
+export function CurrencySelect() {
+  const { currency, setCurrency } = useAuth();
+  return (
+    <div className="relative">
+      <select
+        aria-label="Display currency"
+        title="Display currency"
+        value={currency}
+        onChange={(e) => setCurrency(e.target.value as Currency)}
+        className="tabular h-8 appearance-none rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] pl-3 pr-6 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-raised)] focus:border-[var(--accent)] focus:outline-none"
+      >
+        <option value="USD">USD $</option>
+        <option value="KHR">KHR ៛</option>
+      </select>
+      <ChevronDown
+        className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
+        strokeWidth={1.75}
+      />
+    </div>
   );
 }
 
