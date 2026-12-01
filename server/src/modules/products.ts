@@ -5,6 +5,7 @@ import { Prisma, type CategoryAttribute } from '@prisma/client';
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors';
 import { idParam, newestFirst, parse, uniqueSlug } from '../lib/http';
 import { latSchema, likePattern, lngSchema, point } from '../lib/geo';
+import { compactSearch, hasKhmer, normalizeSearchQuery } from '../lib/search';
 import { activePromotionWhere, effectivePrice } from '../lib/money';
 import { prisma } from '../lib/prisma';
 import { assertMerchant } from '../lib/access';
@@ -14,6 +15,7 @@ import { optionalAuth, requireAuth, requireModerator, type AuthUser } from '../m
 import { writeLimit } from '../middleware/limits';
 import { attributesFor } from './catalog';
 import { ownMedia } from './media';
+import { parseSize, pricePer100 } from '../lib/size';
 
 export const productsRouter = Router();
 
@@ -52,8 +54,15 @@ const searchSchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 
+/** Khmer name with all whitespace and zero-width characters removed, to match spaceless queries. */
+const KM_NAME_COMPACT = Prisma.raw(
+  String.raw`regexp_replace(COALESCE(p."nameKm", ''), E'[\\s\\u200B\\u200C\\u200D\\u2060\\uFEFF]', '', 'g')`,
+);
+
 productsRouter.get('/products/search', optionalAuth, async (req, res) => {
   const f = parse(searchSchema, req.query);
+  // Khmer digits, zero-width characters and stray spaces must not change the result.
+  const q = f.q ? normalizeSearchQuery(f.q) : undefined;
   if ((f.lat === undefined) !== (f.lng === undefined)) throw badRequest('Send both lat and lng');
   const geo = f.lat !== undefined ? point(f.lat, f.lng!) : null;
 
@@ -65,10 +74,11 @@ productsRouter.get('/products/search', optionalAuth, async (req, res) => {
   if (f.zoneId) offer.push(Prisma.sql`${f.zoneId}::uuid IN (s."provinceId", s."districtId", s."communeId")`);
 
   const where = [Prisma.sql`p.status = 'ACTIVE' AND p."deletedAt" IS NULL`];
-  if (f.q) {
-    const like = likePattern(f.q);
-    where.push(Prisma.sql`(p."nameEn" ILIKE ${like} OR p."nameKm" ILIKE ${like} OR p.barcode = ${f.q}
-      OR ${f.q} <% p."nameEn" OR b.name::text ILIKE ${like})`);
+  if (q) {
+    const like = likePattern(q);
+    const khmerMatch = hasKhmer(q) ? Prisma.sql` OR ${KM_NAME_COMPACT} ILIKE ${likePattern(compactSearch(q))}` : Prisma.empty;
+    where.push(Prisma.sql`(p."nameEn" ILIKE ${like} OR p."nameKm" ILIKE ${like} OR p.barcode = ${q}
+      OR ${q} <% p."nameEn" OR b.name::text ILIKE ${like}${khmerMatch})`);
   }
   if (f.categoryId) {
     where.push(Prisma.sql`p."categoryId" IN (
@@ -90,8 +100,8 @@ productsRouter.get('/products/search', optionalAuth, async (req, res) => {
   const order =
     f.sort === 'price'
       ? Prisma.sql`o."minPriceUsd" ASC NULLS LAST, p.id`
-      : f.sort === 'relevance' && f.q
-        ? Prisma.sql`GREATEST(word_similarity(${f.q}, p."nameEn"), word_similarity(${f.q}, COALESCE(p."nameKm", ''))) DESC, o."shopCount" DESC, p.id`
+      : f.sort === 'relevance' && q
+        ? Prisma.sql`GREATEST(word_similarity(${q}, p."nameEn"), word_similarity(${q}, COALESCE(p."nameKm", ''))) DESC, o."shopCount" DESC, p.id`
         : Prisma.sql`p."createdAt" DESC, p.id`;
 
   const rows = await prisma.$queryRaw<({ total: number } & Record<string, unknown>)[]>`
@@ -117,14 +127,14 @@ productsRouter.get('/products/search', optionalAuth, async (req, res) => {
 
   const total = rows[0]?.total ?? 0;
   let searchId: string | null = null;
-  if (f.page === 1 && (f.q || f.categoryId)) {
+  if (f.page === 1 && (q || f.categoryId)) {
     try {
       const log = await prisma.searchLog.create({
         data: {
           userId: req.user?.id,
           sessionId: sessionKey(req),
           queryText: f.q ?? '',
-          normalizedQuery: (f.q ?? '').normalize('NFC').toLowerCase().replace(/\s+/g, ' '),
+          normalizedQuery: (q ?? '').toLowerCase(),
           categoryId: f.categoryId,
           zoneId: f.zoneId,
           // About 100 m precision is enough for trends.
@@ -282,6 +292,130 @@ productsRouter.get('/products/:id/prices', async (req, res) => {
   });
   if (f.sort === 'price') data.sort((a, b) => a.finalPriceUsd.cmp(b.finalPriceUsd));
   res.json({ data });
+});
+
+/**
+ * Similar or identical products that are sold by OTHER shops, so a shopper can compare alternatives
+ * (cheaper or dearer). A product is a candidate when it is in the same category or has a very similar
+ * name. Each row carries one shop: the cheapest among shops that do NOT sell the viewed product, or,
+ * when every shop that stocks the similar product also stocks the viewed one, the cheapest of those.
+ * Prices are the shops' listed prices before promotions.
+ */
+productsRouter.get('/products/:idOrSlug/similar', async (req, res) => {
+  const key = String(req.params.idOrSlug);
+  const me = await prisma.product.findFirst({
+    where: { ...(z.uuid().safeParse(key).success ? { id: key } : { slug: key }), deletedAt: null, status: 'ACTIVE' },
+    select: { id: true, sizeLabel: true },
+  });
+  if (!me) throw notFound('Product');
+  const f = parse(
+    z.object({ lat: latSchema.optional(), lng: lngSchema.optional(), limit: z.coerce.number().int().min(1).max(20).default(8) }),
+    req.query,
+  );
+  if ((f.lat === undefined) !== (f.lng === undefined)) throw badRequest('Send both lat and lng');
+  const distance = f.lat !== undefined ? Prisma.sql`ST_Distance(s.location, ${point(f.lat, f.lng!)})` : Prisma.sql`NULL::float8`;
+
+  const rows = await prisma.$queryRaw<
+    {
+      id: string;
+      slug: string;
+      nameEn: string;
+      nameKm: string | null;
+      sizeLabel: string | null;
+      brand: string | null;
+      imageUrl: string | null;
+      listingId: string;
+      priceUsd: Prisma.Decimal;
+      priceKhr: number;
+      stockStatus: string;
+      branchId: string;
+      branchName: string;
+      branchNameKm: string | null;
+      branchSlug: string;
+      addressLine: string | null;
+      distanceM: number | null;
+      shopCount: number;
+      nameSim: number;
+      sameBrand: boolean;
+      sameSize: boolean;
+      score: number;
+    }[]
+  >`
+    WITH me AS (
+      SELECT id, "categoryId", "brandId", "nameEn", "sizeLabel" FROM products WHERE id = ${me.id}::uuid
+    )
+    SELECT p2.id, p2.slug, p2."nameEn", p2."nameKm", p2."sizeLabel", b.name::text AS brand, img.url AS "imageUrl",
+           o."listingId", o."priceUsd", o."priceKhr", o."stockStatus", o."branchId", o."branchName", o."branchNameKm",
+           o."branchSlug", o."addressLine", o."distanceM", o."shopCount",
+           GREATEST(word_similarity(me."nameEn", p2."nameEn"), similarity(me."nameEn", p2."nameEn"))::float8 AS "nameSim",
+           (p2."brandId" IS NOT NULL AND p2."brandId" = me."brandId") AS "sameBrand",
+           (p2."sizeLabel" IS NOT NULL AND lower(p2."sizeLabel") = lower(me."sizeLabel")) AS "sameSize",
+           ((CASE WHEN p2."brandId" IS NOT NULL AND p2."brandId" = me."brandId" THEN 0.3 ELSE 0 END)
+            + (CASE WHEN p2."categoryId" = me."categoryId" THEN 0.2 ELSE 0 END)
+            + (CASE WHEN p2."sizeLabel" IS NOT NULL AND lower(p2."sizeLabel") = lower(me."sizeLabel") THEN 0.1 ELSE 0 END)
+            + 0.5 * GREATEST(word_similarity(me."nameEn", p2."nameEn"), similarity(me."nameEn", p2."nameEn")))::float8 AS score
+    FROM me
+    CROSS JOIN products p2
+    LEFT JOIN brands b ON b.id = p2."brandId"
+    JOIN LATERAL (
+      SELECT l.id AS "listingId", l."priceUsd", l."priceKhr", l."stockStatus"::text AS "stockStatus",
+             s.id AS "branchId", s.name AS "branchName", s."nameKm" AS "branchNameKm", s.slug AS "branchSlug",
+             s."addressLine", ${distance} AS "distanceM", COUNT(*) OVER()::int AS "shopCount"
+      FROM branch_listings l
+      JOIN shop_branches s ON s.id = l."branchId"
+      JOIN merchant_accounts a ON a.id = s."merchantId"
+      WHERE l."productId" = p2.id AND l."isActive" AND l."stockStatus" <> 'OUT_OF_STOCK'
+        AND s.status = 'ACTIVE' AND s."deletedAt" IS NULL AND a.status = 'ACTIVE' AND a."deletedAt" IS NULL
+      ORDER BY EXISTS (
+          SELECT 1 FROM branch_listings m WHERE m."productId" = me.id AND m."branchId" = s.id AND m."isActive"
+        ) ASC,
+        l."priceUsd" ASC
+      LIMIT 1
+    ) o ON true
+    LEFT JOIN LATERAL (
+      SELECT m.url FROM product_media pm JOIN media_assets m ON m.id = pm."mediaId"
+      WHERE pm."productId" = p2.id ORDER BY pm."isPrimary" DESC, pm."sortOrder" LIMIT 1
+    ) img ON true
+    WHERE p2.id <> me.id AND p2.status = 'ACTIVE' AND p2."deletedAt" IS NULL AND p2."mergedIntoId" IS NULL
+      AND (p2."categoryId" = me."categoryId" OR me."nameEn" <% p2."nameEn")
+    ORDER BY score DESC, o."priceUsd" ASC, p2.id
+    LIMIT ${f.limit}::int`;
+
+  const mine = await prisma.branchListing.aggregate({
+    where: { productId: me.id, isActive: true },
+    _min: { priceUsd: true, priceKhr: true },
+  });
+  const mySize = parseSize(me.sizeLabel);
+  const myUnit = mine._min.priceUsd ? pricePer100(Number(mine._min.priceUsd), mySize) : null;
+
+  res.json({
+    base: {
+      sizeLabel: me.sizeLabel,
+      minPriceUsd: mine._min.priceUsd,
+      minPriceKhr: mine._min.priceKhr,
+      unitPriceUsd: myUnit ? myUnit.amount.toFixed(4) : null,
+      per: myUnit?.per ?? null,
+    },
+    data: rows.map((r) => {
+      const theirSize = parseSize(r.sizeLabel);
+      const unit = mySize && theirSize && mySize.kind === theirSize.kind ? pricePer100(Number(r.priceUsd), theirSize) : null;
+      return {
+        product: { id: r.id, slug: r.slug, nameEn: r.nameEn, nameKm: r.nameKm, sizeLabel: r.sizeLabel, brand: r.brand, imageUrl: r.imageUrl },
+        match: r.nameSim >= 0.8 && (r.sameSize || r.sameBrand) ? 'SAME' : 'SIMILAR',
+        offer: {
+          listingId: r.listingId,
+          priceUsd: r.priceUsd,
+          priceKhr: r.priceKhr,
+          stockStatus: r.stockStatus,
+          distanceM: r.distanceM === null ? null : Math.round(r.distanceM),
+          branch: { id: r.branchId, name: r.branchName, nameKm: r.branchNameKm, slug: r.branchSlug, addressLine: r.addressLine },
+        },
+        shopCount: r.shopCount,
+        unitPriceUsd: unit ? unit.amount.toFixed(4) : null,
+        per: unit?.per ?? null,
+      };
+    }),
+  });
 });
 
 function checkAttributes(values: Record<string, unknown>, definitions: CategoryAttribute[]) {

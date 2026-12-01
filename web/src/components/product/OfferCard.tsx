@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { CheckCircle2, Flag, MapPin, MessageCircle, ShieldCheck, Star, Store, Tag } from 'lucide-react';
 import { api } from '../../lib/api';
 import { formatDistance, stockLabel } from '../../lib/format';
-import { localizedName, t } from '../../lib/i18n';
+import { localizedName, t, tf } from '../../lib/i18n';
 import { PriceTag } from '../PriceTag';
 import type { VoteType } from '../../hooks/useProductPage';
 import type { Locale, ProductOffer } from '../../types/api';
@@ -32,7 +32,7 @@ export function OfferCard({
   onStartChat,
   onReportListing,
 }: OfferCardProps) {
-  const badge = stockLabel(offer.stockStatus);
+  const badge = stockLabel(offer.stockStatus, locale);
   const shopLogo = offer.branch.merchant?.logoUrl;
 
   return (
@@ -63,7 +63,9 @@ export function OfferCard({
 
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            {isBest && <span className="tabular rounded-md bg-[#1A73E8] px-2 py-0.5 text-xs font-medium text-white">Lowest</span>}
+            {isBest && (
+              <span className="tabular rounded-md bg-[#1A73E8] px-2 py-0.5 text-xs font-medium text-white">{t(locale, 'prod_lowest')}</span>
+            )}
             <Link
               to={`/branches/${offer.branch.slug}`}
               className="min-w-0 truncate text-[15px] font-medium text-[var(--text-primary)] hover:text-[var(--accent-ink)]"
@@ -78,7 +80,7 @@ export function OfferCard({
             {offer.branch.verificationTier !== 'UNVERIFIED' && (
               <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[var(--accent-ink)]">
                 <ShieldCheck className="h-4 w-4" strokeWidth={1.5} />
-                Verified
+                {t(locale, 'prod_verified')}
               </span>
             )}
             <span className={`inline-flex shrink-0 rounded-md px-2 py-0.5 text-xs font-medium ${badge.className}`}>{badge.text}</span>
@@ -99,14 +101,16 @@ export function OfferCard({
             {offer.verifiedVotes > 0 && (
               <span className="tabular inline-flex shrink-0 items-center gap-1 text-[var(--accent-ink)]">
                 <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                {offer.verifiedVotes} confirmed
+                {tf(locale, 'prod_confirmed', { n: offer.verifiedVotes })}
               </span>
             )}
           </div>
 
           <div className="flex flex-wrap items-center gap-3 pt-0.5 text-xs text-[var(--text-muted)]">
             {voted ? (
-              <span className="font-medium text-[var(--accent-ink)]">Marked as {voted.toLowerCase()}</span>
+              <span className="font-medium text-[var(--accent-ink)]">
+                {voted === 'VERIFIED' ? t(locale, 'prod_markedAccurate') : t(locale, 'prod_markedOutdated')}
+              </span>
             ) : (
               <>
                 <button
@@ -115,7 +119,7 @@ export function OfferCard({
                   className="inline-flex items-center gap-1 underline decoration-[var(--border-hairline)] underline-offset-4 hover:text-[var(--accent-ink)]"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  Price accurate
+                  {t(locale, 'prod_priceAccurate')}
                 </button>
                 <button
                   type="button"
@@ -123,7 +127,7 @@ export function OfferCard({
                   className="inline-flex items-center gap-1 underline decoration-[var(--border-hairline)] underline-offset-4 hover:text-rose-500"
                 >
                   <Flag className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  Price outdated
+                  {t(locale, 'prod_priceOutdated')}
                 </button>
               </>
             )}
@@ -133,7 +137,7 @@ export function OfferCard({
                 onClick={() => onReportListing(offer)}
                 className="inline-flex items-center gap-1 underline decoration-[var(--border-hairline)] underline-offset-4 hover:text-rose-500"
               >
-                Report listing
+                {t(locale, 'prod_reportListing')}
               </button>
             )}
           </div>

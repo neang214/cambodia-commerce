@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import { PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react';
 import { sidebarIconNavClass, sidebarNavClass } from '../lib/nav';
 import { NotificationBell } from './NotificationBell';
+import { OfflineBanner } from './OfflineBanner';
 import { AccountHeaderControl, BrandMarkLink, ThemeToggleButton } from './ShellControls';
 
 export interface AppNavItem {
@@ -206,6 +207,8 @@ export function AppShell({
             </div>
           </div>
         </header>
+
+        <OfflineBanner />
 
         <main className={contentClassName ?? 'w-full min-w-0 flex-1 px-4 py-4 pb-24 sm:px-6 sm:py-6 lg:px-8 md:pb-6'}>
           <Outlet />

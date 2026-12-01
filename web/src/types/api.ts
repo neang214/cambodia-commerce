@@ -73,6 +73,41 @@ export interface ProductSearchResponse {
   searchId: string | null;
 }
 
+export interface SimilarProduct {
+  product: {
+    id: string;
+    slug: string;
+    nameEn: string;
+    nameKm: string | null;
+    sizeLabel: string | null;
+    brand: string | null;
+    imageUrl: string | null;
+  };
+  match: 'SAME' | 'SIMILAR';
+  offer: {
+    listingId: string;
+    priceUsd: string;
+    priceKhr: number;
+    stockStatus: StockStatus;
+    distanceM: number | null;
+    branch: { id: string; name: string; nameKm: string | null; slug: string; addressLine: string | null };
+  };
+  shopCount: number;
+  unitPriceUsd: string | null;
+  per: '100 ml' | '100 g' | null;
+}
+
+export interface SimilarProductsResponse {
+  base: {
+    sizeLabel: string | null;
+    minPriceUsd: string | null;
+    minPriceKhr: number | null;
+    unitPriceUsd: string | null;
+    per: '100 ml' | '100 g' | null;
+  };
+  data: SimilarProduct[];
+}
+
 export interface ProductDetail {
   id: string;
   slug: string;
@@ -149,6 +184,7 @@ export interface BranchDetail {
   phone: string | null;
   telegramHandle: string | null;
   telegramUrl: string | null;
+  khqrPayload: string | null;
   addressLine: string;
   addressLineKm: string | null;
   landmarkNotes: string | null;
@@ -276,8 +312,8 @@ export interface MerchantAccount {
 export interface MerchantInsights {
   since: string;
   daily: { date: string; views: number; viewers: number; chatShares: number }[];
-  topListings: { listingId: string; nameEn: string; branchName: string; views: number; chatShares: number }[];
-  aboveMarket: { listingId: string; nameEn: string; priceUsd: string; marketLowUsd: string }[];
+  topListings: { listingId: string; nameEn: string; nameKm?: string | null; branchName: string; views: number; chatShares: number }[];
+  aboveMarket: { listingId: string; nameEn: string; nameKm?: string | null; priceUsd: string; marketLowUsd: string }[];
   unmetSearches: { query: string; visitors: number }[];
 }
 

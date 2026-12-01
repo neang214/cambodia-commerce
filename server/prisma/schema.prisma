@@ -614,6 +614,7 @@ model ShopBranch {
   description    String?
   phone          String? @db.VarChar(20)
   telegramHandle String? @db.VarChar(32) // https://t.me/{handle}
+  khqrPayload    String? @db.VarChar(512) // static KHQR text copied from the shop's banking app; shown as a pay-here QR
 
   provinceId    String                                 @db.Uuid
   districtId    String                                 @db.Uuid

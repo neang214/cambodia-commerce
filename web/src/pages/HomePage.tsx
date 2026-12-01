@@ -1,11 +1,26 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Heart, ScanBarcode, Search, SlidersHorizontal, Tag, X } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  QrCode,
+  ScanBarcode,
+  Search,
+  ShieldCheck,
+  ShoppingBasket,
+  SlidersHorizontal,
+  Tag,
+  X,
+} from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { usePreferences } from '../context/PreferencesContext';
 import { useFavorites } from '../context/FavoritesContext';
+import { useCompareBasket } from '../context/CompareBasketContext';
 import { formatKhr, formatUsd } from '../lib/format';
 import { localizedName, t } from '../lib/i18n';
 import { PriceTag } from '../components/PriceTag';
@@ -38,6 +53,7 @@ export function HomePage() {
   const { locale } = useAuth();
   const { density } = usePreferences();
   const { isProductSaved, toggleProduct, products: savedProducts } = useFavorites();
+  const { add: addToBasket, remove: removeFromBasket, has: inBasket } = useCompareBasket();
   const [params, setParams] = useSearchParams();
 
   const q = params.get('q') ?? '';
@@ -195,11 +211,34 @@ export function HomePage() {
             </div>
           )}
 
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <h1 className="font-display text-3xl font-medium leading-[1.1] text-[var(--text-primary)] sm:text-4xl">
               {t(locale, 'heroTitle')}
             </h1>
             <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">{t(locale, 'heroSubtitle')}</p>
+            <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
+              <Link
+                to="/nearby"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 py-1 font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)]/40 hover:text-[var(--text-primary)]"
+              >
+                <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent-ink)]" strokeWidth={1.75} />
+                {t(locale, 'pillarVerified')}
+              </Link>
+              <Link
+                to="/compare"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 py-1 font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)]/40 hover:text-[var(--text-primary)]"
+              >
+                <ShoppingBasket className="h-3.5 w-3.5 text-[var(--accent-ink)]" strokeWidth={1.75} />
+                {t(locale, 'pillarBasket')}
+              </Link>
+              <Link
+                to="/merchant"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 py-1 font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--accent)]/40 hover:text-[var(--text-primary)]"
+              >
+                <QrCode className="h-3.5 w-3.5 text-[var(--accent-ink)]" strokeWidth={1.75} />
+                {t(locale, 'pillarKhqr')}
+              </Link>
+            </div>
           </div>
 
           <form onSubmit={onSubmit} className="max-w-2xl pt-1">
@@ -521,6 +560,8 @@ export function HomePage() {
             <div className={gridClass}>
               {search.data.data.map((p) => {
                 const saved = isProductSaved(p.id);
+                const added = inBasket(p.id);
+                const cardPadding = density === 'compact' ? 'p-3' : 'p-4';
                 return (
                   <div
                     key={p.id}
@@ -549,24 +590,42 @@ export function HomePage() {
                         )}
                       </div>
 
-                      <div className={`flex min-w-0 flex-1 flex-col justify-between ${density === 'compact' ? 'p-3' : 'p-4'}`}>
-                        <div className="min-w-0">
-                          {p.brand && <div className="truncate text-xs font-medium text-[var(--accent-ink)]">{p.brand}</div>}
-                          <h3 className="mt-1 line-clamp-2 text-sm font-medium leading-snug text-[var(--text-primary)] group-hover:text-[var(--accent-ink)]">
-                            {localizedName(locale, p.nameEn, p.nameKm)}
-                          </h3>
-                          {p.sizeLabel && <p className="mt-1 truncate text-xs text-[var(--text-muted)]">{p.sizeLabel}</p>}
-                        </div>
-
-                        <div className="mt-4 flex items-end justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
-                          <PriceTag priceUsd={p.minPriceUsd} priceKhr={p.minPriceKhr} size="sm" />
-                          <ArrowUpRight
-                            className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-colors group-hover:text-[var(--accent-ink)]"
-                            strokeWidth={1.5}
-                          />
-                        </div>
+                      <div className={`min-w-0 flex-1 ${cardPadding} pb-2`}>
+                        {p.brand && <div className="truncate text-xs font-medium text-[var(--accent-ink)]">{p.brand}</div>}
+                        <h3 className="mt-1 line-clamp-2 text-sm font-medium leading-snug text-[var(--text-primary)] group-hover:text-[var(--accent-ink)]">
+                          {localizedName(locale, p.nameEn, p.nameKm)}
+                        </h3>
+                        {p.sizeLabel && <p className="mt-1 truncate text-xs text-[var(--text-muted)]">{p.sizeLabel}</p>}
                       </div>
                     </Link>
+
+                    <div className={`${cardPadding} pt-0`}>
+                      <div className="flex items-end justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
+                        <PriceTag priceUsd={p.minPriceUsd} priceKhr={p.minPriceKhr} size="sm" />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            added
+                              ? removeFromBasket(p.id)
+                              : addToBasket({ id: p.id, slug: p.slug, nameEn: p.nameEn, nameKm: p.nameKm, imageUrl: p.imageUrl })
+                          }
+                          aria-label={added ? t(locale, 'inBasket') : t(locale, 'addToBasket')}
+                          title={added ? t(locale, 'inBasket') : t(locale, 'addToBasket')}
+                          className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium transition-colors ${
+                            added
+                              ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
+                              : 'border-[var(--border-hairline)] bg-[var(--bg-raised)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent-ink)]'
+                          }`}
+                        >
+                          {added ? (
+                            <Check className="h-3 w-3" strokeWidth={2} />
+                          ) : (
+                            <ShoppingBasket className="h-3 w-3" strokeWidth={1.75} />
+                          )}
+                          <span>{added ? t(locale, 'inBasket') : '+'}</span>
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 );
               })}

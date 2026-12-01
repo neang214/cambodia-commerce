@@ -1,6 +1,6 @@
 import { Bell, MessageCircle } from 'lucide-react';
 import { formatUsd } from '../../lib/format';
-import { localizedName, t } from '../../lib/i18n';
+import { localizedName, t, tf } from '../../lib/i18n';
 import { PriceTag } from '../PriceTag';
 import type { Locale, ProductOffer } from '../../types/api';
 
@@ -19,11 +19,11 @@ export function BestPriceCallout({ locale, cheapest, offerCount, savingsUsd, onT
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
           <span className="font-medium text-[var(--text-primary)]">
-            Lowest across {offerCount} {offerCount === 1 ? 'shop' : 'shops'}
+            {offerCount === 1 ? t(locale, 'prod_lowestOne') : tf(locale, 'prod_lowestAcross', { n: offerCount })}
           </span>
           {savingsUsd >= 0.05 && (
             <span className="tabular rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--accent-ink)]">
-              Save {formatUsd(savingsUsd)}
+              {tf(locale, 'prod_savePrice', { amt: formatUsd(savingsUsd) })}
             </span>
           )}
         </div>
@@ -35,7 +35,7 @@ export function BestPriceCallout({ locale, cheapest, offerCount, savingsUsd, onT
           size="lg"
         />
         <div className="truncate text-xs text-[var(--text-muted)]">
-          at{' '}
+          {t(locale, 'prod_at')}{' '}
           <span className="font-medium text-[var(--text-primary)]">
             {localizedName(locale, cheapest.branch.name, cheapest.branch.nameKm)}
           </span>
@@ -49,7 +49,7 @@ export function BestPriceCallout({ locale, cheapest, offerCount, savingsUsd, onT
           className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-raised)]"
         >
           <Bell className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
-          Price alert
+          {t(locale, 'prod_priceAlert')}
         </button>
         <button
           type="button"

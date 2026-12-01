@@ -10,6 +10,7 @@ import {
   setAuthTokens,
 } from '../lib/api';
 import { connectSocket, disconnectSocket } from '../lib/socket';
+import { initialLocale } from '../lib/i18n';
 import type { AuthResponse, Currency, Locale, MeResponse } from '../types/api';
 
 interface AuthContextValue {
@@ -58,7 +59,7 @@ function writeCachedUser(u: MeResponse | null) {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<MeResponse | null>(readCachedUser);
   const [loading, setLoading] = useState(() => !readCachedUser() && Boolean(getAccessToken() || hasRefreshToken()));
-  const [locale, setLocaleState] = useState<Locale>(() => (localStorage.getItem(LOCALE_KEY) as Locale) || 'EN');
+  const [locale, setLocaleState] = useState<Locale>(initialLocale);
   const [currency, setCurrencyState] = useState<Currency>(() => (localStorage.getItem(CURRENCY_KEY) as Currency) || 'USD');
 
   const loadMe = useCallback(async (): Promise<MeResponse | null> => {

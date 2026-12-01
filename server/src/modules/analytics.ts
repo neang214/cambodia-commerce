@@ -107,14 +107,14 @@ analyticsRouter.get('/merchants/:id/insights', requireAuth, async (req, res) => 
       FROM listing_daily_stats d JOIN branch_listings l ON l.id = d."listingId"
       WHERE ${mine} AND d.date >= ${since}::text::date GROUP BY d.date ORDER BY d.date`,
     prisma.$queryRaw`
-      SELECT l.id AS "listingId", p."nameEn", s.name AS "branchName", SUM(d.views)::int AS views, SUM(d."chatShares")::int AS "chatShares"
+      SELECT l.id AS "listingId", p."nameEn", p."nameKm", s.name AS "branchName", SUM(d.views)::int AS views, SUM(d."chatShares")::int AS "chatShares"
       FROM listing_daily_stats d JOIN branch_listings l ON l.id = d."listingId"
       JOIN products p ON p.id = l."productId" JOIN shop_branches s ON s.id = l."branchId"
       WHERE ${mine} AND d.date >= ${since}::text::date
       GROUP BY l.id, p.id, s.id ORDER BY views DESC, l.id LIMIT 20`,
     // Listings priced above the cheapest public offer elsewhere.
     prisma.$queryRaw`
-      SELECT l.id AS "listingId", p."nameEn", l."priceUsd", o.low AS "marketLowUsd"
+      SELECT l.id AS "listingId", p."nameEn", p."nameKm", l."priceUsd", o.low AS "marketLowUsd"
       FROM branch_listings l JOIN products p ON p.id = l."productId"
       JOIN LATERAL (
         SELECT MIN(x."priceUsd") AS low FROM branch_listings x

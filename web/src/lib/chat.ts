@@ -1,4 +1,4 @@
-import { localizedName } from './i18n';
+import { localizedName, t } from './i18n';
 import type { ChatRoom, Locale } from '../types/api';
 
 export type ChatFilter = 'all' | 'buying' | 'shop';
@@ -11,9 +11,9 @@ export function isMerchantRoom(room: ChatRoom, userId: string): boolean {
 /** Primary display title for a conversation from the viewer's perspective. */
 export function getRoomDisplayTitle(room: ChatRoom, userId: string, locale: Locale): string {
   if (isMerchantRoom(room, userId)) {
-    return room.buyer?.displayName ?? 'Customer';
+    return room.buyer?.displayName ?? t(locale, 'chat_customer');
   }
-  return room.branch ? localizedName(locale, room.branch.name, room.branch.nameKm) : 'Shop';
+  return room.branch ? localizedName(locale, room.branch.name, room.branch.nameKm) : t(locale, 'chat_shop');
 }
 
 /** Filters unified conversations by view tab, optional branch deep-link, and search text. */

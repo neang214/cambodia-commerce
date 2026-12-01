@@ -64,6 +64,7 @@ Send `Authorization: Bearer <accessToken>`. Errors look like `{ "error": { "code
 | GET    | `/products/barcode/:code`         | optional  |
 | GET    | `/products/:idOrSlug`             | optional  |
 | GET    | `/products/:id/prices`            | public    |
+| GET    | `/products/:idOrSlug/similar`     | public    |
 | POST   | `/products`                       | user      |
 | PATCH  | `/products/:id`                   | user      |
 | PUT    | `/products/:id/media`             | user      |

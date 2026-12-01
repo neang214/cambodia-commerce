@@ -4,6 +4,8 @@ import { useProductPage } from '../hooks/useProductPage';
 import { ProductHero } from '../components/product/ProductHero';
 import { OffersSection } from '../components/product/OffersSection';
 import { SimilarProducts } from '../components/product/SimilarProducts';
+import { PriceHistorySection } from '../components/product/PriceHistorySection';
+import { t } from '../lib/i18n';
 import { AlertModal } from '../components/product/AlertModal';
 import { ReportModal } from '../components/ReportModal';
 
@@ -37,7 +39,7 @@ export function ProductPage() {
   if (!product.data) {
     return (
       <div className="mx-auto max-w-6xl rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-8 text-sm text-[var(--text-muted)]">
-        Product not found
+        {t(locale, 'prod_notFound')}
       </div>
     );
   }
@@ -66,7 +68,6 @@ export function ProductPage() {
         offerCount={offerList.length}
         savingsUsd={savingsUsd}
         alertSaved={alertSaved}
-        historySnapshots={history.data?.data}
         onTrackPriceDrop={trackPriceDrop}
         onStartChat={onStartChat}
         onReportProduct={() => openReport('PRODUCT', product.data!.id, product.data!.nameEn)}
@@ -91,8 +92,10 @@ export function ProductPage() {
         onReportListing={(offer) => openReport('LISTING', offer.listingId, `${product.data!.nameEn} at ${offer.branch.name}`)}
       />
 
-      {/* Similar competing products in the same category */}
-      <SimilarProducts categoryId={product.data.category.id} currentProductId={product.data.id} locale={locale} />
+      {/* Same or similar products that other shops sell, cheaper or dearer */}
+      <SimilarProducts productKey={product.data.id} locale={locale} />
+
+      <PriceHistorySection locale={locale} snapshots={history.data?.data} />
 
       {alertModalOpen && (
         <AlertModal

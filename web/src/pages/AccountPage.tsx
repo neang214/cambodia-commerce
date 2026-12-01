@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, Check, Heart, LogOut, MapPin, Shield, ShieldCheck, Sliders, Store, User as UserIcon } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
+import { useAuth } from '../context/AuthContext';
+import { t, tf } from '../lib/i18n';
 import { isModOrAdmin, isSellerUser } from '../lib/roles';
 import { useAccountData } from '../hooks/useAccountData';
 import { ImagePicker } from '../components/ImagePicker';
@@ -14,6 +16,7 @@ type AccountTab = 'profile' | 'security' | 'activity';
 
 export function AccountPage() {
   const a = useAccountData();
+  const { locale } = useAuth();
   const [tab, setTab] = useState<AccountTab>('profile');
 
   if (a.loading) {
@@ -24,13 +27,13 @@ export function AccountPage() {
     return (
       <div className="mx-auto max-w-md rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-10 text-center">
         <UserIcon className="mx-auto h-10 w-10 text-[var(--text-muted)]" strokeWidth={1.5} />
-        <h1 className="font-display mt-3 text-lg font-medium text-[var(--text-primary)]">Sign in to your account</h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">Manage your profile, security, saved places, and price alerts</p>
+        <h1 className="font-display mt-3 text-lg font-medium text-[var(--text-primary)]">{t(locale, 'acct_signInTitle')}</h1>
+        <p className="mt-1 text-sm text-[var(--text-secondary)]">{t(locale, 'acct_signInDesc')}</p>
         <Link
           to="/auth"
           className="mt-5 inline-flex h-9 items-center rounded-lg bg-[#1A73E8] px-5 text-sm font-medium text-white hover:bg-[#1558D6]"
         >
-          Sign in or register
+          {t(locale, 'acct_signInOrRegister')}
         </Link>
       </div>
     );
@@ -69,7 +72,8 @@ export function AccountPage() {
                 </span>
               </div>
               <div className="mt-0.5 truncate text-xs text-[var(--text-muted)]">
-                {u.phone ?? u.email ?? 'No contact linked'} · Joined {new Date(u.createdAt).toLocaleDateString()}
+                {u.phone ?? u.email ?? t(locale, 'acct_noContact')} ·{' '}
+                {tf(locale, 'acct_joined', { date: new Date(u.createdAt).toLocaleDateString() })}
               </div>
             </div>
           </div>
@@ -81,7 +85,7 @@ export function AccountPage() {
                 className="inline-flex h-9 items-center gap-2 rounded-full bg-[#1A73E8] px-3.5 text-xs font-medium text-white hover:bg-[#1558D6]"
               >
                 <ShieldCheck className="h-4 w-4" strokeWidth={1.5} />
-                Admin Console
+                {t(locale, 'acct_adminConsole')}
               </Link>
             )}
             <Link
@@ -89,21 +93,21 @@ export function AccountPage() {
               className="inline-flex h-9 items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent-ink)]"
             >
               <Store className="h-4 w-4 text-[var(--accent-ink)]" strokeWidth={1.5} />
-              {isSellerUser(u) ? 'Merchant Studio' : 'Sell on App'}
+              {isSellerUser(u) ? t(locale, 'acct_merchantStudio') : t(locale, 'acct_sellOnApp')}
             </Link>
             <Link
               to="/saved"
               className="inline-flex h-9 items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
             >
               <Heart className="h-4 w-4 text-rose-500" strokeWidth={1.5} />
-              Saved
+              {t(locale, 'acct_saved')}
             </Link>
             <Link
               to="/settings"
               className="inline-flex h-9 items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
             >
               <Sliders className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
-              App settings
+              {t(locale, 'acct_appSettings')}
             </Link>
             <button
               type="button"
@@ -111,7 +115,7 @@ export function AccountPage() {
               className="inline-flex h-9 items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400"
             >
               <LogOut className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
-              Sign out
+              {t(locale, 'signOut')}
             </button>
           </div>
         </div>
@@ -119,19 +123,19 @@ export function AccountPage() {
         {/* Status counters */}
         <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[var(--border-hairline)] pt-4 sm:grid-cols-4">
           <div className="rounded-lg bg-[var(--bg-raised)]/70 px-3 py-2.5">
-            <div className="text-xs font-medium text-[var(--text-muted)]">Price alerts</div>
+            <div className="text-xs font-medium text-[var(--text-muted)]">{t(locale, 'acct_priceAlerts')}</div>
             <div className="tabular mt-0.5 text-lg font-medium text-[var(--text-primary)]">{a.alerts.data?.data.length ?? 0}</div>
           </div>
           <div className="rounded-lg bg-[var(--bg-raised)]/70 px-3 py-2.5">
-            <div className="text-xs font-medium text-[var(--text-muted)]">Saved places</div>
+            <div className="text-xs font-medium text-[var(--text-muted)]">{t(locale, 'acct_savedPlaces')}</div>
             <div className="tabular mt-0.5 text-lg font-medium text-[var(--text-primary)]">{a.locations.data?.data.length ?? 0}</div>
           </div>
           <div className="rounded-lg bg-[var(--bg-raised)]/70 px-3 py-2.5">
-            <div className="text-xs font-medium text-[var(--text-muted)]">Active devices</div>
+            <div className="text-xs font-medium text-[var(--text-muted)]">{t(locale, 'acct_activeDevices')}</div>
             <div className="tabular mt-0.5 text-lg font-medium text-[var(--text-primary)]">{a.sessions.data?.data.length ?? 1}</div>
           </div>
           <div className="rounded-lg bg-[var(--bg-raised)]/70 px-3 py-2.5">
-            <div className="text-xs font-medium text-[var(--text-muted)]">Shop teams</div>
+            <div className="text-xs font-medium text-[var(--text-muted)]">{t(locale, 'acct_shopTeams')}</div>
             <div className="tabular mt-0.5 text-lg font-medium text-[var(--text-primary)]">{u.memberships.length}</div>
           </div>
         </div>
@@ -141,9 +145,9 @@ export function AccountPage() {
       <div className="no-scrollbar flex gap-1 overflow-x-auto whitespace-nowrap border-b border-[var(--border-hairline)] text-xs font-medium">
         {(
           [
-            ['profile', 'Profile & Contact', UserIcon],
-            ['security', 'Security & Devices', Shield],
-            ['activity', 'Places & Alerts', Bell],
+            ['profile', t(locale, 'acct_tabProfile'), UserIcon],
+            ['security', t(locale, 'acct_tabSecurity'), Shield],
+            ['activity', t(locale, 'acct_tabActivity'), Bell],
           ] as const
         ).map(([key, label, Icon]) => (
           <button
@@ -166,17 +170,17 @@ export function AccountPage() {
       {tab === 'profile' && (
         <div className="space-y-5">
           <section className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
-            <h2 className="text-sm font-medium text-[var(--text-primary)]">Profile details</h2>
+            <h2 className="text-sm font-medium text-[var(--text-primary)]">{t(locale, 'acct_profileDetails')}</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[var(--text-secondary)]">Display name</label>
+                <label className="block text-xs font-medium text-[var(--text-secondary)]">{t(locale, 'acct_displayName')}</label>
                 <input
                   value={a.displayName}
                   onChange={(e) => a.setDisplayName(e.target.value)}
                   className="h-10 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:bg-[var(--bg-card)] focus:outline-none"
                 />
               </div>
-              <ImagePicker value={a.avatar} onChange={a.setAvatar} label="Update avatar photo" />
+              <ImagePicker value={a.avatar} onChange={a.setAvatar} label={t(locale, 'acct_updateAvatar')} />
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -186,7 +190,7 @@ export function AccountPage() {
                 onClick={() => a.saveProfile.mutate(undefined)}
                 className="h-9 rounded-lg bg-[var(--text-primary)] px-4 text-xs font-medium text-[var(--bg-card)] hover:opacity-90 disabled:opacity-50"
               >
-                {a.saveProfile.isPending ? 'Saving…' : 'Save changes'}
+                {a.saveProfile.isPending ? t(locale, 'acct_saving') : t(locale, 'acct_saveChanges')}
               </button>
               {u.avatarUrl && (
                 <button
@@ -195,7 +199,7 @@ export function AccountPage() {
                   onClick={() => a.saveProfile.mutate({ removeAvatar: true })}
                   className="h-9 rounded-lg border border-[var(--border-hairline)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-raised)]"
                 >
-                  Remove avatar
+                  {t(locale, 'acct_removeAvatar')}
                 </button>
               )}
               {a.profileMsg && (
@@ -215,10 +219,10 @@ export function AccountPage() {
               <div className="flex items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
                   <Store className="h-4 w-4 text-[var(--accent-ink)]" strokeWidth={1.5} />
-                  Shop memberships
+                  {t(locale, 'acct_shopMemberships')}
                 </h2>
                 <Link to="/merchant" className="text-xs font-medium text-[var(--accent-ink)] hover:underline">
-                  Open merchant center
+                  {t(locale, 'acct_openMerchant')}
                 </Link>
               </div>
               <ul className="divide-y divide-[var(--border-hairline)]">
@@ -227,7 +231,8 @@ export function AccountPage() {
                     <div className="min-w-0">
                       <div className="truncate font-medium text-[var(--text-primary)]">{m.merchant.businessName}</div>
                       <div className="text-xs text-[var(--text-muted)]">
-                        Role: {m.role} · {m.allBranches ? 'All branches' : `${m.branchAccess.length} branch(es)`}
+                        {tf(locale, 'acct_roleLine', { role: m.role })} ·{' '}
+                        {m.allBranches ? t(locale, 'acct_allBranches') : tf(locale, 'acct_branchCount', { n: m.branchAccess.length })}
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
@@ -238,14 +243,14 @@ export function AccountPage() {
                             onClick={() => void api(`/staff-invites/${m.id}/accept`, { method: 'POST', body: {} }).then(a.refreshUser)}
                             className="h-8 rounded-lg bg-[#1A73E8] px-3 text-xs font-medium text-white hover:bg-[#1558D6]"
                           >
-                            Accept
+                            {t(locale, 'acct_accept')}
                           </button>
                           <button
                             type="button"
                             onClick={() => void api(`/staff-invites/${m.id}/decline`, { method: 'POST', body: {} }).then(a.refreshUser)}
                             className="h-8 rounded-lg border border-[var(--border-hairline)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-raised)]"
                           >
-                            Decline
+                            {t(locale, 'acct_decline')}
                           </button>
                         </>
                       ) : (
@@ -299,9 +304,9 @@ export function AccountPage() {
 
       <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
         <MapPin className="h-4 w-4" strokeWidth={1.5} />
-        Need theme, language, or currency options? Visit{' '}
+        {t(locale, 'acct_settingsHint')}{' '}
         <Link to="/settings" className="font-medium text-[var(--accent-ink)] hover:underline">
-          Settings
+          {t(locale, 'settings')}
         </Link>
       </div>
     </div>

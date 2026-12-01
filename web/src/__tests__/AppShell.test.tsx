@@ -9,6 +9,10 @@ vi.mock('../components/NotificationBell', () => ({
   NotificationBell: () => <div data-testid="notification-bell" />,
 }));
 
+vi.mock('../components/OfflineBanner', () => ({
+  OfflineBanner: () => null,
+}));
+
 vi.mock('../components/ShellControls', () => ({
   BrandMarkLink: ({ badge }: { badge?: string }) => <span data-testid="brand-mark">{badge ?? 'Brand'}</span>,
   ThemeToggleButton: () => <button type="button">Theme</button>,

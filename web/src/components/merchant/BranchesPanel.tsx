@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Clock, Compass, ExternalLink, Image as ImageIcon, MapPin, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { Check, Clock, Compass, Copy, ExternalLink, Image as ImageIcon, MapPin, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { api, ApiError } from '../../lib/api';
+import { t } from '../../lib/i18n';
 import { ImagePicker } from '../ImagePicker';
 import { LocationPickerMap } from './LocationPickerMap';
 import type { BranchDetail, MerchantBranch } from '../../types/api';
@@ -42,7 +44,9 @@ interface BranchesPanelProps {
 }
 
 export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelProps) {
+  const { locale } = useAuth();
   const queryClient = useQueryClient();
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState('');
   const [addressLine, setAddressLine] = useState('');
@@ -60,6 +64,8 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
   const [editName, setEditName] = useState('');
   const [editAddress, setEditAddress] = useState('');
   const [editPhone, setEditPhone] = useState('');
+  const [editTelegram, setEditTelegram] = useState('');
+  const [editKhqr, setEditKhqr] = useState('');
   const [editDelivery, setEditDelivery] = useState(true);
   const [editPickup, setEditPickup] = useState(true);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -155,6 +161,8 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
           name: editName.trim() || undefined,
           addressLine: editAddress.trim() || undefined,
           phone: editPhone.trim() || null,
+          telegramHandle: editTelegram.trim() || null,
+          khqrPayload: editKhqr.trim() || null,
           deliveryEnabled: editDelivery,
           pickupEnabled: editPickup,
         },
@@ -488,9 +496,13 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                       setEditName(b.name);
                       setEditAddress(b.addressLine);
                       setEditPhone('');
+                      setEditTelegram('');
+                      setEditKhqr('');
                       try {
                         const det = await api<BranchDetail>(`/branches/${b.slug}`);
                         setEditPhone(det.phone ?? '');
+                        setEditTelegram(det.telegramHandle ?? '');
+                        setEditKhqr(det.khqrPayload ?? '');
                         setEditDelivery(det.deliveryEnabled);
                         setEditPickup(det.pickupEnabled);
                       } catch {
@@ -511,6 +523,28 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                       {b.status === 'ACTIVE' ? 'Pause' : 'Activate'}
                     </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const url = `${window.location.origin}/branches/${b.slug}`;
+                      try {
+                        await navigator.clipboard.writeText(url);
+                        setCopiedId(b.id);
+                        onToast(t(locale, 'mMenuLinkCopied'));
+                        setTimeout(() => setCopiedId((prev) => (prev === b.id ? null : prev)), 2000);
+                      } catch {
+                        onToast(url);
+                      }
+                    }}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-hairline)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
+                  >
+                    {copiedId === b.id ? (
+                      <Check className="h-3.5 w-3.5 text-[var(--accent-ink)]" strokeWidth={1.75} />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    )}
+                    {t(locale, 'mCopyMenuLink')}
+                  </button>
                   <Link
                     to={`/branches/${b.slug}`}
                     className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-hairline)] px-2.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
@@ -575,7 +609,24 @@ export function BranchesPanel({ merchantId, branches, onToast }: BranchesPanelPr
                       placeholder="Phone (optional)"
                       className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--text-primary)]"
                     />
+                    <input
+                      value={editTelegram}
+                      onChange={(e) => setEditTelegram(e.target.value)}
+                      placeholder="Telegram handle (optional)"
+                      className="h-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--text-primary)]"
+                    />
                   </div>
+                  <label className="block space-y-1 text-xs text-[var(--text-secondary)]">
+                    <span>KHQR code text (optional). Copy it from your ABA, ACLEDA or Bakong app so customers can pay by scanning.</span>
+                    <textarea
+                      value={editKhqr}
+                      onChange={(e) => setEditKhqr(e.target.value)}
+                      rows={2}
+                      spellCheck={false}
+                      placeholder="000201010211..."
+                      className="tabular w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
+                    />
+                  </label>
                   <div className="flex flex-wrap gap-4 text-xs text-[var(--text-secondary)]">
                     <label className="flex cursor-pointer items-center gap-1.5">
                       <input

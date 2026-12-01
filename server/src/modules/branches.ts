@@ -5,6 +5,7 @@ import { badRequest, forbidden, notFound } from '../lib/errors';
 import { idParam, newestFirst, parse, phoneSchema, uniqueSlug } from '../lib/http';
 import { isOpenAt, latSchema, likePattern, lngSchema, point } from '../lib/geo';
 import { assertBranch, assertMerchant, canUseBranch, getMembership, publicBranchWhere } from '../lib/access';
+import { isValidKhqr } from '../lib/khqr';
 import { activePromotionWhere } from '../lib/money';
 import { prisma } from '../lib/prisma';
 import { optionalAuth, requireAuth } from '../middleware/auth';
@@ -136,6 +137,12 @@ const branchShape = {
     .string()
     .transform((s) => s.replace(/^@/, ''))
     .pipe(z.string().regex(/^[A-Za-z][A-Za-z0-9_]{4,31}$/))
+    .nullable()
+    .optional(),
+  khqrPayload: z
+    .string()
+    .trim()
+    .refine(isValidKhqr, 'Not a valid KHQR code. Copy the full QR text from your banking app.')
     .nullable()
     .optional(),
   provinceId: z.uuid(),

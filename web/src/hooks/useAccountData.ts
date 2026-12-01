@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { api, ApiError, clearAuthTokens } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
+import { t } from '../lib/i18n';
 import type { SavedLocation, SessionItem, StockAlertItem } from '../types/api';
 
 export interface AvatarRef {
@@ -11,7 +12,7 @@ export interface AvatarRef {
 }
 
 export function useAccountData() {
-  const { user, loading, logout, refreshUser } = useAuth();
+  const { user, loading, logout, refreshUser, locale } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
@@ -58,10 +59,10 @@ export function useAccountData() {
       setDraftName(null);
       setAvatar(null);
       setProfileErr('');
-      setProfileMsg('Profile updated');
+      setProfileMsg(t(locale, 'acct_profileUpdated'));
       setTimeout(() => setProfileMsg(''), 2500);
     },
-    onError: (err) => setProfileErr(err instanceof ApiError ? err.message : 'Could not save profile'),
+    onError: (err) => setProfileErr(err instanceof ApiError ? err.message : t(locale, 'acct_profileSaveFail')),
   });
 
   const addLocation = useMutation({
@@ -72,7 +73,7 @@ export function useAccountData() {
       setLocError('');
       queryClient.invalidateQueries({ queryKey: ['me', 'locations'] });
     },
-    onError: (err) => setLocError(err instanceof ApiError ? err.message : 'Could not save location'),
+    onError: (err) => setLocError(err instanceof ApiError ? err.message : t(locale, 'acct_locSaveFail')),
   });
 
   const setDefaultLocation = useMutation({
@@ -119,12 +120,12 @@ export function useAccountData() {
     if (!locLabel.trim()) return;
     setLocError('');
     if (!navigator.geolocation) {
-      setLocError('GPS is not supported in this browser.');
+      setLocError(t(locale, 'acct_gpsUnsupported'));
       return;
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => addLocation.mutate({ label: locLabel.trim(), latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
-      () => setLocError('Location permission denied. Enable location access in your browser and try again.'),
+      () => setLocError(t(locale, 'acct_locDenied')),
       { timeout: 10_000 },
     );
   };

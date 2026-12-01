@@ -38,7 +38,10 @@ export function formatMinuteOfDay(minute: number): string {
 export function stockLabel(status: StockStatus, locale: Locale = 'EN'): { text: string; className: string } {
   switch (status) {
     case 'IN_STOCK':
-      return { text: t(locale, 'prod_stockIn'), className: 'bg-emerald-600/10 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300' };
+      return {
+        text: t(locale, 'prod_stockIn'),
+        className: 'bg-emerald-600/10 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
+      };
     case 'LOW_STOCK':
       return { text: t(locale, 'prod_stockLow'), className: 'bg-amber-600/10 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300' };
     case 'OUT_OF_STOCK':

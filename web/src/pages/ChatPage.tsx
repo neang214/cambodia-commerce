@@ -27,13 +27,14 @@ import { filterChatRooms, getRoomDisplayTitle, isMerchantRoom, type ChatFilter }
 import { getSocket } from '../lib/socket';
 import { useAuth } from '../context/AuthContext';
 import { formatPrimaryPrice } from '../lib/format';
-import { localizedName } from '../lib/i18n';
+import { localizedName, t, tf } from '../lib/i18n';
 import { ReportModal } from '../components/ReportModal';
 import type { BranchListingItem, ChatMessage, ChatRoom } from '../types/api';
 
 const QUICK_REACTIONS = ['👍', '❤️', '🙏', '🔥'];
 
 function ChatAttachment({ mediaId, mimeType, kind }: { mediaId: string; mimeType?: string; kind: string }) {
+  const { locale } = useAuth();
   const signed = useQuery({
     queryKey: ['media', 'signed', mediaId],
     queryFn: () => api<{ url: string }>(`/media/${mediaId}/url`),
@@ -50,7 +51,7 @@ function ChatAttachment({ mediaId, mimeType, kind }: { mediaId: string; mimeType
         className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
       >
         <FileText className="h-4 w-4 text-[var(--accent-ink)]" strokeWidth={1.5} />
-        Open {kind === 'RECEIPT' ? 'receipt PDF' : 'document'}
+        {kind === 'RECEIPT' ? t(locale, 'chat_openReceiptPdf') : t(locale, 'chat_openDocument')}
       </a>
     );
   }
@@ -59,10 +60,14 @@ function ChatAttachment({ mediaId, mimeType, kind }: { mediaId: string; mimeType
       {kind === 'RECEIPT' && (
         <span className="mb-1 inline-flex items-center gap-1 rounded bg-black/25 px-1.5 py-0.5 text-[11px] font-medium">
           <Receipt className="h-3 w-3" strokeWidth={1.5} />
-          Receipt
+          {t(locale, 'chat_receipt')}
         </span>
       )}
-      <img src={signed.data.url} alt={kind === 'RECEIPT' ? 'Receipt' : 'Attachment'} className="max-h-56 rounded-lg object-cover" />
+      <img
+        src={signed.data.url}
+        alt={kind === 'RECEIPT' ? t(locale, 'chat_receipt') : t(locale, 'chat_attachment')}
+        className="max-h-56 rounded-lg object-cover"
+      />
     </a>
   );
 }
@@ -171,7 +176,7 @@ export function ChatPage() {
       setEditDraft('');
       void queryClient.invalidateQueries({ queryKey: ['chat', 'messages', activeRoomId] });
     },
-    onError: (err) => setSendError(err instanceof ApiError ? err.message : 'Could not edit message'),
+    onError: (err) => setSendError(err instanceof ApiError ? err.message : t(locale, 'chat_editFail')),
   });
 
   const deleteMessage = useMutation({
@@ -180,7 +185,7 @@ export function ChatPage() {
       void queryClient.invalidateQueries({ queryKey: ['chat', 'messages', activeRoomId] });
       void queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] });
     },
-    onError: (err) => setSendError(err instanceof ApiError ? err.message : 'Could not delete message'),
+    onError: (err) => setSendError(err instanceof ApiError ? err.message : t(locale, 'chat_deleteFail')),
   });
 
   const updateRoomFlags = useMutation({
@@ -188,7 +193,7 @@ export function ChatPage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] });
     },
-    onError: (err) => setSendError(err instanceof ApiError ? err.message : 'Could not update chat settings'),
+    onError: (err) => setSendError(err instanceof ApiError ? err.message : t(locale, 'chat_updateFail')),
   });
 
   if (loading) {
@@ -199,12 +204,12 @@ export function ChatPage() {
     return (
       <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-10 text-center">
         <MessageCircle className="mx-auto h-10 w-10 text-[var(--text-muted)]" strokeWidth={1.5} />
-        <p className="mt-3 text-sm text-[var(--text-muted)]">Sign in to view and send messages with shops</p>
+        <p className="mt-3 text-sm text-[var(--text-muted)]">{t(locale, 'chat_signInPrompt')}</p>
         <Link
           to="/auth"
           className="mt-4 inline-flex h-9 items-center rounded-lg bg-[#1A73E8] px-5 text-sm font-medium text-white hover:bg-[#1558D6]"
         >
-          Sign in
+          {t(locale, 'signIn')}
         </Link>
       </div>
     );
@@ -228,7 +233,7 @@ export function ChatPage() {
         await new Promise<void>((resolve, reject) => {
           socket.emit('message:send', wire, (reply: { ok: boolean; error?: { message: string } }) => {
             if (reply?.ok) resolve();
-            else reject(new Error(reply?.error?.message ?? 'Failed to send message'));
+            else reject(new Error(reply?.error?.message ?? t(locale, 'chat_sendFail')));
           });
         });
       } else {
@@ -242,7 +247,7 @@ export function ChatPage() {
       void queryClient.invalidateQueries({ queryKey: ['chat', 'messages', activeRoomId] });
       void queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] });
     } catch (err) {
-      setSendError(err instanceof ApiError || err instanceof Error ? err.message : 'Failed to send message');
+      setSendError(err instanceof ApiError || err instanceof Error ? err.message : t(locale, 'chat_sendFail'));
     } finally {
       setSending(false);
     }
@@ -275,7 +280,7 @@ export function ChatPage() {
         ...(replyTo ? { replyToId: replyTo.id } : {}),
       });
     } catch (err) {
-      setSendError(err instanceof ApiError || err instanceof Error ? err.message : 'Could not upload file');
+      setSendError(err instanceof ApiError || err instanceof Error ? err.message : t(locale, 'chat_uploadFail'));
       setSending(false);
     }
   };
@@ -317,7 +322,7 @@ export function ChatPage() {
         <aside className={`flex min-h-0 flex-col border-[var(--border-hairline)] md:border-r ${activeRoomId ? 'hidden md:flex' : 'flex'}`}>
           <div className="shrink-0 space-y-2.5 border-b border-[var(--border-hairline)] bg-[var(--bg-card)] px-4 pt-3.5 pb-3">
             <div className="flex items-center justify-between gap-2">
-              <h1 className="text-base font-semibold tracking-tight text-[var(--text-primary)]">Conversations</h1>
+              <h1 className="text-base font-semibold tracking-tight text-[var(--text-primary)]">{t(locale, 'chat_conversations')}</h1>
               {totalUnreadCount > 0 && (
                 <span className="tabular rounded-full bg-[#1A73E8] px-2 py-0.5 text-[11px] font-medium text-white">{totalUnreadCount}</span>
               )}
@@ -330,20 +335,20 @@ export function ChatPage() {
               />
               <input
                 type="search"
-                aria-label="Search conversations"
+                aria-label={t(locale, 'chat_searchAria')}
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
                   clearBranchFilter();
                 }}
-                placeholder={hasMerchantChats ? 'Search users, shops, or messages…' : 'Search shops or messages…'}
+                placeholder={hasMerchantChats ? t(locale, 'chat_searchPlaceholderMerchant') : t(locale, 'chat_searchPlaceholderBuyer')}
                 className="h-9 w-full rounded-full border border-[var(--border-hairline)] bg-[var(--bg-raised)] pr-8 pl-9 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:bg-[var(--bg-card)] focus:outline-none"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  aria-label="Clear search"
+                  aria-label={t(locale, 'chat_clearSearch')}
                   className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-0.5 text-[var(--text-muted)] hover:bg-[var(--bg-card)] hover:text-[var(--text-primary)]"
                 >
                   <X className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -352,12 +357,12 @@ export function ChatPage() {
             </div>
 
             {hasMerchantChats && (
-              <div className="flex items-center gap-1.5" role="tablist" aria-label="Conversation filter">
+              <div className="flex items-center gap-1.5" role="tablist" aria-label={t(locale, 'chat_filterAria')}>
                 {(
                   [
-                    { key: 'all', label: 'All' },
-                    { key: 'buying', label: 'Buying' },
-                    { key: 'shop', label: 'Customers', badge: shopUnreadCount },
+                    { key: 'all', label: t(locale, 'chat_filterAll') },
+                    { key: 'buying', label: t(locale, 'chat_filterBuying') },
+                    { key: 'shop', label: t(locale, 'chat_filterCustomers'), badge: shopUnreadCount },
                   ] as const
                 ).map((tab) => {
                   const active = roomFilter === tab.key && !selectedBranchId;
@@ -392,7 +397,7 @@ export function ChatPage() {
 
           <div className="min-h-0 flex-1 overflow-y-auto">
             {rooms.isError ? (
-              <div className="p-4 text-xs text-rose-600 dark:text-rose-400">Could not load conversations</div>
+              <div className="p-4 text-xs text-rose-600 dark:text-rose-400">{t(locale, 'chat_loadError')}</div>
             ) : rooms.isLoading ? (
               <div className="space-y-2 p-3">
                 {[1, 2, 3].map((i) => (
@@ -402,10 +407,10 @@ export function ChatPage() {
             ) : !visibleRooms.length ? (
               <div className="p-6 text-center text-xs text-[var(--text-muted)]">
                 {searchQuery.trim()
-                  ? 'No matching conversations found'
+                  ? t(locale, 'chat_noMatches')
                   : allRooms.length > 0
-                    ? 'No conversations in this filter'
-                    : 'No chats yet. Open any shop or product page to start one'}
+                    ? t(locale, 'chat_noneInFilter')
+                    : t(locale, 'chat_empty')}
               </div>
             ) : (
               visibleRooms.map((room) => {
@@ -443,7 +448,9 @@ export function ChatPage() {
                           </span>
                         )}
                       </div>
-                      <div className="truncate text-xs text-[var(--text-muted)]">{room.lastMessagePreview ?? 'No messages yet'}</div>
+                      <div className="truncate text-xs text-[var(--text-muted)]">
+                        {room.lastMessagePreview ?? t(locale, 'chat_noMessages')}
+                      </div>
                     </div>
                     {unread > 0 && (
                       <span className="tabular shrink-0 rounded-full bg-[#1A73E8] px-2 py-0.5 text-xs font-medium text-white">
@@ -459,7 +466,7 @@ export function ChatPage() {
 
         <section className={`relative flex min-h-0 flex-col ${activeRoomId ? 'flex' : 'hidden md:flex'}`}>
           {!activeRoomId ? (
-            <div className="flex flex-1 items-center justify-center text-sm text-[var(--text-muted)]">Select a conversation</div>
+            <div className="flex flex-1 items-center justify-center text-sm text-[var(--text-muted)]">{t(locale, 'chat_select')}</div>
           ) : (
             <>
               <div className="flex shrink-0 items-center gap-2 border-b border-[var(--border-hairline)] px-4 py-3">
@@ -469,14 +476,16 @@ export function ChatPage() {
                   className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-raised)] md:hidden"
                 >
                   <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
-                  Back
+                  {t(locale, 'chat_back')}
                 </button>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold text-[var(--text-primary)]">
-                    {activeRoom ? getRoomDisplayTitle(activeRoom, user.id, locale) : 'Chat'}
+                    {activeRoom ? getRoomDisplayTitle(activeRoom, user.id, locale) : t(locale, 'chat')}
                   </div>
                   {activeIsMerchant && activeBranchTitle && (
-                    <div className="truncate text-[11px] text-[var(--text-muted)]">Customer · {activeBranchTitle}</div>
+                    <div className="truncate text-[11px] text-[var(--text-muted)]">
+                      {tf(locale, 'chat_customerIn', { shop: activeBranchTitle })}
+                    </div>
                   )}
                 </div>
                 {activeRoom && (
@@ -485,8 +494,8 @@ export function ChatPage() {
                       type="button"
                       disabled={updateRoomFlags.isPending}
                       onClick={() => updateRoomFlags.mutate({ muted: !isMuted })}
-                      title={isMuted ? 'Unmute notifications' : 'Mute notifications'}
-                      aria-label={isMuted ? 'Unmute notifications' : 'Mute notifications'}
+                      title={isMuted ? t(locale, 'chat_unmute') : t(locale, 'chat_mute')}
+                      aria-label={isMuted ? t(locale, 'chat_unmute') : t(locale, 'chat_mute')}
                       className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors ${
                         isMuted
                           ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
@@ -503,8 +512,8 @@ export function ChatPage() {
                       type="button"
                       disabled={updateRoomFlags.isPending}
                       onClick={() => updateRoomFlags.mutate({ blocked: !isBlockedByMe })}
-                      title={isBlockedByMe ? 'Unblock conversation' : 'Block conversation'}
-                      aria-label={isBlockedByMe ? 'Unblock conversation' : 'Block conversation'}
+                      title={isBlockedByMe ? t(locale, 'chat_unblock') : t(locale, 'chat_block')}
+                      aria-label={isBlockedByMe ? t(locale, 'chat_unblock') : t(locale, 'chat_block')}
                       className={`inline-flex h-8 w-8 items-center justify-center rounded-full border transition-colors ${
                         isBlockedByMe
                           ? 'border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-400'
@@ -519,11 +528,11 @@ export function ChatPage() {
                         setReportTarget(
                           activeIsMerchant && activeRoom.buyer
                             ? { type: 'USER', id: activeRoom.buyer.id, name: activeRoom.buyer.displayName }
-                            : { type: 'BRANCH', id: activeRoom.branchId, name: activeBranchTitle || 'Shop' },
+                            : { type: 'BRANCH', id: activeRoom.branchId, name: activeBranchTitle || t(locale, 'chat_shop') },
                         )
                       }
-                      title="Report conversation"
-                      aria-label="Report conversation"
+                      title={t(locale, 'chat_report')}
+                      aria-label={t(locale, 'chat_report')}
                       className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-hairline)] text-[var(--text-muted)] transition-colors hover:bg-rose-500/10 hover:text-rose-500"
                     >
                       <Flag className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -562,12 +571,12 @@ export function ChatPage() {
                                 : 'border-[var(--accent)] bg-[var(--bg-card)] text-[var(--text-muted)]'
                             }`}
                           >
-                            {m.replyTo.deletedAt ? 'Deleted message' : (m.replyTo.body ?? `[${m.replyTo.type}]`)}
+                            {m.replyTo.deletedAt ? t(locale, 'chat_deletedMessage') : (m.replyTo.body ?? `[${m.replyTo.type}]`)}
                           </div>
                         )}
 
                         {m.deletedAt ? (
-                          <span className="opacity-70">Message deleted</span>
+                          <span className="opacity-70">{t(locale, 'chat_messageDeleted')}</span>
                         ) : editingMsgId === m.id ? (
                           <div className="flex items-center gap-1.5">
                             <input
@@ -579,7 +588,7 @@ export function ChatPage() {
                               type="button"
                               onClick={() => editDraft.trim() && editMessage.mutate({ messageId: m.id, body: editDraft.trim() })}
                               className="rounded bg-white/20 p-1 hover:bg-white/30"
-                              aria-label="Save edit"
+                              aria-label={t(locale, 'chat_saveEdit')}
                             >
                               <Check className="h-4 w-4" strokeWidth={1.5} />
                             </button>
@@ -587,7 +596,7 @@ export function ChatPage() {
                               type="button"
                               onClick={() => setEditingMsgId(null)}
                               className="rounded bg-white/20 p-1 hover:bg-white/30"
-                              aria-label="Cancel edit"
+                              aria-label={t(locale, 'chat_cancelEdit')}
                             >
                               <X className="h-4 w-4" strokeWidth={1.5} />
                             </button>
@@ -624,9 +633,9 @@ export function ChatPage() {
                             {!m.body && !m.attachments?.length && !m.listingSnapshot && <span>[{m.type}]</span>}
                             {(m.editedAt || (mine && m.readAt)) && (
                               <div className="flex items-center justify-end gap-1.5 text-[11px] opacity-75">
-                                {m.editedAt && <span>(edited)</span>}
+                                {m.editedAt && <span>{t(locale, 'chat_edited')}</span>}
                                 {mine && m.readAt && (
-                                  <span className="inline-flex items-center gap-0.5" title="Read">
+                                  <span className="inline-flex items-center gap-0.5" title={t(locale, 'chat_read')}>
                                     <CheckCheck className="h-3 w-3" strokeWidth={1.75} />
                                   </span>
                                 )}
@@ -663,7 +672,7 @@ export function ChatPage() {
                                   type="button"
                                   onClick={() => toggleReaction.mutate({ messageId: m.id, emoji, active: already })}
                                   className="rounded px-1 text-xs hover:bg-[var(--bg-raised)]"
-                                  title={`React ${emoji}`}
+                                  title={tf(locale, 'chat_react', { emoji })}
                                 >
                                   {emoji}
                                 </button>
@@ -673,7 +682,7 @@ export function ChatPage() {
                               type="button"
                               onClick={() => setReplyTo(m)}
                               className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
-                              title="Reply"
+                              title={t(locale, 'chat_reply')}
                             >
                               <Reply className="h-3.5 w-3.5" strokeWidth={1.5} />
                             </button>
@@ -685,7 +694,7 @@ export function ChatPage() {
                                   setEditDraft(m.body ?? '');
                                 }}
                                 className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--text-primary)]"
-                                title="Edit message"
+                                title={t(locale, 'chat_editMessage')}
                               >
                                 <Pencil className="h-3.5 w-3.5" strokeWidth={1.5} />
                               </button>
@@ -695,7 +704,7 @@ export function ChatPage() {
                                 type="button"
                                 onClick={() => deleteMessage.mutate(m.id)}
                                 className="rounded p-1 text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-rose-500"
-                                title="Delete message"
+                                title={t(locale, 'chat_deleteMessage')}
                               >
                                 <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                               </button>
@@ -703,9 +712,9 @@ export function ChatPage() {
                             {!mine && (
                               <button
                                 type="button"
-                                onClick={() => setReportTarget({ type: 'MESSAGE', id: m.id, name: 'this message' })}
+                                onClick={() => setReportTarget({ type: 'MESSAGE', id: m.id, name: t(locale, 'chat_thisMessage') })}
                                 className="rounded p-1 text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-rose-500"
-                                title="Report message"
+                                title={t(locale, 'chat_reportMessage')}
                               >
                                 <Flag className="h-3.5 w-3.5" strokeWidth={1.5} />
                               </button>
@@ -722,7 +731,7 @@ export function ChatPage() {
               {showProductPicker && activeRoom && (
                 <div className="max-h-52 shrink-0 overflow-y-auto border-t border-[var(--border-hairline)] bg-[var(--bg-raised)]/50 p-3">
                   <div className="mb-2 flex items-center justify-between text-xs font-medium text-[var(--text-primary)]">
-                    <span>Share a product from this shop</span>
+                    <span>{t(locale, 'chat_shareProduct')}</span>
                     <button
                       type="button"
                       onClick={() => setShowProductPicker(false)}
@@ -732,9 +741,9 @@ export function ChatPage() {
                     </button>
                   </div>
                   {branchListings.isLoading ? (
-                    <div className="text-xs text-[var(--text-muted)]">Loading catalog…</div>
+                    <div className="text-xs text-[var(--text-muted)]">{t(locale, 'chat_loadingCatalog')}</div>
                   ) : !branchListings.data?.data.length ? (
-                    <div className="text-xs text-[var(--text-muted)]">No active listings found for this shop</div>
+                    <div className="text-xs text-[var(--text-muted)]">{t(locale, 'chat_noListings')}</div>
                   ) : (
                     <div className="grid gap-2 sm:grid-cols-2">
                       {branchListings.data.data.map((item) => (
@@ -768,7 +777,8 @@ export function ChatPage() {
               {replyTo && (
                 <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--border-hairline)] bg-[var(--bg-raised)]/60 px-3 py-2 text-xs text-[var(--text-secondary)]">
                   <span className="truncate">
-                    Replying to: <span className="font-medium text-[var(--text-primary)]">{replyTo.body ?? `[${replyTo.type}]`}</span>
+                    {t(locale, 'chat_replyingTo')}{' '}
+                    <span className="font-medium text-[var(--text-primary)]">{replyTo.body ?? `[${replyTo.type}]`}</span>
                   </span>
                   <button
                     type="button"
@@ -789,14 +799,14 @@ export function ChatPage() {
 
               {isRoomBlocked ? (
                 <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[var(--border-hairline)] bg-[var(--bg-raised)]/60 px-4 py-3 text-xs text-[var(--text-muted)]">
-                  <span>{isBlockedByMe ? 'You blocked this conversation.' : 'Messages are disabled because this chat is blocked.'}</span>
+                  <span>{isBlockedByMe ? t(locale, 'chat_blockedByMe') : t(locale, 'chat_blockedOther')}</span>
                   {isBlockedByMe && (
                     <button
                       type="button"
                       onClick={() => updateRoomFlags.mutate({ blocked: false })}
                       className="rounded-full border border-[var(--border-hairline)] bg-[var(--bg-card)] px-3 py-1 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-raised)]"
                     >
-                      Unblock
+                      {t(locale, 'chat_unblockBtn')}
                     </button>
                   )}
                 </div>
@@ -807,7 +817,7 @@ export function ChatPage() {
                 >
                   <label
                     className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--border-hairline)] text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--accent-ink)]"
-                    title="Send photo"
+                    title={t(locale, 'chat_sendPhoto')}
                   >
                     <ImagePlus className="h-4 w-4" strokeWidth={1.5} />
                     <input
@@ -820,7 +830,7 @@ export function ChatPage() {
                   </label>
                   <label
                     className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--border-hairline)] text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--accent-ink)]"
-                    title="Send receipt (image or PDF)"
+                    title={t(locale, 'chat_sendReceipt')}
                   >
                     <Receipt className="h-4 w-4" strokeWidth={1.5} />
                     <input
@@ -839,14 +849,14 @@ export function ChatPage() {
                         ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]'
                         : 'border-[var(--border-hairline)] text-[var(--text-muted)] hover:bg-[var(--bg-raised)] hover:text-[var(--accent-ink)]'
                     }`}
-                    title="Share product listing"
+                    title={t(locale, 'chat_shareListing')}
                   >
                     <Tag className="h-4 w-4" strokeWidth={1.5} />
                   </button>
                   <input
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
-                    placeholder="Write a message"
+                    placeholder={t(locale, 'chat_writeMessage')}
                     className="h-9 min-w-0 flex-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-4 text-sm text-[var(--text-primary)] focus:border-[var(--accent)] focus:bg-[var(--bg-card)] focus:outline-none"
                   />
                   <button
@@ -855,7 +865,7 @@ export function ChatPage() {
                     className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#1A73E8] px-4 text-sm font-medium text-white hover:bg-[#1558D6] disabled:opacity-50"
                   >
                     <Send className="h-4 w-4" strokeWidth={1.5} />
-                    Send
+                    {t(locale, 'chat_send')}
                   </button>
                 </form>
               )}

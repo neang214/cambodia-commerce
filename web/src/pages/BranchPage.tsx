@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  Check,
   Clock,
   Flag,
   Heart,
@@ -12,6 +13,7 @@ import {
   Phone,
   Reply,
   Send,
+  Share2,
   ShieldCheck,
   Star,
   Store,
@@ -26,6 +28,7 @@ import { localizedName, t } from '../lib/i18n';
 import { ImagePicker } from '../components/ImagePicker';
 import { PriceTag } from '../components/PriceTag';
 import { ReportModal } from '../components/ReportModal';
+import { ShopPayQr } from '../components/ShopPayQr';
 import type { BranchDetail, BranchListingItem, BranchPromotion, BranchReview, ChatRoom } from '../types/api';
 
 const DAYS = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -47,6 +50,7 @@ export function BranchPage() {
   const [reportTarget, setReportTarget] = useState<{ type: 'BRANCH' | 'REVIEW'; id: string; name: string } | null>(null);
   const [replyingId, setReplyingId] = useState<string | null>(null);
   const [replyDraft, setReplyDraft] = useState('');
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const branch = useQuery({
     queryKey: ['branch', idOrSlug],
@@ -228,6 +232,7 @@ export function BranchPage() {
                   </span>
                 )}
               </div>
+              {b.khqrPayload && <ShopPayQr payload={b.khqrPayload} shopName={b.name} />}
             </div>
           </div>
 
@@ -249,6 +254,36 @@ export function BranchPage() {
                 title="Save shop"
               >
                 <Heart className={`h-4 w-4 ${isBranchSaved(b.id) ? 'fill-rose-500 text-rose-500' : ''}`} strokeWidth={1.5} />
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const url = window.location.href;
+                  if (navigator.share) {
+                    try {
+                      await navigator.share({ title: b.name, url });
+                      return;
+                    } catch {
+                      // Fall back to clipboard copy if user cancels or share fails.
+                    }
+                  }
+                  try {
+                    await navigator.clipboard.writeText(url);
+                    setCopiedLink(true);
+                    setTimeout(() => setCopiedLink(false), 2000);
+                  } catch {
+                    // Ignore clipboard failures in restricted contexts.
+                  }
+                }}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-card)] text-[var(--text-muted)] transition-colors hover:text-[var(--accent-ink)]"
+                aria-label={copiedLink ? t(locale, 'brLinkCopied') : t(locale, 'brShareShop')}
+                title={copiedLink ? t(locale, 'brLinkCopied') : t(locale, 'brShareShop')}
+              >
+                {copiedLink ? (
+                  <Check className="h-4 w-4 text-[var(--accent-ink)]" strokeWidth={1.75} />
+                ) : (
+                  <Share2 className="h-4 w-4" strokeWidth={1.5} />
+                )}
               </button>
               <button
                 type="button"

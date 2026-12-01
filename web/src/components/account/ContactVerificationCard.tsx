@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { CheckCircle2, Mail, Phone, ShieldAlert } from 'lucide-react';
 import { api, ApiError } from '../../lib/api';
+import { useAuth } from '../../context/AuthContext';
+import { t } from '../../lib/i18n';
 import type { User } from '../../types/api';
 
 interface ContactVerificationCardProps {
@@ -9,6 +11,7 @@ interface ContactVerificationCardProps {
 }
 
 export function ContactVerificationCard({ user, onUpdated }: ContactVerificationCardProps) {
+  const { locale } = useAuth();
   const [channel, setChannel] = useState<'phone' | 'email'>('email');
   const [value, setValue] = useState('');
   const [code, setCode] = useState('');
@@ -29,9 +32,9 @@ export function ContactVerificationCard({ user, onUpdated }: ContactVerification
         body: channel === 'phone' ? { phone: value.trim() } : { email: value.trim() },
       });
       setStep('verify');
-      setMsg('Verification code sent. Enter the 6-digit code below.');
+      setMsg(t(locale, 'acct_codeSent'));
     } catch (error) {
-      setErr(error instanceof ApiError ? error.message : 'Could not send verification code');
+      setErr(error instanceof ApiError ? error.message : t(locale, 'acct_codeSendFail'));
     } finally {
       setBusy(false);
     }
@@ -51,9 +54,9 @@ export function ContactVerificationCard({ user, onUpdated }: ContactVerification
       setStep('input');
       setValue('');
       setCode('');
-      setMsg(`${channel === 'phone' ? 'Phone number' : 'Email'} verified and saved.`);
+      setMsg(t(locale, channel === 'phone' ? 'acct_phoneVerifiedSaved' : 'acct_emailVerifiedSaved'));
     } catch (error) {
-      setErr(error instanceof ApiError ? error.message : 'Invalid or expired code');
+      setErr(error instanceof ApiError ? error.message : t(locale, 'acct_codeInvalid'));
     } finally {
       setBusy(false);
     }
@@ -61,16 +64,18 @@ export function ContactVerificationCard({ user, onUpdated }: ContactVerification
 
   return (
     <section className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-card)] p-5">
-      <h2 className="text-sm font-medium text-[var(--text-primary)]">Contact &amp; verification</h2>
+      <h2 className="text-sm font-medium text-[var(--text-primary)]">{t(locale, 'acct_contactTitle')}</h2>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)]/60 px-4 py-3">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)]">
               <Phone className="h-3.5 w-3.5" strokeWidth={1.5} />
-              Phone
+              {t(locale, 'acct_phone')}
             </div>
-            <div className="tabular truncate text-sm font-medium text-[var(--text-primary)]">{user.phone ?? 'Not linked'}</div>
+            <div className="tabular truncate text-sm font-medium text-[var(--text-primary)]">
+              {user.phone ?? t(locale, 'acct_notLinked')}
+            </div>
           </div>
           {user.phone && (
             <span
@@ -85,7 +90,7 @@ export function ContactVerificationCard({ user, onUpdated }: ContactVerification
               ) : (
                 <ShieldAlert className="h-3.5 w-3.5" strokeWidth={1.5} />
               )}
-              {user.phoneVerified ? 'Verified' : 'Unverified'}
+              {user.phoneVerified ? t(locale, 'acct_verified') : t(locale, 'acct_unverified')}
             </span>
           )}
         </div>
@@ -94,9 +99,9 @@ export function ContactVerificationCard({ user, onUpdated }: ContactVerification
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)]">
               <Mail className="h-3.5 w-3.5" strokeWidth={1.5} />
-              Email
+              {t(locale, 'acct_email')}
             </div>
-            <div className="truncate text-sm font-medium text-[var(--text-primary)]">{user.email ?? 'Not linked'}</div>
+            <div className="truncate text-sm font-medium text-[var(--text-primary)]">{user.email ?? t(locale, 'acct_notLinked')}</div>
           </div>
           {user.email && (
             <span
@@ -111,7 +116,7 @@ export function ContactVerificationCard({ user, onUpdated }: ContactVerification
               ) : (
                 <ShieldAlert className="h-3.5 w-3.5" strokeWidth={1.5} />
               )}
-              {user.emailVerified ? 'Verified' : 'Unverified'}
+              {user.emailVerified ? t(locale, 'acct_verified') : t(locale, 'acct_unverified')}
             </span>
           )}
         </div>
@@ -120,7 +125,7 @@ export function ContactVerificationCard({ user, onUpdated }: ContactVerification
       <form onSubmit={step === 'input' ? requestCode : verifyCode} className="space-y-3 border-t border-[var(--border-hairline)] pt-4">
         <div className="flex flex-wrap items-center gap-2">
           <select
-            aria-label="Contact type"
+            aria-label={t(locale, 'acct_contactType')}
             value={channel}
             disabled={step === 'verify'}
             onChange={(e) => {
@@ -131,8 +136,8 @@ export function ContactVerificationCard({ user, onUpdated }: ContactVerification
             }}
             className="h-9 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 text-xs font-medium text-[var(--text-primary)]"
           >
-            <option value="email">Add / change email</option>
-            <option value="phone">Add / change phone</option>
+            <option value="email">{t(locale, 'acct_addEmail')}</option>
+            <option value="phone">{t(locale, 'acct_addPhone')}</option>
           </select>
 
           <input
@@ -151,7 +156,7 @@ export function ContactVerificationCard({ user, onUpdated }: ContactVerification
               disabled={busy || !value.trim()}
               className="h-9 shrink-0 rounded-lg bg-[var(--text-primary)] px-4 text-xs font-medium text-[var(--bg-card)] hover:opacity-90 disabled:opacity-50"
             >
-              {busy ? 'Sending…' : 'Send code'}
+              {busy ? t(locale, 'acct_sending') : t(locale, 'acct_sendCode')}
             </button>
           ) : (
             <button
@@ -164,7 +169,7 @@ export function ContactVerificationCard({ user, onUpdated }: ContactVerification
               }}
               className="h-9 shrink-0 rounded-lg border border-[var(--border-hairline)] px-3 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-raised)]"
             >
-              Cancel
+              {t(locale, 'acct_cancel')}
             </button>
           )}
         </div>
@@ -176,7 +181,7 @@ export function ContactVerificationCard({ user, onUpdated }: ContactVerification
               maxLength={6}
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder="6-digit code"
+              placeholder={t(locale, 'acct_codePlaceholder')}
               className="tabular h-9 w-40 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)] px-3 text-sm tracking-widest text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
             />
             <button
@@ -184,7 +189,7 @@ export function ContactVerificationCard({ user, onUpdated }: ContactVerification
               disabled={busy || code.trim().length !== 6}
               className="h-9 rounded-lg bg-[#1A73E8] px-4 text-xs font-medium text-white hover:bg-[#1558D6] disabled:opacity-50"
             >
-              {busy ? 'Verifying…' : 'Verify & save'}
+              {busy ? t(locale, 'acct_verifying') : t(locale, 'acct_verifySave')}
             </button>
           </div>
         )}

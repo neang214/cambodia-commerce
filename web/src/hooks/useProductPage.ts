@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { api, ApiError } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
+import { t } from '../lib/i18n';
 import type { ChatRoom, PriceSnapshot, ProductDetail, ProductOffer } from '../types/api';
 
 export type OfferSort = 'price' | 'freshness';
@@ -59,7 +60,7 @@ export function useProductPage() {
       const room = await api<ChatRoom>('/chat/rooms', { method: 'POST', body: { branchId } });
       navigate(`/chat?roomId=${room.id}`);
     } catch (err) {
-      setAlertSaved(err instanceof ApiError ? err.message : 'Could not start chat');
+      setAlertSaved(err instanceof ApiError ? err.message : t(locale, 'prod_couldNotChat'));
       setTimeout(() => setAlertSaved(''), 3500);
     }
   };

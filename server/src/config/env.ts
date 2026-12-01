@@ -37,8 +37,12 @@ if (!parsed.success) {
   process.exit(1);
 }
 const e = parsed.data;
-// Default false for easier testing; set REQUIRE_OTP=true with OTP_WEBHOOK_URL when ready for live SMS/email.
-const requireOtp = e.REQUIRE_OTP ?? false;
+// Off by default in development and tests for easier testing. On by default in production, so a forgotten
+// setting cannot open sign-up to unverified phone numbers; opt out there only with an explicit REQUIRE_OTP=false.
+const requireOtp = e.REQUIRE_OTP ?? e.NODE_ENV === 'production';
+if (e.NODE_ENV === 'production' && e.REQUIRE_OTP === false) {
+  console.warn('REQUIRE_OTP=false in production: anyone can register without verifying a phone number or email.');
+}
 if (e.NODE_ENV === 'production' && requireOtp && !e.OTP_WEBHOOK_URL) {
   console.error('OTP_WEBHOOK_URL is required in production when REQUIRE_OTP=true (it delivers SMS/email codes).');
   process.exit(1);
