@@ -1,4 +1,5 @@
-import type { Currency, StockStatus } from '../types/api';
+import type { Currency, Locale, StockStatus } from '../types/api';
+import { t } from './i18n';
 
 export function formatUsd(amount: string | number | null | undefined): string {
   if (amount == null) return '—';
@@ -34,17 +35,17 @@ export function formatMinuteOfDay(minute: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-export function stockLabel(status: StockStatus): { text: string; className: string } {
+export function stockLabel(status: StockStatus, locale: Locale = 'EN'): { text: string; className: string } {
   switch (status) {
     case 'IN_STOCK':
-      return { text: 'In stock', className: 'bg-emerald-600/10 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300' };
+      return { text: t(locale, 'prod_stockIn'), className: 'bg-emerald-600/10 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300' };
     case 'LOW_STOCK':
-      return { text: 'Low stock', className: 'bg-amber-600/10 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300' };
+      return { text: t(locale, 'prod_stockLow'), className: 'bg-amber-600/10 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300' };
     case 'OUT_OF_STOCK':
-      return { text: 'Out of stock', className: 'bg-rose-600/10 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300' };
+      return { text: t(locale, 'prod_stockOut'), className: 'bg-rose-600/10 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300' };
     case 'PREORDER':
-      return { text: 'Preorder', className: 'bg-sky-600/10 text-sky-800 dark:bg-sky-400/15 dark:text-sky-300' };
+      return { text: t(locale, 'prod_stockPre'), className: 'bg-sky-600/10 text-sky-800 dark:bg-sky-400/15 dark:text-sky-300' };
     default:
-      return { text: 'Check shop', className: 'bg-zinc-500/10 text-zinc-700 dark:bg-zinc-400/15 dark:text-zinc-300' };
+      return { text: t(locale, 'prod_stockCheck'), className: 'bg-zinc-500/10 text-zinc-700 dark:bg-zinc-400/15 dark:text-zinc-300' };
   }
 }
