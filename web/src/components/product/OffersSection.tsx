@@ -5,8 +5,6 @@ import type { Locale, ProductOffer } from '../../types/api';
 
 interface OffersSectionProps {
   locale: Locale;
-  productImageUrl?: string | null;
-  productName: string;
   offers: ProductOffer[];
   hasData: boolean;
   isLoading: boolean;
@@ -23,8 +21,6 @@ interface OffersSectionProps {
 
 export function OffersSection({
   locale,
-  productImageUrl,
-  productName,
   offers,
   hasData,
   isLoading,
@@ -84,8 +80,6 @@ export function OffersSection({
               offer={offer}
               isBest={idx === 0}
               locale={locale}
-              productImageUrl={productImageUrl}
-              productName={productName}
               searchId={searchId}
               voted={votedIds[offer.listingId]}
               onVote={onVote}

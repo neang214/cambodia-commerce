@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Flag, MapPin, MessageCircle, ShieldCheck, Star, Store, Tag } from 'lucide-react';
+import { CheckCircle2, Flag, MapPin, MessageCircle, ShieldCheck, Star, Store } from 'lucide-react';
 import { api } from '../../lib/api';
 import { formatDistance, stockLabel } from '../../lib/format';
 import { localizedName, t, tf } from '../../lib/i18n';
@@ -11,8 +11,6 @@ interface OfferCardProps {
   offer: ProductOffer;
   isBest: boolean;
   locale: Locale;
-  productImageUrl?: string | null;
-  productName: string;
   searchId: string | null;
   voted: string | undefined;
   onVote: (listingId: string, type: VoteType) => void;
@@ -20,18 +18,7 @@ interface OfferCardProps {
   onReportListing?: (offer: ProductOffer) => void;
 }
 
-export function OfferCard({
-  offer,
-  isBest,
-  locale,
-  productImageUrl,
-  productName,
-  searchId,
-  voted,
-  onVote,
-  onStartChat,
-  onReportListing,
-}: OfferCardProps) {
+export function OfferCard({ offer, isBest, locale, searchId, voted, onVote, onStartChat, onReportListing }: OfferCardProps) {
   const badge = stockLabel(offer.stockStatus, locale);
   const shopLogo = offer.branch.merchant?.logoUrl;
 
@@ -42,24 +29,17 @@ export function OfferCard({
       }`}
     >
       <div className="flex min-w-0 flex-1 items-start gap-4">
-        <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-raised)]">
-          {productImageUrl ? (
-            <img src={productImageUrl} alt={productName} loading="lazy" className="h-full w-full object-cover" />
-          ) : (
-            <Tag className="h-5 w-5 text-[var(--text-muted)]" strokeWidth={1.5} />
-          )}
+        <Link
+          to={`/branches/${offer.branch.slug}`}
+          aria-label={localizedName(locale, offer.branch.name, offer.branch.nameKm)}
+          className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-raised)]"
+        >
           {shopLogo ? (
-            <img
-              src={shopLogo}
-              alt={offer.branch.name}
-              className="absolute -bottom-0.5 -right-0.5 h-5 w-5 rounded-full border border-[var(--bg-card)] bg-[var(--bg-card)] object-cover"
-            />
+            <img src={shopLogo} alt={offer.branch.name} loading="lazy" className="h-full w-full object-cover" />
           ) : (
-            <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full border border-[var(--bg-card)] bg-[var(--text-primary)] text-[var(--bg-card)]">
-              <Store className="h-3 w-3" strokeWidth={1.5} />
-            </span>
+            <Store className="h-5 w-5 text-[var(--text-muted)]" strokeWidth={1.5} />
           )}
-        </div>
+        </Link>
 
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">

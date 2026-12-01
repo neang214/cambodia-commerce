@@ -76,8 +76,6 @@ export function ProductPage() {
       {/* Shop offers */}
       <OffersSection
         locale={locale}
-        productImageUrl={product.data.media[0]?.media.url}
-        productName={product.data.nameEn}
         offers={offerList}
         hasData={Boolean(offers.data)}
         isLoading={offers.isLoading}
